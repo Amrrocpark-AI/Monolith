@@ -269,7 +269,16 @@ class WallpaperUsageRepository(context: Context) {
 
         try {
             val values = ContentValues().apply {
-                put(column, score)
+                when (score) {
+                    is Int -> put(column, score)
+                    is Long -> put(column, score)
+                    is Float -> put(column, score)
+                    is Double -> put(column, score)
+                    else -> throw IllegalArgumentException(
+                        "Unsupported score type: ${score::class.java.name}"
+                    )
+                }
+
                 put(
                     if (column == "aiSuitabilityScore") {
                         "aiEvaluatedAt"
@@ -278,6 +287,7 @@ class WallpaperUsageRepository(context: Context) {
                     },
                     now
                 )
+
                 put("updatedAt", now)
             }
 
