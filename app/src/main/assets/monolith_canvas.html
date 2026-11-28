@@ -116,6 +116,83 @@
         0 0 0 2px rgba(239, 68, 68, 0.42);
     }
 
+    #batch-selection-bar {
+      position: fixed;
+      bottom: 82px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2450;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: rgba(13, 18, 29, 0.96);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      border-radius: 999px;
+      padding: 5px 8px 5px 10px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.92), 0 0 22px rgba(239, 68, 68, 0.24);
+      backdrop-filter: blur(12px);
+      flex-wrap: wrap;
+      max-width: 95vw;
+    }
+
+    #batch-selection-bar.active { display: flex; }
+
+    .batch-count-capsule {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 999px;
+      padding: 3px 6px 3px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fca5a5;
+    }
+
+    .batch-count-label { display: inline-flex; align-items: center; gap: 4px; color: #fecaca; }
+
+    .batch-count-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      font-family: 'Cairo', monospace;
+      line-height: 1;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.55);
+    }
+
+    .batch-action-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    }
+
+    .batch-action-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .batch-action-btn:hover { background: rgba(255, 255, 255, 0.06); color: #f8fafc; }
+    .batch-action-btn:active { transform: scale(0.95); }
+    .batch-action-btn.delete-batch { color: #f87171; background: rgba(239, 68, 68, 0.1); }
+    .batch-action-btn.delete-batch:hover { background: rgba(239, 68, 68, 0.22); color: #fecaca; }
+    .batch-action-btn.cancel-batch { color: #94a3b8; }
+    .batch-action-btn.cancel-batch:hover { background: rgba(148, 163, 184, 0.12); color: #e2e8f0; }
+
     .card-dyn-layer {
       position: absolute;
       inset: 0;
