@@ -45,11 +45,27 @@ class WallpaperGalleryActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_wallpaper_gallery)
 
-        galleryRecycler = findViewById(R.id.wallpaperGalleryRecycler)
+       galleryRecycler = findViewById(R.id.wallpaperGalleryRecycler)
         keywordRecycler = findViewById(R.id.keywordCardsRecycler)
         emptyState = findViewById(R.id.wallpaperEmptyState)
         resultCount = findViewById(R.id.tvWallpaperResultCount)
         searchInput = findViewById(R.id.etGallerySearch)
+
+        findViewById<View>(R.id.btnWallpaperSearch)
+            .setOnClickListener {
+                searchInput.requestFocus()
+                searchInput.setSelection(searchInput.text.length)
+
+                val inputMethodManager =
+                    getSystemService(
+                        android.content.Context.INPUT_METHOD_SERVICE
+                    ) as android.view.inputmethod.InputMethodManager
+
+                inputMethodManager.showSoftInput(
+                    searchInput,
+                    android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT
+                )
+            }
 
         dimensionContainer =
             findViewById(R.id.wallpaperDimensionContainer)
