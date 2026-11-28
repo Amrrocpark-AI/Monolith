@@ -1675,6 +1675,7 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
         return rows
     }
 
+
     private fun captureMessageRelationshipSnapshot(
         db: SQLiteDatabase,
         messageId: String,
@@ -1684,7 +1685,6 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
         val snapshot = JSONObject()
         val modules = JSONObject()
 
-        // Preserve the complete message record before deletion.
         modules.put(
             "messageRecord",
             db.rawQuery(
@@ -1704,7 +1704,7 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
             "threads",
             db.rawQuery(
                 """
-                SELECT id, source_msg_id, target_msg_id, node_id, timestamp
+                SELECT *
                 FROM message_threads
                 WHERE source_msg_id = ? OR target_msg_id = ?
                 """.trimIndent(),
@@ -1718,7 +1718,7 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
             "annotations",
             db.rawQuery(
                 """
-                SELECT id, thread_id, timestamp
+                SELECT *
                 FROM thread_annotations
                 WHERE thread_id IN (
                     SELECT id FROM message_threads
@@ -1735,8 +1735,7 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
             "relations",
             db.rawQuery(
                 """
-                SELECT id, source_message_id, target_message_id,
-                       relation_kind, label, is_directed, created_at
+                SELECT *
                 FROM message_relations
                 WHERE source_message_id = ? OR target_message_id = ?
                 """.trimIndent(),
@@ -1750,9 +1749,7 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
             "runtimeReferences",
             db.rawQuery(
                 """
-                SELECT message_id, thread_id, parent_message_id,
-                       reply_to_message_id, branch_id, branch_index,
-                       status, is_streaming
+                SELECT *
                 FROM message_runtime_metadata
                 WHERE message_id = ?
                    OR parent_message_id = ?
@@ -1765,11 +1762,38 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
         )
 
         modules.put(
+            "toolExecutions",
+            db.rawQuery(
+                """
+                SELECT *
+                FROM message_tool_executions
+                WHERE message_id = ?
+                """.trimIndent(),
+                arrayOf(messageId)
+            ).use { cursor ->
+                cursorToJsonArray(cursor)
+            }
+        )
+
+        modules.put(
+            "generationEvents",
+            db.rawQuery(
+                """
+                SELECT *
+                FROM message_generation_events
+                WHERE message_id = ?
+                """.trimIndent(),
+                arrayOf(messageId)
+            ).use { cursor ->
+                cursorToJsonArray(cursor)
+            }
+        )
+
+        modules.put(
             "branches",
             db.rawQuery(
                 """
-                SELECT id, conversation_id, parent_message_id,
-                       branch_name, branch_index, created_at, updated_at
+                SELECT *
                 FROM message_branches
                 WHERE conversation_id = ?
                   AND parent_message_id = ?
@@ -1784,7 +1808,7 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
             "workspaceReferences",
             db.rawQuery(
                 """
-                SELECT id, source_conversation_id, source_message_id
+                SELECT *
                 FROM workspace_code_items
                 WHERE source_message_id = ?
                 """.trimIndent(),
@@ -1794,7 +1818,7 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
             }
         )
 
-        snapshot.put("snapshotVersion", 1)
+        snapshot.put("snapshotVersion", 2)
         snapshot.put("messageId", messageId)
         snapshot.put("conversationId", conversationId)
         snapshot.put("modules", modules)
@@ -1821,7 +1845,7 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
             put("archive_id", archiveId)
             put("message_id", messageId)
             put("conversation_id", conversationId)
-            put("snapshot_version", 1)
+            put("snapshot_version", 2)
             put("snapshot_json", snapshot.toString())
             put("archive_state", "READY")
             put("created_at", createdAt)
@@ -1836,6 +1860,7 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
 
         return archiveId
     }
+
 
     private fun cursorString(
         cursor: Cursor,
