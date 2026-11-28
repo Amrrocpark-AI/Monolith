@@ -1051,9 +1051,48 @@
       <g id="pen-nodes-group"></g>
     </svg>
 
-    <div id="cards-container"></div>
+        <div id="cards-container"></div>
     <div id="port-tooltip"></div>
     <div id="alarm-toast-container"></div>
+
+    <div id="batch-selection-bar" role="toolbar" aria-label="إعدادات التحديد والحذف">
+      <div class="batch-count-capsule">
+        <span class="batch-count-label">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>تحديد:</span>
+        </span>
+        <span class="batch-count-box" id="batch-selected-count">0</span>
+      </div>
+
+      <button type="button" class="batch-action-btn" id="batch-select-all-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 11l3 3L22 4"></path>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+        </svg>
+        <span>تحديد الكل</span>
+      </button>
+
+      <button type="button" class="batch-action-btn delete-batch" id="batch-delete-selected-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+          <path d="M10 11v6M14 11v6"></path>
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+        </svg>
+        <span>تأكيد الحذف</span>
+      </button>
+
+      <button type="button" class="batch-action-btn cancel-batch" id="batch-cancel-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <line x1="15" y1="9" x2="9" y2="15"></line>
+          <line x1="9" y1="9" x2="15" y2="15"></line>
+        </svg>
+        <span>إلغاء</span>
+      </button>
+    </div>
 
     <div id="path-session-bar">
       <span class="session-cable-badge" id="session-cable-id"></span>
