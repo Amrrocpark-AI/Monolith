@@ -2717,26 +2717,30 @@ function resetConversationCanvasState() {
     });
 
     cards = messages.map((message, index) => {
-            const previous = previousCards.get(message.id) || {};
+      const previous = previousCards.get(message.id) || {};
 
-            return {
-              ...previous,
-              ...message,
-              x: typeof previous.x === 'number'
-                ? previous.x
-                : 20,
-                            y: typeof previous.y === 'number'
-                ? previous.y
-                : 20,
-              bgPreset: previous.bgPreset || message.bgPreset || 'default',
-              dynState: previous.dynState || message.dynState || 'off',
-              dynPattern: previous.dynPattern || message.dynPattern || 'pulse',
-              dynSpeed: previous.dynSpeed ?? message.dynSpeed ?? 8,
-              dynIntensity: previous.dynIntensity ?? message.dynIntensity ?? 20
-            };
-          });
+      return {
+        ...previous,
+        ...message,
+        x: typeof previous.x === 'number'
+          ? previous.x
+          : 20,
+        y: typeof previous.y === 'number'
+          ? previous.y
+          : 20,
+        bgPreset: previous.bgPreset || message.bgPreset || 'default',
+        dynState: previous.dynState || message.dynState || 'off',
+        dynPattern: previous.dynPattern || message.dynPattern || 'pulse',
+        dynSpeed: previous.dynSpeed ?? message.dynSpeed ?? 8,
+        dynIntensity: previous.dynIntensity ?? message.dynIntensity ?? 20
+      };
+    });
 
-                              renderCards();
+    messageSelection.reconcile(
+      cards.map(card => card.messageId)
+    );
+
+    renderCards();
 
           let nextY = 20;
 
