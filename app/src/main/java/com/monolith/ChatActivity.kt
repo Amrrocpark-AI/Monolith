@@ -407,14 +407,97 @@ class ChatActivity : AppCompatActivity() {
         }
         messageCardBridge = null
 
-        messageCardBridge = MessageCardBridge(this) { action, messageId, _ ->
+        messageCardBridge = MessageCardBridge(this) { action, messageId, payload ->
+
+            if (action == "delete_batch") {
+                val targetConversationId = messageId
+
+                if (targetConversationId != currentConversationId) {
+                    showToast("المحادثة المستهدفة غير مطابقة")
+                    return@MessageCardBridge
+                }
+
+                val selectedMessageIds = try {
+                    val jsonArray = JSONArray(payload)
+                    (0 until jsonArray.length())
+                        .map { jsonArray.getString(it).trim() }
+                        .filter { it.isNotEmpty() }
+                        .distinct()
+                } catch (e: Exception) {
+                    showToast("تعذر قراءة قائمة الرسائل المحددة")
+                    return@MessageCardBridge
+                }
+
+                if (selectedMessageIds.isEmpty()) {
+                    showToast("لم يتم تحديد رسائل صالحة")
+                    return@MessageCardBridge
+                }
+
+                val availableMessageIds = messageList
+                    .map { it.id }
+                    .toSet()
+
+                if (selectedMessageIds.any { it !in availableMessageIds }) {
+                    showToast("تغيرت قائمة الرسائل. أعد تحديد الرسائل")
+                    return@MessageCardBridge
+                }
+
+                AlertDialog.Builder(this)
+                    .setTitle("مراجعة حذف جماعي")
+                    .setMessage(
+                        "أنت على وشك بدء مراجعة حذف " +
+                        "${selectedMessageIds.size} رسالة.\n\n" +
+                        "لن تُحذف الرسائل أو محتوياتها الآن."
+                    )
+                    .setPositiveButton("بدء المراجعة") { _, _ ->
+                        lifecycleScope.launch {
+                            try {
+                                val started = withContext(Dispatchers.IO) {
+                                    databaseMutex.withLock {
+                                        appDatabase.beginMessageDeletionReviewBatch(
+                                            selectedMessageIds,
+                                            targetConversationId
+                                        )
+                                    }
+                                }
+
+                                if (!started) {
+                                    showToast(
+                                        "تعذر بدء مراجعة المجموعة. تحقق من حالة الرسائل."
+                                    )
+                                    return@launch
+                                }
+
+                                showToast(
+                                    "بدأت مراجعة حذف ${selectedMessageIds.size} رسالة. لم تُحذف الرسائل."
+                                )
+
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                android.util.Log.e(
+                                    "Monolith",
+                                    "Batch message deletion review failed",
+                                    e
+                                )
+                                showToast(
+                                    "تعذر بدء مراجعة الحذف الجماعي: ${e.message}"
+                                )
+                            }
+                        }
+                    }
+                    .setNegativeButton("إلغاء", null)
+                    .show()
+
+                return@MessageCardBridge
+            }
+
             findMessage(messageId)?.let { message ->
                 when (action) {
-                    
+
                     "edit" -> showEditDialog(message)
 
                     "delete" -> confirmDeleteMessage(message)
-                    
 
                     "reaction" -> {
                         val newReaction = when (message.reactionType) {
@@ -449,7 +532,7 @@ class ChatActivity : AppCompatActivity() {
                     }
                 }
             }
-                }
+        }
         messageCardBridge?.webView?.let { cardWebView ->
          cardWebView.visibility = View.VISIBLE
                         chatContentContainer.addView(
