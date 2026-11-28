@@ -251,7 +251,6 @@ class WallpaperUsageRepository(context: Context) {
             score
         )
     }
-
     private fun saveScore(
         wallpaperId: String,
         usageTypeId: String,
