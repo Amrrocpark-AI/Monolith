@@ -1992,89 +1992,198 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
         )
     }
 
+
     // =========================================================
     // MESSAGE DELETION REVIEW
     // =========================================================
 
-fun beginMessageDeletionReview(
-    messageId: String,
-    conversationId: String
-): Boolean {
-    val db = writableDatabase
+    fun beginMessageDeletionReview(
+        messageId: String,
+        conversationId: String
+    ): Boolean {
+        val db = writableDatabase
 
-    db.beginTransaction()
+        db.beginTransaction()
 
-    try {
-        val messageExists = db.rawQuery(
-            """
-            SELECT 1 FROM messages
-            WHERE id = ? AND conversationId = ?
-            LIMIT 1
-            """,
-            arrayOf(messageId, conversationId)
-        ).use { it.moveToFirst() }
+        try {
+            val messageExists = db.rawQuery(
+                """
+                SELECT 1 FROM messages
+                WHERE id = ? AND conversationId = ?
+                LIMIT 1
+                """,
+                arrayOf(messageId, conversationId)
+            ).use { it.moveToFirst() }
 
-        if (!messageExists) return false
+            if (!messageExists) return false
 
-        val existingState = db.rawQuery(
-            """
-            SELECT review_state FROM message_deletion_reviews
-            WHERE message_id = ? AND conversation_id = ?
-            LIMIT 1
-            """,
-            arrayOf(messageId, conversationId)
-        ).use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(0) else null
+            val existingState = db.rawQuery(
+                """
+                SELECT review_state FROM message_deletion_reviews
+                WHERE message_id = ? AND conversation_id = ?
+                LIMIT 1
+                """,
+                arrayOf(messageId, conversationId)
+            ).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+
+            if (existingState == "PENDING_DELETE") {
+                db.setTransactionSuccessful()
+                return true
+            }
+
+            if (existingState == "PERMANENT_DELETE") {
+                return false
+            }
+
+            val now = System.currentTimeMillis()
+
+            val values = ContentValues().apply {
+                put("message_id", messageId)
+                put("conversation_id", conversationId)
+                put("review_state", "PENDING_DELETE")
+                put("content_state", "VISIBLE")
+                put("review_started_at", now)
+                putNull("hide_at")
+                putNull("duration_ms")
+                put("updated_at", now)
+                putNull("finalized_at")
+            }
+
+            val success = if (existingState == null) {
+                db.insertOrThrow(
+                    "message_deletion_reviews",
+                    null,
+                    values
+                ) != -1L
+            } else {
+                db.update(
+                    "message_deletion_reviews",
+                    values,
+                    "message_id = ? AND conversation_id = ?",
+                    arrayOf(messageId, conversationId)
+                ) > 0
+            }
+
+            if (success) {
+                db.setTransactionSuccessful()
+            }
+
+            return success
+
+        } finally {
+            db.endTransaction()
         }
+    }
 
-        if (existingState == "PENDING_DELETE") {
-            db.setTransactionSuccessful()
-            return true
-        }
+    /**
+     * يبدأ مراجعة حذف مجموعة رسائل داخل معاملة واحدة.
+     * إما أن تنجح المجموعة كاملة أو لا يتغير أي سجل.
+     */
+    fun beginMessageDeletionReviewBatch(
+        messageIds: List<String>,
+        conversationId: String
+    ): Boolean {
+        val ids = messageIds
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
 
-        if (existingState == "PERMANENT_DELETE") {
+        val targetConversationId = conversationId.trim()
+
+        if (ids.isEmpty() || targetConversationId.isEmpty()) {
             return false
         }
 
-        val now = System.currentTimeMillis()
+        val db = writableDatabase
 
-        val values = ContentValues().apply {
-            put("message_id", messageId)
-            put("conversation_id", conversationId)
-            put("review_state", "PENDING_DELETE")
-            put("content_state", "VISIBLE")
-            put("review_started_at", now)
-            putNull("hide_at")
-            putNull("duration_ms")
-            put("updated_at", now)
-            putNull("finalized_at")
-        }
+        db.beginTransaction()
 
-        val success = if (existingState == null) {
-            db.insertOrThrow(
-                "message_deletion_reviews",
-                null,
-                values
-            ) != -1L
-        } else {
-            db.update(
-                "message_deletion_reviews",
-                values,
-                "message_id = ? AND conversation_id = ?",
-                arrayOf(messageId, conversationId)
-            ) > 0
-        }
+        try {
+            val existingStates = mutableMapOf<String, String?>()
 
-        if (success) {
+            // المرحلة الأولى: التحقق من جميع الرسائل قبل تعديل أي سجل.
+            for (messageId in ids) {
+                val messageExists = db.rawQuery(
+                    """
+                    SELECT 1 FROM messages
+                    WHERE id = ? AND conversationId = ?
+                    LIMIT 1
+                    """,
+                    arrayOf(messageId, targetConversationId)
+                ).use { it.moveToFirst() }
+
+                if (!messageExists) return false
+
+                val existingState = db.rawQuery(
+                    """
+                    SELECT review_state
+                    FROM message_deletion_reviews
+                    WHERE message_id = ? AND conversation_id = ?
+                    LIMIT 1
+                    """,
+                    arrayOf(messageId, targetConversationId)
+                ).use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                }
+
+                if (existingState == "PERMANENT_DELETE") {
+                    return false
+                }
+
+                existingStates[messageId] = existingState
+            }
+
+            // المرحلة الثانية: بدء المراجعة لجميع الرسائل.
+            val now = System.currentTimeMillis()
+
+            for (messageId in ids) {
+                val existingState = existingStates[messageId]
+
+                // لا نعيد ضبط مراجعة بدأت سابقاً.
+                if (existingState == "PENDING_DELETE") {
+                    continue
+                }
+
+                val values = ContentValues().apply {
+                    put("message_id", messageId)
+                    put("conversation_id", targetConversationId)
+                    put("review_state", "PENDING_DELETE")
+                    put("content_state", "VISIBLE")
+                    put("review_started_at", now)
+                    putNull("hide_at")
+                    putNull("duration_ms")
+                    put("updated_at", now)
+                    putNull("finalized_at")
+                }
+
+                val success = if (existingState == null) {
+                    db.insertOrThrow(
+                        "message_deletion_reviews",
+                        null,
+                        values
+                    ) != -1L
+                } else {
+                    db.update(
+                        "message_deletion_reviews",
+                        values,
+                        "message_id = ? AND conversation_id = ?",
+                        arrayOf(messageId, targetConversationId)
+                    ) > 0
+                }
+
+                if (!success) return false
+            }
+
             db.setTransactionSuccessful()
+            return true
+
+        } finally {
+            db.endTransaction()
         }
-
-        return success
-
-    } finally {
-        db.endTransaction()
     }
-}
+
 
     fun updateMessageDeletionReview(
         messageId: String,
