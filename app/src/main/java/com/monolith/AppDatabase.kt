@@ -4000,7 +4000,27 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
                 cursor.moveToFirst()
             }
 
-                        if (!messageExists) {
+            if (!messageExists) {
+                return false
+            }
+
+            // لا يُسمح بالحذف النهائي قبل اكتمال مراجعة الحذف وإخفاء المحتوى.
+            val deletionReviewCompleted = db.rawQuery(
+                """
+                SELECT 1
+                FROM message_deletion_reviews
+                WHERE message_id = ?
+                  AND conversation_id = ?
+                  AND review_state = 'PERMANENT_DELETE'
+                  AND content_state = 'HIDDEN'
+                LIMIT 1
+                """.trimIndent(),
+                arrayOf(messageId, conversationId)
+            ).use { cursor ->
+                cursor.moveToFirst()
+            }
+
+            if (!deletionReviewCompleted) {
                 return false
             }
 
