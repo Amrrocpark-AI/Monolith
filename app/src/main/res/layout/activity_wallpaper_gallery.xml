@@ -42,7 +42,23 @@
             android:tint="#FFFFFF"
             android:contentDescription="Settings" />
 
-    </LinearLayout>
+        </LinearLayout>
+
+    <!-- WALLPAPER SEARCH -->
+    <EditText
+        android:id="@+id/etGallerySearch"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginBottom="10dp"
+        android:background="#17131F"
+        android:hint="Search wallpapers"
+        android:textColor="#FFFFFF"
+        android:textColorHint="#9B91A8"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:singleLine="true"
+        android:inputType="text"
+        android:imeOptions="actionSearch" />
 
     <!-- MAIN NAVIGATION -->
     <HorizontalScrollView
