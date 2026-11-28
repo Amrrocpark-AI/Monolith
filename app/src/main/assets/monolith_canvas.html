@@ -1386,6 +1386,8 @@ let activeConversationId = null;
           if (!nextId) {
             this.selectedIds.clear();
             this.conversationId = null;
+            this.bindControls();
+            this.syncUI();
             return false;
           }
 
@@ -1394,7 +1396,85 @@ let activeConversationId = null;
             this.conversationId = nextId;
           }
 
+          this.bindControls();
+          this.syncUI();
+
           return true;
+        },
+
+        bindControls() {
+          const selectAllBtn = document.getElementById('batch-select-all-btn');
+          const deleteBtn = document.getElementById('batch-delete-selected-btn');
+          const cancelBtn = document.getElementById('batch-cancel-btn');
+
+          if (selectAllBtn && selectAllBtn.dataset.batchBound !== 'true') {
+            selectAllBtn.dataset.batchBound = 'true';
+
+            selectAllBtn.addEventListener('click', event => {
+              event.preventDefault();
+              event.stopPropagation();
+
+              const ids = cards
+                .map(card => card.messageId)
+                .filter(id => id !== undefined && id !== null)
+                .map(id => String(id).trim())
+                .filter(Boolean);
+
+              this.select(ids);
+              renderCards();
+            });
+          }
+
+          if (deleteBtn && deleteBtn.dataset.batchBound !== 'true') {
+            deleteBtn.dataset.batchBound = 'true';
+
+            deleteBtn.addEventListener('click', event => {
+              event.preventDefault();
+              event.stopPropagation();
+
+              const ids = this.getIds();
+
+              if (!ids.length || !this.conversationId) return;
+
+              if (
+                window.MonolithAndroid &&
+                typeof window.MonolithAndroid.onCardAction === 'function'
+              ) {
+                window.MonolithAndroid.onCardAction(
+                  'delete_batch',
+                  this.conversationId,
+                  JSON.stringify(ids)
+                );
+              }
+            });
+          }
+
+          if (cancelBtn && cancelBtn.dataset.batchBound !== 'true') {
+            cancelBtn.dataset.batchBound = 'true';
+
+            cancelBtn.addEventListener('click', event => {
+              event.preventDefault();
+              event.stopPropagation();
+
+              this.clear();
+              renderCards();
+            });
+          }
+        },
+
+        syncUI() {
+          const bar = document.getElementById('batch-selection-bar');
+          const countElement = document.getElementById('batch-selected-count');
+
+          const count = this.selectedIds.size;
+
+          if (countElement) {
+            countElement.textContent = String(count);
+          }
+
+          if (bar) {
+            bar.classList.toggle('active', count > 0);
+          }
         },
 
         toggle(messageId) {
@@ -1404,10 +1484,12 @@ let activeConversationId = null;
 
           if (this.selectedIds.has(id)) {
             this.selectedIds.delete(id);
+            this.syncUI();
             return false;
           }
 
           this.selectedIds.add(id);
+          this.syncUI();
           return true;
         },
 
@@ -1422,6 +1504,7 @@ let activeConversationId = null;
             }
           });
 
+          this.syncUI();
           return true;
         },
 
@@ -1440,6 +1523,7 @@ let activeConversationId = null;
             }
           }
 
+          this.syncUI();
           return true;
         },
 
@@ -1451,6 +1535,7 @@ let activeConversationId = null;
 
         clear() {
           this.selectedIds.clear();
+          this.syncUI();
         },
 
         get count() {
