@@ -1573,35 +1573,11 @@ cancelPendingRequestsFor(conversationId)
                             lifecycleScope.launch {
                                 kotlinx.coroutines.delay(1800)
 
-                                val shouldFinalize = synchronized(requestLock) {
-                                    val pending =
-                                        pendingDeleteAnimations[requestId]
-
-                                    if (
-                                        pending != null &&
-                                        pending.conversationId == conversationId &&
-                                        pending.messageId == message.id
-                                    ) {
-                                        pendingDeleteAnimations.remove(requestId)
-                                        true
-                                    } else {
-                                        false
-                                    }
-                                }
-
-                                if (
-                                    shouldFinalize &&
-                                    currentConversationId == conversationId
-                                ) {
-                                    messageList.removeAll {
-                                        it.id == message.id
-                                    }
-
-                                    messageCardBridge?.submitMessages(
-                                        messageList.toList(),
-                                        currentConversationId
-                                    )
-                                }
+                                  finalizePendingDeleteAnimation(
+                                    requestId,
+                                    conversationId,
+                                    message.id
+                                )
                             }
 
                         } else {
