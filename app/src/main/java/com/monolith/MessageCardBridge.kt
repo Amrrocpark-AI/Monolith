@@ -354,6 +354,41 @@ class MessageCardBridge(
                 )
             }
         }
+
+        @JavascriptInterface
+        fun onDeleteAnimationFinished(
+            requestId: String?,
+            conversationId: String?,
+            messageId: String?
+        ) {
+            val safeRequestId = requestId
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?: return
+
+            val safeConversationId = conversationId
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?: return
+
+            val safeMessageId = messageId
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?: return
+
+            val payload = JSONObject().apply {
+                put("requestId", safeRequestId)
+                put("conversationId", safeConversationId)
+            }.toString()
+
+            webView.post {
+                actionHandler(
+                    "delete_animation_finished",
+                    safeMessageId,
+                    payload
+                )
+            }
+        }
     }
 
     fun release() {
