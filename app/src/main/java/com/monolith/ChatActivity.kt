@@ -149,10 +149,14 @@ class ChatActivity : AppCompatActivity() {
     // statusMessage.id -> الطلب غير المكتمل ومعرّف محادثته
     private val pendingRequests = mutableMapOf<String, PendingRequest>()
 
+    // محادثات يجري فيها تنفيذ عملية حذف رسائل؛
+    // تتم حماية هذه المجموعة باستخدام requestLock.
+    private val messageDeletionInProgress = mutableSetOf<String>()
+
     // محادثات حُذفت في هذه الجلسة: يمنع حفظ أي رد متأخر داخلها
-   
-   private val deletedConversationIds: MutableSet<String> = ConcurrentHashMap.newKeySet<String>()
-   // رسائل حُذفت في هذه الجلسة: يمنع إعادتها بواسطة عمليات حفظ أو توليد متأخرة
+    private val deletedConversationIds: MutableSet<String> = ConcurrentHashMap.newKeySet<String>()
+
+    // رسائل حُذفت في هذه الجلسة: يمنع إعادتها بواسطة عمليات حفظ أو توليد متأخرة
     private val deletedMessageIds: MutableSet<String> = ConcurrentHashMap.newKeySet<String>()
     private val historyBackCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
