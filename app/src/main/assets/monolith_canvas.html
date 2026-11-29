@@ -3923,7 +3923,107 @@ function resetConversationCanvasState() {
         });
       }
 
+      
+      // ربط إعدادات تأثير اختفاء البطاقات بالمحرك.
+      const toggleDissolveBtn =
+        document.getElementById('toggle-dissolve-btn');
+      const dissolveModeGroup =
+        document.getElementById('dissolve-mode-group');
+      const dissolveDurationRange =
+        document.getElementById('dissolve-duration-range');
+      const dissolveDurationVal =
+        document.getElementById('dissolve-duration-val');
+      const dissolveDensityRange =
+        document.getElementById('dissolve-density-range');
+      const dissolveDensityVal =
+        document.getElementById('dissolve-density-val');
+
+      function syncDissolveControls() {
+        if (toggleDissolveBtn) {
+          toggleDissolveBtn.textContent =
+            pixelDissolveConfig.enabled
+              ? 'مفعّل (إيقاف)'
+              : 'متوقف (تشغيل)';
+
+          toggleDissolveBtn.classList.toggle(
+            'active-mode',
+            pixelDissolveConfig.enabled
+          );
+        }
+
+        if (dissolveModeGroup) {
+          dissolveModeGroup.querySelectorAll('.pos-btn').forEach(btn => {
+            btn.classList.toggle(
+              'active',
+              btn.getAttribute('data-dissolve-mode') ===
+                pixelDissolveConfig.mode
+            );
+          });
+        }
+
+        if (dissolveDurationRange && dissolveDurationVal) {
+          dissolveDurationRange.value =
+            String(pixelDissolveConfig.duration);
+          dissolveDurationVal.textContent =
+            `${pixelDissolveConfig.duration}ms`;
+        }
+
+        if (dissolveDensityRange && dissolveDensityVal) {
+          dissolveDensityRange.value =
+            String(pixelDissolveConfig.density);
+          dissolveDensityVal.textContent =
+            `${pixelDissolveConfig.density}%`;
+        }
+      }
+
+      if (toggleDissolveBtn) {
+        toggleDissolveBtn.addEventListener('click', () => {
+          pixelDissolveConfig.enabled =
+            !pixelDissolveConfig.enabled;
+
+          syncDissolveControls();
+          saveCanvasState();
+        });
+      }
+
+      if (dissolveModeGroup) {
+        dissolveModeGroup.querySelectorAll('.pos-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const mode = btn.getAttribute('data-dissolve-mode');
+
+            if (!['shatter', 'fade', 'drift', 'blackhole'].includes(mode)) {
+              return;
+            }
+
+            pixelDissolveConfig.mode = mode;
+            syncDissolveControls();
+            saveCanvasState();
+          });
+        });
+      }
+
+      if (dissolveDurationRange && dissolveDurationVal) {
+        dissolveDurationRange.addEventListener('input', () => {
+          pixelDissolveConfig.duration =
+            Number(dissolveDurationRange.value);
+
+          syncDissolveControls();
+          saveCanvasState();
+        });
+      }
+
+      if (dissolveDensityRange && dissolveDensityVal) {
+        dissolveDensityRange.addEventListener('input', () => {
+          pixelDissolveConfig.density =
+            Number(dissolveDensityRange.value);
+
+          syncDissolveControls();
+          saveCanvasState();
+        });
+      }
+
       function exportAIContextSummary() {
+    
         const summaryData = {
           system: 'MONOLITH Canvas Architecture Context Dump',
           timestamp: new Date().toISOString(),
