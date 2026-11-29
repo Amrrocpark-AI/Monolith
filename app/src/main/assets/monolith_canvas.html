@@ -2166,7 +2166,16 @@ let activeConversationId = null;
             plugAngles,
             primaryDynEffect,
             plugFxConfig,
-            🔴
+              pixelDissolveConfig: {
+              enabled: pixelDissolveConfig.enabled,
+              mode: pixelDissolveConfig.mode,
+              duration: pixelDissolveConfig.duration,
+              density: pixelDissolveConfig.density
+            },
+            snapGuidesConfig: {
+              enabled: snapGuidesConfig.enabled,
+              tolerance: snapGuidesConfig.tolerance
+    }
           };
           localStorage.setItem(activeStorageKey, JSON.stringify(stateData));
         } catch (error) {
