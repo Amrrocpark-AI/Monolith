@@ -3335,6 +3335,7 @@ let activeConversationId = null;
         initCardCanvases();
         renderSocketsAndLeds();
       }
+
 function resetConversationCanvasState() {
     cards.length = 0;
     cables.length = 0;
@@ -3364,6 +3365,13 @@ function resetConversationCanvasState() {
         intensity: 65
     };
 
+    pixelDissolveConfig = {
+        enabled: true,
+        mode: 'shatter',
+        duration: 380,
+        density: 65
+    };
+
     activePlugPulses.length = 0;
     pathSession = null;
     dragState = null;
@@ -3374,6 +3382,7 @@ function resetConversationCanvasState() {
         lastTime: 0
     };
 }
+
       // استقبال الرسائل الحقيقية من Android
       window.MonolithCards = {
     deleteConversationState(conversationId) {
