@@ -1951,9 +1951,23 @@ if (!requestAccepted) {
             isThinking = true,
             modelName = selectedModel
         )
+val requestAccepted = synchronized(requestLock) {
+    if (
+        conversationId in deletedConversationIds ||
+        conversationId in messageDeletionInProgress
+    ) {
+        false
+    } else {
+        pendingRequests[statusMessage.id] =
+            PendingRequest(conversationId, statusMessage)
+        true
+    }
+}
 
-        synchronized(requestLock) {
-            pendingRequests[statusMessage.id] = PendingRequest(conversationId, statusMessage)
+if (!requestAccepted) {
+    showToast("لا يمكن بدء الطلب أثناء حذف المحادثة أو رسائلها")
+    return
+}
         }
 
                 messageList.add(statusMessage)
