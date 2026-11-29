@@ -1578,7 +1578,7 @@ cancelPendingRequestsFor(conversationId)
                                 messageList.toList(),
                                 currentConversationId
                             )
-                            showToast("تم حذف الرسالة")
+                        
                         } else {
                             showToast("تعذر حذف الرسالة")
                         }
