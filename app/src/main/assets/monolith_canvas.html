@@ -375,6 +375,17 @@
       border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
+    .card-pin-indicator {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: var(--drag-accent, #38bdf8);
+      opacity: 0.9;
+    }
+
+    .msg-card.is-pinned .card-pin-indicator {
+      display: inline-flex;
+    }
     .msg-title {
       font-size: 13px;
       font-weight: 700;
