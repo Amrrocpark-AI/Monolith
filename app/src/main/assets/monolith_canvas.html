@@ -1657,7 +1657,16 @@ let activeConversationId = null;
         { hex: '#94a3b8', name: 'رمادي معدني' }
       ];
 
-🔴
+      const CARD_BG_PRESETS = [
+        { id: 'default', label: 'افتراضي داكن', cssBg: 'linear-gradient(160deg, rgba(20, 25, 36, 0.98), rgba(12, 15, 22, 0.99))', chipColor: '#141924' },
+        { id: 'obsidian', label: 'أسود خالص', cssBg: 'linear-gradient(160deg, #111827, #030712)', chipColor: '#0b0e14' },
+        { id: 'midnight', label: 'أزرق ليلي عميق', cssBg: 'linear-gradient(160deg, #0f172a, #020617)', chipColor: '#0f172a' },
+        { id: 'slate', label: 'أردوازي صلب', cssBg: 'linear-gradient(160deg, #1e293b, #0f172a)', chipColor: '#162032' },
+        { id: 'charcoal', label: 'فحمي نقي', cssBg: 'linear-gradient(160deg, #1c1917, #0f0d0e)', chipColor: '#1c1917' },
+        { id: 'emerald', label: 'زمردي عميق', cssBg: 'linear-gradient(160deg, rgba(13, 51, 42, 0.96), rgba(7, 26, 22, 0.98))', chipColor: '#0d332a' },
+        { id: 'crimson', label: 'قرمزي داكن', cssBg: 'linear-gradient(160deg, rgba(59, 18, 25, 0.96), rgba(28, 9, 13, 0.98))', chipColor: '#3b1219' },
+        { id: 'amethyst', label: 'بنفسجي ملكي', cssBg: 'linear-gradient(160deg, rgba(42, 22, 66, 0.96), rgba(20, 10, 34, 0.98))', chipColor: '#2a1642' }
+      ];
 
       const EMBEDDED_IDENTITY_SVGS = {
         self: `<svg width="18" height="18" viewBox="0 0 24 24" fill="#f8fafc"><circle cx="12" cy="7" r="4.5"/><path d="M4 19c0-3.5 3.5-6 8-6s8 2.5 8 6v1H4v-1z"/></svg>`,
