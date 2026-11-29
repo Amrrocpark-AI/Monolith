@@ -529,6 +529,21 @@ class ChatActivity : AppCompatActivity() {
                         }
                     }
 
+                    "copy" -> {
+                        val clipboard =
+                            getSystemService(Context.CLIPBOARD_SERVICE)
+                                as android.content.ClipboardManager
+
+                        clipboard.setPrimaryClip(
+                            android.content.ClipData.newPlainText(
+                                "رسالة MONOLITH",
+                                message.content
+                            )
+                        )
+
+                        showToast("تم نسخ الرسالة")
+                    }
+
                     "speak" -> {
                         initTtsIfNeeded()
                         ttsManager?.speak(message.content)
