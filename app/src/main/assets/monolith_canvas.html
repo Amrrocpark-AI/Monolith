@@ -1653,9 +1653,113 @@ let activeConversationId = null;
         getIds() {
           return Array.from(this.selectedIds);
         }
+
       };
 
+      // =========================================================
+      // MESSAGE OVERFLOW MENU
+      // =========================================================
+
+      let overflowMenuCardId = null;
+
+      const cardOverflowMenu = document.getElementById('card-overflow-menu');
+
+      function openOverflowMenu(messageId, anchorBtn) {
+        if (!cardOverflowMenu || !anchorBtn) return;
+
+        overflowMenuCardId = String(messageId);
+        
+        const selectLabel = cardOverflowMenu.querySelector(
+          '#overflow-select-btn span'
+        );
+
+        if (selectLabel) {
+          selectLabel.textContent = messageSelection.has(messageId)
+            ? 'إلغاء التحديد'
+            : 'تحديد';
+        }
+
+        const rect = anchorBtn.getBoundingClientRect();
+
+        cardOverflowMenu.classList.add('active');
+
+        const menuW = cardOverflowMenu.offsetWidth || 146;
+        const menuH = cardOverflowMenu.offsetHeight || 115;
+
+        let left = rect.left;
+        let top = rect.top - menuH - 6;
+
+        if (left + menuW > window.innerWidth - 10) {
+          left = window.innerWidth - menuW - 10;
+        }
+
+        if (left < 10) left = 10;
+        if (top < 10) top = rect.bottom + 6;
+
+        cardOverflowMenu.style.left = `${left}px`;
+        cardOverflowMenu.style.top = `${top}px`;
+      }
+
+      function closeOverflowMenu() {
+        overflowMenuCardId = null;
+
+        if (cardOverflowMenu) {
+          cardOverflowMenu.classList.remove('active');
+        }
+      }
+
+      if (cardOverflowMenu && cardOverflowMenu.dataset.bound !== 'true') {
+        cardOverflowMenu.dataset.bound = 'true';
+
+        cardOverflowMenu.addEventListener('pointerdown', event => {
+          event.stopPropagation();
+        });
+
+        cardOverflowMenu.addEventListener('click', event => {
+          event.preventDefault();
+          event.stopPropagation();
+
+          const target = event.target.closest('button');
+          const messageId = overflowMenuCardId;
+
+          if (!target || !messageId) return;
+
+          if (
+            target.id === 'overflow-copy-btn' ||
+            target.id === 'overflow-delete-btn'
+          ) {
+            const action = target.id === 'overflow-copy-btn'
+              ? 'copy'
+              : 'delete';
+
+            if (
+              window.MonolithAndroid &&
+              typeof window.MonolithAndroid.onCardAction === 'function'
+            ) {
+              window.MonolithAndroid.onCardAction(action, messageId, '');
+            }
+          }
+
+          if (target.id === 'overflow-select-btn') {
+            messageSelection.toggle(messageId);
+            renderCards();
+          }
+
+          closeOverflowMenu();
+        });
+
+        document.addEventListener('pointerdown', event => {
+          if (
+            !cardOverflowMenu.contains(event.target) &&
+            !event.target.closest('[data-overflow-trigger]')
+          ) {
+            closeOverflowMenu();
+          }
+        });
+      }
+
       const ENTITY_COLOR_MAP = { self: '#f8fafc', peer: '#38bdf8', ai: '#ef4444' };
+
       const DEFAULT_ENTITY_COLOR_MAP = { self: '#f8fafc', peer: '#38bdf8', ai: '#ef4444' };
       const ENTITY_LABELS = {
         self: 'الرسائل الخاصة بي (Self)',
