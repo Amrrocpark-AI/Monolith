@@ -3365,7 +3365,7 @@ function resetConversationCanvasState() {
         }
     },
 
-    scrollToMessage(messageId) {
+        scrollToMessage(messageId) {
         const id = String(messageId || '').trim();
         if (!id) return false;
 
@@ -3385,6 +3385,59 @@ function resetConversationCanvasState() {
         return true;
     },
 
+    playDeleteAnimation(messageId, requestId, conversationId) {
+        const safeMessageId = String(messageId || '').trim();
+        const safeRequestId = String(requestId || '').trim();
+        const safeConversationId = String(conversationId || '').trim();
+
+        if (
+            !safeMessageId ||
+            !safeRequestId ||
+            !safeConversationId ||
+            activeConversationId !== safeConversationId
+        ) {
+            return false;
+        }
+
+        const message = cards.find(
+            card => String(card.messageId) === safeMessageId
+        );
+
+        const cardElement = document.getElementById(
+            `message-${safeMessageId}`
+        );
+
+        if (!message || !cardElement) return false;
+
+        let completed = false;
+
+        const finish = () => {
+            if (completed) return;
+            completed = true;
+
+            if (
+                window.MonolithAndroid &&
+                typeof window.MonolithAndroid.onDeleteAnimationFinished === 'function'
+            ) {
+                window.MonolithAndroid.onDeleteAnimationFinished(
+                    safeRequestId,
+                    safeConversationId,
+                    safeMessageId
+                );
+            }
+        };
+
+        cardElement.classList.add('dissolving-out');
+
+        try {
+            playCardPixelDissolve(message, cardElement, finish);
+            return true;
+        } catch (error) {
+            console.error('Delete animation request failed:', error);
+            finish();
+            return false;
+        }
+    },
     setMessages(messages, conversationId) {
     if (!Array.isArray(messages)) return;
 
