@@ -96,7 +96,7 @@ class MessageCardBridge(
         }
     }
 
-        fun scrollToMessage(messageId: String) {
+            fun scrollToMessage(messageId: String) {
         val safeMessageId = messageId.trim()
 
         if (safeMessageId.isBlank()) return
@@ -116,6 +116,39 @@ class MessageCardBridge(
         }
     }
 
+    fun playDeleteAnimation(
+        messageId: String,
+        requestId: String,
+        conversationId: String
+    ) {
+        val safeMessageId = messageId.trim()
+        val safeRequestId = requestId.trim()
+        val safeConversationId = conversationId.trim()
+
+        if (
+            safeMessageId.isBlank() ||
+            safeRequestId.isBlank() ||
+            safeConversationId.isBlank()
+        ) return
+
+        webView.post {
+            if (
+                !pageReady ||
+                !hasValidPendingDisplay ||
+                pendingConversationId != safeConversationId
+            ) return@post
+
+            val javascript =
+                "window.MonolithCards && " +
+                "typeof window.MonolithCards.playDeleteAnimation === 'function' " +
+                "? window.MonolithCards.playDeleteAnimation(" +
+                "${JSONObject.quote(safeMessageId)}," +
+                "${JSONObject.quote(safeRequestId)}," +
+                "${JSONObject.quote(safeConversationId)}) : false;"
+
+            webView.evaluateJavascript(javascript, null)
+        }
+    }
     fun deleteConversationState(conversationId: String) {
         val safeConversationId = conversationId.trim()
 
