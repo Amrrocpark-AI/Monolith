@@ -1803,7 +1803,8 @@ private fun sendMessage(overrideText: String? = null) {
         val conversationSnapshot = messageList
             .filter {
                 !it.isThinking &&
-                it.content.isNotBlank()
+                it.content.isNotBlank() &&
+                !deletedMessageIds.contains(it.id)
             }
             .takeLast(12)
             .toList()
