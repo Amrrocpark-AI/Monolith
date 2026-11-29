@@ -3696,7 +3696,9 @@ let activeConversationId = null;
               ['like', 'إعجاب'],
               ['dislike', 'عدم إعجاب'],
               ['pin', card.isPinned ? 'إلغاء التثبيت' : 'تثبيت'],
-              ['edit', 'تعديل'],
+              ...(card.entityType === 'self' || card.owner === 'mine'
+                ? [['edit', 'تعديل']]
+                : []),
               ['more', 'المزيد']
             ];
 
