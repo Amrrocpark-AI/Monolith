@@ -3272,10 +3272,81 @@ let activeConversationId = null;
           return false;
         }
       }
+      const backgroundAssetObjectUrls = new Map();
+      const backgroundAssetLoads = new Set();
+      const failedBackgroundAssets = new Set();
 
+      function ensureBackgroundAssetLoaded(card) {
+        if (!card || !card.bgImageAssetId) return;
 
-      🆔
+        const assetId = card.bgImageAssetId;
 
+        if (
+          backgroundAssetObjectUrls.has(assetId) ||
+          backgroundAssetLoads.has(assetId) ||
+          failedBackgroundAssets.has(assetId)
+        ) {
+          return;
+        }
+
+        backgroundAssetLoads.add(assetId);
+
+        readBackgroundAsset(assetId)
+          .then(record => {
+            if (!record || !(record.blob instanceof Blob)) {
+              failedBackgroundAssets.add(assetId);
+              return;
+            }
+
+            const objectUrl = URL.createObjectURL(record.blob);
+            backgroundAssetObjectUrls.set(assetId, objectUrl);
+
+            const currentCard = cards.find(
+              item => item.id === card.id
+            );
+
+            if (currentCard && currentCard.bgImageAssetId === assetId) {
+              renderCards();
+              applyGlobalEntityThemes();
+            }
+          })
+          .catch(error => {
+            failedBackgroundAssets.add(assetId);
+            console.error('فشل استعادة صورة الخلفية:', assetId, error);
+          })
+          .finally(() => {
+            backgroundAssetLoads.delete(assetId);
+          });
+      }
+
+      function getCardBackgroundCss(card) {
+        const presetId = card && card.bgPreset ? card.bgPreset : 'default';
+        const found = CARD_BG_PRESETS.find(p => p.id === presetId) || CARD_BG_PRESETS[0];
+        const cardOpacity = typeof card.bgOpacity === 'number' ? card.bgOpacity : 0.98;
+        const shadeAlpha = typeof card.bgImageShade === 'number' ? card.bgImageShade : 0.65;
+
+        if (card && card.bgImageAssetId) {
+          ensureBackgroundAssetLoaded(card);
+
+          const imageUrl = backgroundAssetObjectUrls.get(card.bgImageAssetId);
+
+          if (imageUrl) {
+            const overlayColor = `rgba(9, 12, 17, ${shadeAlpha.toFixed(2)})`;
+            return `linear-gradient(${overlayColor}, ${overlayColor}), url("${imageUrl}") center / cover no-repeat`;
+          }
+        }
+
+        if (card && card.bgImageData) {
+          const overlayColor = `rgba(9, 12, 17, ${shadeAlpha.toFixed(2)})`;
+          return `linear-gradient(${overlayColor}, ${overlayColor}), url("${card.bgImageData}") center / cover no-repeat`;
+        }
+
+        if (presetId === 'default') {
+          return `linear-gradient(160deg, ${hexToRgba('#141924', cardOpacity)}, ${hexToRgba('#0c0f16', cardOpacity)})`;
+        }
+
+        return found.cssBg;
+            }
       function renderCards() {
         const dissolvingElements = Array.from(
           cardsContainer.querySelectorAll('.msg-card.dissolving-out')
