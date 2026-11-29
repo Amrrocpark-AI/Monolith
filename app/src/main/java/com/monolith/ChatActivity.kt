@@ -96,6 +96,14 @@ class ChatActivity : AppCompatActivity() {
         val placeholder: ChatMessage
     )
 
+    /**
+     * هوية طلب تأثير حذف رسالة بعد نجاح حذفها من قاعدة البيانات.
+     * تُستخدم للتحقق من أن إشعار انتهاء التأثير يخص الطلب والمحادثة والرسالة نفسها.
+     */
+    private data class PendingDeleteAnimation(
+        val conversationId: String,
+        val messageId: String
+    )
     private val selectedImageUris = mutableListOf<Uri>()
     private lateinit var etMessage: EditText
     private lateinit var btnSend: ImageButton
