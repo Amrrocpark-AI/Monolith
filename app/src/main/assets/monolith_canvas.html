@@ -1390,12 +1390,46 @@
           <div id="settings-sections-container" style="display:flex; flex-direction:column; gap:8px;"></div>
         </div>
 
+
+        <div class="settings-section" id="inspector-pixel-dissolve-box" style="margin-bottom:10px;">
+          <div class="settings-section-head">
+            <span>تأثير اختفاء البطاقة عند الحذف</span>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <button class="path-action-btn" id="preview-dissolve-btn" type="button">معاينة التأثير</button>
+              <button class="path-action-btn active-mode" id="toggle-dissolve-btn" type="button">مفعّل (إيقاف)</button>
+            </div>
+          </div>
+
+          <div class="thread-form-group">
+            <label class="thread-form-label">نمط التأثير</label>
+            <div class="pos-btn-group" id="dissolve-mode-group">
+              <button class="pos-btn active" data-dissolve-mode="shatter" type="button">تفكك البكسل</button>
+              <button class="pos-btn" data-dissolve-mode="fade" type="button">تلاشي متدرج</button>
+              <button class="pos-btn" data-dissolve-mode="drift" type="button">انجراف أفقي</button>
+              <button class="pos-btn" data-dissolve-mode="blackhole" type="button">الثقب الأسود</button>
+            </div>
+          </div>
+
+          <div class="card-bg-slider-row">
+            <span>مدة التأثير</span>
+            <input type="range" id="dissolve-duration-range" min="200" max="700" step="20" value="380" />
+            <span id="dissolve-duration-val">380ms</span>
+          </div>
+
+          <div class="card-bg-slider-row">
+            <span>كثافة الجسيمات</span>
+            <input type="range" id="dissolve-density-range" min="20" max="100" step="5" value="65" />
+            <span id="dissolve-density-val">65%</span>
+          </div>
+        </div>
+
         <div class="settings-section" id="inspector-threads-header-box" style="margin-bottom:6px;">
           <div class="settings-section-head">
             <span>إدارة ووحدات سياق الخيوط القائمة</span>
             <button class="path-action-btn" id="ai-context-summary-btn" type="button">تصدير ملخص JSON الذكي</button>
           </div>
         </div>
+
 
         <div class="cable-list" id="inspector-cable-list"></div>
       </div>
