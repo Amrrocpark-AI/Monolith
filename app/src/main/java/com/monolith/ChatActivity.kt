@@ -1541,15 +1541,21 @@ cancelPendingRequestsFor(conversationId)
                 }
 
                 lifecycleScope.launch {
-                    try {
+                    try {  
                         val deleted = withContext(Dispatchers.IO) {
                             databaseMutex.withLock {
-                                appDatabase.deleteMessage(
+                                val wasDeleted = appDatabase.deleteMessage(
                                     message.id,
                                     conversationId
                                 )
+
+                                if (wasDeleted) {
+                                    deletedMessageIds.add(message.id)
+                                }
+
+                                wasDeleted
                             }
-                        }
+                    }
 
                                                 if (deleted) {
                             val requestId =
