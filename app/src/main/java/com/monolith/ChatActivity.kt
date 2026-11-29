@@ -2159,7 +2159,6 @@ if (!requestAccepted) {
     showToast("لا يمكن بدء الطلب أثناء حذف المحادثة أو رسائلها")
     return
 }
-        }
 
                 messageList.add(statusMessage)
 
