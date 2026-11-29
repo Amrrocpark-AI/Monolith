@@ -2213,7 +2213,7 @@ let activeConversationId = null;
         });
       }
 
-      async function deleteBackgroundAsset(assetId) {
+            async function deleteBackgroundAsset(assetId) {
         const db = await openBackgroundAssetDb();
 
         return new Promise((resolve, reject) => {
@@ -2230,6 +2230,66 @@ let activeConversationId = null;
           };
         });
       }
+
+      async function deleteConversationBackgroundAssets(conversationId) {
+        const targetId = String(conversationId || '').trim();
+
+        if (!targetId) return 0;
+
+        const db = await openBackgroundAssetDb();
+
+        return new Promise((resolve, reject) => {
+          const transaction = db.transaction('assets', 'readwrite');
+          const store = transaction.objectStore('assets');
+          const request = store.getAll();
+          const deletedIds = [];
+
+          request.onsuccess = () => {
+            const records = Array.isArray(request.result)
+              ? request.result
+              : [];
+
+            records.forEach(record => {
+              if (
+                record &&
+                record.conversationId === targetId
+              ) {
+                store.delete(record.id);
+                deletedIds.push(record.id);
+              }
+            });
+          };
+
+          request.onerror = () => {
+            reject(request.error || new Error('Asset scan failed'));
+          };
+
+          transaction.oncomplete = () => {
+            deletedIds.forEach(assetId => {
+              failedBackgroundAssets.add(assetId);
+
+              const objectUrl = backgroundAssetObjectUrls.get(assetId);
+
+              if (objectUrl) {
+                URL.revokeObjectURL(objectUrl);
+                backgroundAssetObjectUrls.delete(assetId);
+              }
+
+              backgroundAssetLoads.delete(assetId);
+            });
+
+            resolve(deletedIds.length);
+          };
+
+          transaction.onerror = () => {
+            reject(transaction.error || new Error('Conversation assets delete failed'));
+          };
+
+          transaction.onabort = () => {
+            reject(transaction.error || new Error('Conversation assets delete aborted'));
+          };
+        });
+    }
 
       function saveCanvasState() {
         if (!activeStorageKey) return;
