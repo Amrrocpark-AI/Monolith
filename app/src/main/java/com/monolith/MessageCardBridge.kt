@@ -132,13 +132,29 @@ class MessageCardBridge(
         ) return
 
         webView.post {
+            val finishWithoutAnimation = {
+                val payload = JSONObject().apply {
+                    put("requestId", safeRequestId)
+                    put("conversationId", safeConversationId)
+                }.toString()
+
+                actionHandler(
+                    "delete_animation_finished",
+                    safeMessageId,
+                    payload
+                )
+            }
+
             if (
                 !pageReady ||
                 !hasValidPendingDisplay ||
                 pendingConversationId != safeConversationId
-            ) return@post
+            ) {
+                finishWithoutAnimation()
+                return@post
+            }
 
-                        val javascript =
+            val javascript =
                 "window.MonolithCards && " +
                 "typeof window.MonolithCards.playDeleteAnimation === 'function' " +
                 "? window.MonolithCards.playDeleteAnimation(" +
@@ -148,17 +164,8 @@ class MessageCardBridge(
 
             webView.evaluateJavascript(javascript) { result ->
                 if (result != "true") {
-                    val payload = JSONObject().apply {
-                        put("requestId", safeRequestId)
-                        put("conversationId", safeConversationId)
-                    }.toString()
-
                     webView.post {
-                        actionHandler(
-                            "delete_animation_finished",
-                            safeMessageId,
-                            payload
-                        )
+                        finishWithoutAnimation()
                     }
                 }
             }
