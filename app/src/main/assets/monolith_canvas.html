@@ -2493,6 +2493,7 @@ let activeConversationId = null;
         return `rgba(${r}, ${g}, ${b}, ${alpha})`;
       }
 
+
       function hexToRgbObj(hex) {
         const clean = (hex || '#38bdf8').replace('#', '');
         const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
@@ -2500,6 +2501,295 @@ let activeConversationId = null;
         if (isNaN(num)) return { r: 56, g: 189, b: 248 };
         return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
       }
+
+      // إعدادات محرك اختفاء البطاقات.
+      // ستُربط لاحقاً بلوحة التخصيص والحفظ.
+      let pixelDissolveConfig = {
+        enabled: true,
+        mode: 'shatter',
+        duration: 380,
+        density: 65
+      };
+
+      /**
+       * محرك تأثير اختفاء بطاقة MONOLITH.
+       * لا يحذف البطاقة ولا يغير قاعدة البيانات.
+       * onComplete يُستدعى بعد انتهاء الرسم فقط.
+       */
+      function playCardPixelDissolve(card, cardEl, onComplete) {
+        let canvas = null;
+        let completed = false;
+
+        const finish = () => {
+          if (completed) return;
+          completed = true;
+
+          if (canvas) {
+            canvas.remove();
+            canvas = null;
+          }
+
+          if (typeof onComplete === 'function') {
+            try {
+              onComplete();
+            } catch (error) {
+              console.error('Pixel dissolve completion failed:', error);
+            }
+          }
+        };
+
+        try {
+          if (!card || !cardEl || !pixelDissolveConfig.enabled) {
+            finish();
+            return false;
+          }
+
+          const rect = cardEl.getBoundingClientRect();
+          if (!rect.width || !rect.height) {
+            finish();
+            return false;
+          }
+
+          const x0 = rect.left;
+          const y0 = rect.top;
+          const w = rect.width;
+          const h = rect.height;
+          const cx = x0 + w / 2;
+          const cy = y0 + h / 2;
+
+          canvas = document.createElement('canvas');
+          canvas.className = 'pixel-dissolve-canvas';
+          canvas.width = Math.max(1, window.innerWidth);
+          canvas.height = Math.max(1, window.innerHeight);
+          document.body.appendChild(canvas);
+
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            finish();
+            return false;
+          }
+
+          const accentHex =
+            ENTITY_COLOR_MAP[card.entityType] || '#ef4444';
+          const rgb = hexToRgbObj(accentHex);
+
+          const densityNorm = Math.max(
+            0.2,
+            Math.min(1, (pixelDissolveConfig.density || 65) / 100)
+          );
+
+          const cellSize = Math.max(
+            6,
+            Math.round(14 - densityNorm * 7)
+          );
+
+          const cols = Math.ceil(w / cellSize);
+          const rows = Math.ceil(h / cellSize);
+
+          const mode = pixelDissolveConfig.mode || 'shatter';
+          const duration = Math.max(
+            200,
+            pixelDissolveConfig.duration || 380
+          );
+
+          const particles = [];
+
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              if (Math.random() > 0.35 + densityNorm * 0.65) {
+                continue;
+              }
+
+              const px = x0 + c * cellSize;
+              const py = y0 + r * cellSize;
+
+              const dx = px + cellSize / 2 - cx;
+              const dy = py + cellSize / 2 - cy;
+
+              const delay = Math.min(
+                0.45,
+                (r / Math.max(1, rows)) * 0.25 +
+                  Math.random() * 0.2
+              );
+
+              let vx = 0;
+              let vy = 0;
+
+              if (mode === 'shatter') {
+                vx = (dx / Math.max(1, w / 2)) * 38 +
+                  (Math.random() - 0.5) * 20;
+                vy = (dy / Math.max(1, h / 2)) * 32 -
+                  12 + (Math.random() - 0.5) * 16;
+              } else if (mode === 'drift') {
+                vx = -(28 + Math.random() * 44);
+                vy = (Math.random() - 0.5) * 10;
+              } else if (mode === 'blackhole') {
+                vx = -dx * 0.92;
+                vy = -dy * 0.92;
+              } else {
+                vx = (Math.random() - 0.5) * 8;
+                vy = -8 - Math.random() * 12;
+              }
+
+              const useAccent = Math.random() < 0.4;
+
+              particles.push({
+                x: px,
+                y: py,
+                size: Math.max(3, cellSize - 1),
+                vx,
+                vy,
+                delay,
+                color: useAccent
+                  ? `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.92)`
+                  : 'rgba(30, 41, 59, 0.92)'
+              });
+            }
+          }
+
+          const startTime = performance.now();
+
+          const tick = (now) => {
+            if (completed || !canvas) return;
+
+            const rawT = Math.min(
+              1,
+              (now - startTime) / duration
+            );
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (mode === 'blackhole') {
+              const holeRadius = Math.max(
+                12,
+                Math.min(w, h) * 0.24 *
+                  Math.sin(Math.min(1, rawT * 1.15) * Math.PI)
+              );
+
+              const auraRadius = holeRadius * 2.15;
+              const holeAlpha = Math.min(1, rawT * 1.6) *
+                (rawT > 0.8 ? (1 - rawT) * 5 : 1);
+
+              if (holeAlpha > 0.01) {
+                ctx.save();
+
+                const auraGrad = ctx.createRadialGradient(
+                  cx,
+                  cy,
+                  holeRadius * 0.6,
+                  cx,
+                  cy,
+                  auraRadius
+                );
+
+                auraGrad.addColorStop(
+                  0,
+                  `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${(
+                    0.42 * holeAlpha
+                  ).toFixed(3)})`
+                );
+                auraGrad.addColorStop(
+                  0.55,
+                  'rgba(168, 85, 247, 0.18)'
+                );
+                auraGrad.addColorStop(
+                  1,
+                  'rgba(9, 12, 17, 0)'
+                );
+
+                ctx.fillStyle = auraGrad;
+                ctx.beginPath();
+                ctx.arc(cx, cy, auraRadius, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle =
+                  `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${(
+                    0.85 * holeAlpha
+                  ).toFixed(3)})`;
+
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(
+                  cx,
+                  cy,
+                  holeRadius + 3,
+                  rawT * Math.PI * 3,
+                  rawT * Math.PI * 3 + Math.PI * 1.35
+                );
+                ctx.stroke();
+
+                ctx.fillStyle =
+                  `rgba(3, 5, 9, ${(0.97 * holeAlpha).toFixed(3)})`;
+                ctx.beginPath();
+                ctx.arc(cx, cy, holeRadius, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+              }
+            }
+
+            for (let i = 0; i < particles.length; i++) {
+              const p = particles[i];
+
+              const localT = Math.max(
+                0,
+                Math.min(
+                  1,
+                  (rawT - p.delay) / Math.max(0.25, 1 - p.delay)
+                )
+              );
+
+              if (localT <= 0) {
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+                continue;
+              }
+
+              const ease = localT * localT;
+
+              let curX = p.x + p.vx * ease;
+              let curY = p.y + p.vy * ease;
+
+              if (mode === 'blackhole') {
+                const angle = ease * Math.PI * 1.4;
+                const relX = curX - cx;
+                const relY = curY - cy;
+                const cos = Math.cos(angle);
+                const sin = Math.sin(angle);
+
+                curX = cx + relX * cos - relY * sin;
+                curY = cy + relX * sin + relY * cos;
+              }
+
+              const curSize = Math.max(
+                1,
+                p.size * (1 - localT * 0.35)
+              );
+
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, 1 - localT);
+              ctx.fillStyle = p.color;
+              ctx.fillRect(curX, curY, curSize, curSize);
+              ctx.restore();
+            }
+
+            if (rawT < 1) {
+              requestAnimationFrame(tick);
+            } else {
+              finish();
+            }
+          };
+
+          requestAnimationFrame(tick);
+          return true;
+
+        } catch (error) {
+          console.error('Pixel dissolve failed:', error);
+          finish();
+          return false;
+        }
+      }
+
 
       function getCardBackgroundCss(card) {
         const presetId = card && card.bgPreset ? card.bgPreset : 'default';
