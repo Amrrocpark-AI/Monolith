@@ -3717,9 +3717,18 @@ let activeConversationId = null;
                 btn.classList.add('active');
               }
 
-              if (action === 'more') {
+                if (action === 'more') {
+                const spacer = document.createElement('span');
+                spacer.className = 'action-spacer';
+                belowStrip.appendChild(spacer);
+
+                const selectedPill = document.createElement('span');
+                selectedPill.className = 'action-status-pill';
+                selectedPill.textContent = '✓';
+                belowStrip.appendChild(selectedPill);
+
                 btn.setAttribute('data-overflow-trigger', 'true');
-              }
+                            }
 
               btn.addEventListener('pointerdown', e => {
                 e.stopPropagation();
