@@ -2697,6 +2697,7 @@ let activeConversationId = null;
         onComplete,
         config = pixelDissolveConfig
       ) {
+        const pixelDissolveConfig = { ...config };
         let canvas = null;
         let completed = false;
 
