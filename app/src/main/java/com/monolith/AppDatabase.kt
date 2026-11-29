@@ -2050,8 +2050,11 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
         messageId: String,
         conversationId: String
     ): Boolean {
-        val db = writableDatabase
+        if (messageId.isBlank() || conversationId.isBlank()) {
+            return false
+        }
 
+        val db = writableDatabase
         db.beginTransaction()
 
         try {
@@ -2066,27 +2069,38 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
 
             if (!messageExists) return false
 
-            val existingState = db.rawQuery(
+            val existingReview = db.rawQuery(
                 """
-                SELECT review_state FROM message_deletion_reviews
+                SELECT review_state, hide_at
+                FROM message_deletion_reviews
                 WHERE message_id = ? AND conversation_id = ?
                 LIMIT 1
                 """,
                 arrayOf(messageId, conversationId)
             ).use { cursor ->
-                if (cursor.moveToFirst()) cursor.getString(0) else null
+                if (cursor.moveToFirst()) {
+                    cursor.getString(0) to
+                        if (cursor.isNull(1)) null else cursor.getLong(1)
+                } else {
+                    null
+                }
             }
 
-            if (existingState == "PENDING_DELETE") {
+            if (existingReview?.first == "PERMANENT_DELETE") {
+                return false
+            }
+
+            // لا نعيد ضبط مهلة مراجعة بدأت بالفعل.
+            if (
+                existingReview?.first == "PENDING_DELETE" &&
+                existingReview.second != null
+            ) {
                 db.setTransactionSuccessful()
                 return true
             }
 
-            if (existingState == "PERMANENT_DELETE") {
-                return false
-            }
-
             val now = System.currentTimeMillis()
+            val deadline = now + 5_000L
 
             val values = ContentValues().apply {
                 put("message_id", messageId)
@@ -2094,13 +2108,13 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
                 put("review_state", "PENDING_DELETE")
                 put("content_state", "VISIBLE")
                 put("review_started_at", now)
-                putNull("hide_at")
-                putNull("duration_ms")
+                put("hide_at", deadline)
+                put("duration_ms", 5_000L)
                 put("updated_at", now)
                 putNull("finalized_at")
             }
 
-            val success = if (existingState == null) {
+            val success = if (existingReview == null) {
                 db.insertOrThrow(
                     "message_deletion_reviews",
                     null,
@@ -2120,16 +2134,10 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
             }
 
             return success
-
         } finally {
             db.endTransaction()
         }
     }
-
-    /**
-     * يبدأ مراجعة حذف مجموعة رسائل داخل معاملة واحدة.
-     * إما أن تنجح المجموعة كاملة أو لا يتغير أي سجل.
-     */
     fun beginMessageDeletionReviewBatch(
         messageIds: List<String>,
         conversationId: String
