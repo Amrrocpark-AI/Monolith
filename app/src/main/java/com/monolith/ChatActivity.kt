@@ -1433,7 +1433,8 @@ cancelPendingRequestsFor(conversationId)
         }
     }
 
-        private fun updateMessageLocally(
+
+    private fun updateMessageLocally(
         messageId: String,
         transform: (ChatMessage) -> ChatMessage
     ) {
@@ -1446,86 +1447,73 @@ cancelPendingRequestsFor(conversationId)
             messageList.toList(),
             currentConversationId
         )
-        }
-private fun confirmDeleteMessage(message: ChatMessage) {
-    val conversationId = currentConversationId
+    }
 
-    AlertDialog.Builder(this)
-        .setTitle("حذف الرسالة")
-        .setMessage("هل تريد حذف هذه الرسالة نهائياً؟")
-        .setPositiveButton("حذف") { _, _ ->
-            val deletionReserved = synchronized(requestLock) {
-                if (
-                    conversationId in deletedConversationIds ||
-                    conversationId in messageDeletionInProgress ||
-                    pendingRequests.values.any {
-                        it.conversationId == conversationId
-                    }
-                ) {
-                    false
-                } else {
-                    messageDeletionInProgress.add(conversationId)
-                    true
-                }
-            }
+    private fun findMessage(messageId: String): ChatMessage? {
+        return messageList.firstOrNull { it.id == messageId }
+    }
 
-            if (!deletionReserved) {
-                showToast("انتظر انتهاء معالجة الذكاء الاصطناعي أولاً")
-                return@setPositiveButton
-            }
+    private fun confirmDeleteMessage(message: ChatMessage) {
+        val conversationId = currentConversationId
 
-            lifecycleScope.launch {
-                try {
-                    val deleted = withContext(Dispatchers.IO) {
-                        databaseMutex.withLock {
-                            appDatabase.deleteMessage(
-                                message.id,
-                                conversationId
-                            )
+        AlertDialog.Builder(this)
+            .setTitle("حذف الرسالة")
+            .setMessage("هل تريد حذف هذه الرسالة نهائياً؟")
+            .setPositiveButton("حذف") { _, _ ->
+                val deletionReserved = synchronized(requestLock) {
+                    if (
+                        conversationId in deletedConversationIds ||
+                        conversationId in messageDeletionInProgress ||
+                        pendingRequests.values.any {
+                            it.conversationId == conversationId
                         }
-                    }
-
-                    if (deleted) {
-                        messageList.removeAll { it.id == message.id }
-                        messageCardBridge?.submitMessages(
-                            messageList.toList(),
-                            currentConversationId
-                        )
-                        showToast("تم حذف الرسالة")
+                    ) {
+                        false
                     } else {
-                        showToast("تعذر حذف الرسالة")
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    android.util.Log.e(
-                        "Monolith",
-                        "Message deletion failed",
-                        e
-                    )
-                    showToast("حدث خطأ أثناء حذف الرسالة")
-                } finally {
-                    synchronized(requestLock) {
-                        messageDeletionInProgress.remove(conversationId)
+                        messageDeletionInProgress.add(conversationId)
+                        true
                     }
                 }
-            }
-        }
-        .setNegativeButton("إلغاء", null)
-        .show()
-}
 
+                if (!deletionReserved) {
+                    showToast("انتظر انتهاء معالجة الذكاء الاصطناعي أولاً")
+                    return@setPositiveButton
+                }
+
+                lifecycleScope.launch {
+                    try {
+                        val deleted = withContext(Dispatchers.IO) {
+                            databaseMutex.withLock {
+                                appDatabase.deleteMessage(
+                                    message.id,
+                                    conversationId
+                                )
+                            }
+                        }
+
+                        if (deleted) {
+                            messageList.removeAll { it.id == message.id }
+                            messageCardBridge?.submitMessages(
+                                messageList.toList(),
+                                currentConversationId
+                            )
+                            showToast("تم حذف الرسالة")
+                        } else {
+                            showToast("تعذر حذف الرسالة")
+                        }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
                         android.util.Log.e(
                             "Monolith",
-                            "Message deletion review failed",
+                            "Message deletion failed",
                             e
                         )
-                        showToast(
-                            "تعذر بدء مراجعة الحذف: ${e.message}"
-                        )
+                        showToast("حدث خطأ أثناء حذف الرسالة")
+                    } finally {
+                        synchronized(requestLock) {
+                            messageDeletionInProgress.remove(conversationId)
+                        }
                     }
                 }
             }
