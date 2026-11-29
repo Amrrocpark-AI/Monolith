@@ -4541,7 +4541,6 @@ function resetConversationCanvasState() {
           if (cards.length > 0) openInspector(cards[0].id);
         });
       }
-
       if (settingsResetBtn) {
         settingsResetBtn.addEventListener('click', () => {
           ENTITY_COLOR_MAP.self = DEFAULT_ENTITY_COLOR_MAP.self;
@@ -4557,6 +4556,16 @@ function resetConversationCanvasState() {
             soundMode: 'crisp_click',
             intensity: 65
           };
+
+          pixelDissolveConfig = {
+            enabled: true,
+            mode: 'shatter',
+            duration: 380,
+            density: 65
+          };
+
+          syncDissolveControls();
+
           svgLayer.style.display = 'none';
           applyGlobalEntityThemes();
           renderGlobalSettingsModal();
