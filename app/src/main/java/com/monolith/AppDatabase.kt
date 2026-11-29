@@ -2154,13 +2154,13 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
         }
 
         val db = writableDatabase
-
         db.beginTransaction()
 
         try {
-            val existingStates = mutableMapOf<String, String?>()
+            val existingReviews =
+                mutableMapOf<String, Pair<String, Long?>>()
 
-            // المرحلة الأولى: التحقق من جميع الرسائل قبل تعديل أي سجل.
+            // المرحلة الأولى: التحقق من جميع الرسائل ومراجعاتها.
             for (messageId in ids) {
                 val messageExists = db.rawQuery(
                     """
@@ -2173,33 +2173,45 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
 
                 if (!messageExists) return false
 
-                val existingState = db.rawQuery(
+                val existingReview = db.rawQuery(
                     """
-                    SELECT review_state
+                    SELECT review_state, hide_at
                     FROM message_deletion_reviews
                     WHERE message_id = ? AND conversation_id = ?
                     LIMIT 1
                     """,
                     arrayOf(messageId, targetConversationId)
                 ).use { cursor ->
-                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                    if (cursor.moveToFirst()) {
+                        cursor.getString(0) to
+                            if (cursor.isNull(1)) null
+                            else cursor.getLong(1)
+                    } else {
+                        null
+                    }
                 }
 
-                if (existingState == "PERMANENT_DELETE") {
+                if (existingReview?.first == "PERMANENT_DELETE") {
                     return false
                 }
 
-                existingStates[messageId] = existingState
+                if (existingReview != null) {
+                    existingReviews[messageId] = existingReview
+                }
             }
 
-            // المرحلة الثانية: بدء المراجعة لجميع الرسائل.
+            // المرحلة الثانية: بدء المهلة أو الحفاظ على المهلة السابقة.
             val now = System.currentTimeMillis()
+            val deadline = now + 5_000L
 
             for (messageId in ids) {
-                val existingState = existingStates[messageId]
+                val existingReview = existingReviews[messageId]
 
-                // لا نعيد ضبط مراجعة بدأت سابقاً.
-                if (existingState == "PENDING_DELETE") {
+                // لا نعيد ضبط مهلة بدأت بالفعل.
+                if (
+                    existingReview?.first == "PENDING_DELETE" &&
+                    existingReview.second != null
+                ) {
                     continue
                 }
 
@@ -2209,13 +2221,13 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
                     put("review_state", "PENDING_DELETE")
                     put("content_state", "VISIBLE")
                     put("review_started_at", now)
-                    putNull("hide_at")
-                    putNull("duration_ms")
+                    put("hide_at", deadline)
+                    put("duration_ms", 5_000L)
                     put("updated_at", now)
                     putNull("finalized_at")
                 }
 
-                val success = if (existingState == null) {
+                val success = if (existingReview == null) {
                     db.insertOrThrow(
                         "message_deletion_reviews",
                         null,
@@ -2235,12 +2247,10 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
 
             db.setTransactionSuccessful()
             return true
-
         } finally {
             db.endTransaction()
         }
     }
-
 
     fun updateMessageDeletionReview(
         messageId: String,
