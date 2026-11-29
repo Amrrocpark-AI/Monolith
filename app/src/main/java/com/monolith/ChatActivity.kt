@@ -1390,8 +1390,9 @@ cancelPendingRequestsFor(conversationId)
                         }
 
             messageList.clear()
-            messageList.addAll(loadedMessages)
-
+            messageList.addAll(
+            loadedMessages.filterNot { deletedMessageIds.contains(it.id) }
+            )
             val placeholders = synchronized(requestLock) {
                 pendingRequests.values
                     .filter { it.conversationId == conversationId }
