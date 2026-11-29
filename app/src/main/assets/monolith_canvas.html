@@ -4741,6 +4741,18 @@ function resetConversationCanvasState() {
       const dissolveDensityVal =
         document.getElementById('dissolve-density-val');
 
+      // عناصر التحكم بالمحاذاة الذكية.
+      const toggleSnapGuidesBtn =
+        document.getElementById('toggle-snap-guides-btn');
+
+      const snapToleranceRange =
+        document.getElementById('snap-tolerance-range');
+
+      const snapToleranceVal =
+        document.getElementById('snap-tolerance-val');
+
+      const snapGuidesOverlay =
+        document.getElementById('snap-guides-overlay');
       function syncDissolveControls() {
         if (toggleDissolveBtn) {
           toggleDissolveBtn.textContent =
