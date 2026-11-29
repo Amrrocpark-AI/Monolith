@@ -4528,7 +4528,7 @@ function resetConversationCanvasState() {
           };
         }
 
-                if (bgFileInput) {
+        if (bgFileInput) {
           bgFileInput.value = '';
 
           bgFileInput.onchange = async (e) => {
@@ -4542,6 +4542,8 @@ function resetConversationCanvasState() {
               console.error('الملف المحدد ليس صورة.');
               return;
             }
+
+            const previousAssetId = card.bgImageAssetId;
 
             const assetId = (
               typeof crypto.randomUUID === 'function'
@@ -4563,11 +4565,28 @@ function resetConversationCanvasState() {
               applyGlobalEntityThemes();
               saveCanvasState();
 
+              if (previousAssetId && previousAssetId !== assetId) {
+                failedBackgroundAssets.add(previousAssetId);
+
+                const oldObjectUrl = backgroundAssetObjectUrls.get(previousAssetId);
+
+                if (oldObjectUrl) {
+                  URL.revokeObjectURL(oldObjectUrl);
+                  backgroundAssetObjectUrls.delete(previousAssetId);
+                }
+
+                try {
+                  await deleteBackgroundAsset(previousAssetId);
+                } catch (error) {
+                  console.error('فشل حذف الخلفية القديمة:', previousAssetId, error);
+                }
+              }
+
             } catch (error) {
               console.error('فشل حفظ صورة الخلفية:', error);
             }
           };
-    }
+        }
         if (bgRemoveBtn) {
           bgRemoveBtn.onclick = async (e) => {
             e.stopPropagation();
