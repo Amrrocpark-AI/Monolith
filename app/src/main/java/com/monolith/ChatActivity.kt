@@ -1575,10 +1575,13 @@ cancelPendingRequestsFor(conversationId)
             .setMessage("هل تريد حذف هذه الرسالة نهائياً؟")
             .setPositiveButton("حذف") { _, _ ->
                 val deletionReserved = synchronized(requestLock) {
-                    if (
+                                        if (
                         conversationId in deletedConversationIds ||
                         conversationId in messageDeletionInProgress ||
                         pendingRequests.values.any {
+                            it.conversationId == conversationId
+                        } ||
+                        pendingDeleteAnimations.values.any {
                             it.conversationId == conversationId
                         }
                     ) {
