@@ -2731,12 +2731,17 @@ let activeConversationId = null;
       }
 
       // إعدادات محرك اختفاء البطاقات.
-      // ستُربط لاحقاً بلوحة التخصيص والحفظ.
       let pixelDissolveConfig = {
         enabled: true,
         mode: 'shatter',
         duration: 380,
         density: 65
+      };
+
+      // إعدادات المحاذاة الذكية أثناء سحب البطاقات.
+      let snapGuidesConfig = {
+        enabled: true,
+        tolerance: 7
       };
 
       /**
