@@ -5834,7 +5834,11 @@ function resetConversationCanvasState() {
           e.pointerId !== dragState.pointerId
         ) return;
         if (dragState.type === 'card') {
-          if (dragState.cardEl) dragState.cardEl.classList.remove('dragging');
+          if (dragState.cardEl) {
+            dragState.cardEl.classList.remove('dragging');
+          }
+
+          clearSnapGuides();
         } else if (dragState.type === 'pen-node') {
           dragState = null;
           renderCablesAndPlugs();
