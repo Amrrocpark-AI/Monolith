@@ -2121,7 +2121,11 @@ if (!requestAccepted) {
         scrollToBottom()
 
         val historySnapshot = messageList
-            .filter { !it.isThinking && it.id != userMessage.id }
+            .filter {
+                !it.isThinking &&
+                it.id != userMessage.id &&
+                !deletedMessageIds.contains(it.id)
+            }
             .takeLast(15)
             .toList()
 
