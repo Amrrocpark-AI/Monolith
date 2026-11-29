@@ -1642,10 +1642,9 @@ cancelPendingRequestsFor(conversationId)
                                     message.id
                                 )
                             }
-                        } else {
-                            showToast("تعذر حذف الرسالة")
-                        }
-                         }
+                      } else {
+                      showToast("تعذر حذف الرسالة")
+                     }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
