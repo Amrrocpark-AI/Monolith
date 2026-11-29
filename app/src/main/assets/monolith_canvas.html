@@ -4447,12 +4447,13 @@ function resetConversationCanvasState() {
         }
       }
 
-      if (toggleDissolveBtn) {
+            if (toggleDissolveBtn) {
         toggleDissolveBtn.addEventListener('click', () => {
           pixelDissolveConfig.enabled =
             !pixelDissolveConfig.enabled;
 
           syncDissolveControls();
+          saveCanvasState();
         });
       }
 
@@ -4470,6 +4471,7 @@ function resetConversationCanvasState() {
             button.dataset.dissolveMode;
 
           syncDissolveControls();
+          saveCanvasState();
         });
       }
 
@@ -4480,6 +4482,10 @@ function resetConversationCanvasState() {
 
           syncDissolveControls();
         });
+
+        dissolveDurationRange.addEventListener('change', () => {
+          saveCanvasState();
+        });
       }
 
       if (dissolveDensityRange) {
@@ -4488,6 +4494,10 @@ function resetConversationCanvasState() {
             Number(dissolveDensityRange.value);
 
           syncDissolveControls();
+        });
+
+        dissolveDensityRange.addEventListener('change', () => {
+          saveCanvasState();
         });
       }
 
