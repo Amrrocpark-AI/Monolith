@@ -2691,7 +2691,12 @@ let activeConversationId = null;
        * لا يحذف البطاقة ولا يغير قاعدة البيانات.
        * onComplete يُستدعى بعد انتهاء الرسم فقط.
        */
-      function playCardPixelDissolve(card, cardEl, onComplete) {
+        function playCardPixelDissolve(
+        card,
+        cardEl,
+        onComplete,
+        config = pixelDissolveConfig
+      ) {
         let canvas = null;
         let completed = false;
 
