@@ -599,16 +599,29 @@ class ChatActivity : AppCompatActivity() {
                     "edit" -> showEditDialog(message)
 
                     "delete" -> confirmDeleteMessage(message)
-
-                    "reaction" -> {
-                        val newReaction = when (message.reactionType) {
-                            "LIKE" -> "DISLIKE"
-                            "DISLIKE" -> null
-                            else -> "LIKE"
+                    "reaction", "like", "dislike" -> {
+                        val requestedReaction = when (action) {
+                            "like" -> "LIKE"
+                            "dislike" -> "DISLIKE"
+                            else -> null
                         }
+
+                        val newReaction = if (requestedReaction == null) {
+                            when (message.reactionType) {
+                                "LIKE" -> "DISLIKE"
+                                "DISLIKE" -> null
+                                else -> "LIKE"
+                            }
+                        } else if (message.reactionType == requestedReaction) {
+                            null
+                        } else {
+                            requestedReaction
+                        }
+
                         updateMessageLocally(message.id) {
                             it.copy(reactionType = newReaction)
                         }
+
                         findMessage(message.id)?.let {
                             saveMessageToDb(it, touchConversation = false)
                         }
