@@ -474,6 +474,9 @@ class ChatActivity : AppCompatActivity() {
                                 targetConversationId in messageDeletionInProgress ||
                                 pendingRequests.values.any {
                                     it.conversationId == targetConversationId
+                                } ||
+                                pendingDeleteAnimations.values.any {
+                                    it.conversationId == targetConversationId
                                 }
                             ) {
                                 false
