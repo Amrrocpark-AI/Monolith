@@ -3976,6 +3976,7 @@ function resetConversationCanvasState() {
       function openInspector(cardId) {
         const card = cards.find(c => c.id === cardId);
         if (!card) return;
+        syncDissolveControls();
         const cardIdx = cards.findIndex(c => c.id === cardId);
         const titleEl = document.getElementById('inspector-card-title');
         titleEl.textContent = `تخصيص البطاقة #${cardIdx + 1} (${card.title})`;
