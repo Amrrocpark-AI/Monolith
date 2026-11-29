@@ -532,32 +532,11 @@ class ChatActivity : AppCompatActivity() {
                     return@MessageCardBridge
                 }
 
-                val matchedRequest = synchronized(requestLock) {
-                    val pending = pendingDeleteAnimations[requestId]
-
-                    if (
-                        pending != null &&
-                        pending.conversationId == callbackConversationId &&
-                        pending.messageId == messageId
-                    ) {
-                        pendingDeleteAnimations.remove(requestId)
-                        true
-                    } else {
-                        false
-                    }
-                }
-
-                if (
-                    matchedRequest &&
-                    currentConversationId == callbackConversationId
-                ) {
-                    messageList.removeAll { it.id == messageId }
-
-                    messageCardBridge?.submitMessages(
-                        messageList.toList(),
-                        currentConversationId
-                    )
-                }
+                                finalizePendingDeleteAnimation(
+                    requestId,
+                    callbackConversationId,
+                    messageId
+                )
 
                 return@MessageCardBridge
             }
