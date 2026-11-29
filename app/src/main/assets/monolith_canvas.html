@@ -4797,9 +4797,59 @@ function resetConversationCanvasState() {
           dissolveDensityVal.textContent =
             `${pixelDissolveConfig.density}%`;
         }
+            }
+
+      function syncSnapGuidesControls() {
+        if (toggleSnapGuidesBtn) {
+          toggleSnapGuidesBtn.textContent =
+            snapGuidesConfig.enabled
+              ? 'مفعّلة (إيقاف)'
+              : 'متوقفة (تشغيل)';
+
+          toggleSnapGuidesBtn.classList.toggle(
+            'active-mode',
+            snapGuidesConfig.enabled
+          );
+        }
+
+        if (snapToleranceRange) {
+          snapToleranceRange.value =
+            String(snapGuidesConfig.tolerance);
+        }
+
+        if (snapToleranceVal) {
+          snapToleranceVal.textContent =
+            `${snapGuidesConfig.tolerance}px`;
+        }
+
+        if (!snapGuidesConfig.enabled) {
+          clearSnapGuides();
+        }
       }
 
-            if (toggleDissolveBtn) {
+      if (toggleSnapGuidesBtn) {
+        toggleSnapGuidesBtn.addEventListener('click', () => {
+          snapGuidesConfig.enabled =
+            !snapGuidesConfig.enabled;
+
+          syncSnapGuidesControls();
+          saveCanvasState();
+        });
+      }
+
+      if (snapToleranceRange) {
+        snapToleranceRange.addEventListener('input', () => {
+          snapGuidesConfig.tolerance =
+            Number(snapToleranceRange.value);
+
+          syncSnapGuidesControls();
+          saveCanvasState();
+        });
+      }
+
+      syncSnapGuidesControls();
+
+      if (toggleDissolveBtn) {
         toggleDissolveBtn.addEventListener('click', () => {
           pixelDissolveConfig.enabled =
             !pixelDissolveConfig.enabled;
