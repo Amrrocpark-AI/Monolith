@@ -461,45 +461,95 @@ class ChatActivity : AppCompatActivity() {
                 }
 
                 AlertDialog.Builder(this)
-                    .setTitle("مراجعة حذف جماعي")
+                    .setTitle("تأكيد الحذف الجماعي")
                     .setMessage(
-                        "أنت على وشك بدء مراجعة حذف " +
-                            "${selectedMessageIds.size} رسالة.\n\n" +
-                            "لن تُحذف الرسائل أو محتوياتها الآن."
+                        "هل تريد حذف ${selectedMessageIds.size} رسالة نهائياً؟\n\n" +
+                            "سيتم حذف الرسائل المحددة ومحتوياتها التابعة."
                     )
-                    .setPositiveButton("بدء المراجعة") { _, _ ->
+                    .setPositiveButton("حذف نهائياً") { _, _ ->
+
+                        val deletionReserved = synchronized(requestLock) {
+                            if (
+                                targetConversationId in deletedConversationIds ||
+                                targetConversationId in messageDeletionInProgress ||
+                                pendingRequests.values.any {
+                                    it.conversationId == targetConversationId
+                                }
+                            ) {
+                                false
+                            } else {
+                                messageDeletionInProgress.add(targetConversationId)
+                                true
+                            }
+                        }
+
+                        if (!deletionReserved) {
+                            showToast("تعذر بدء الحذف الآن. انتظر انتهاء العملية الحالية.")
+                            return@setPositiveButton
+                        }
+
                         lifecycleScope.launch {
                             try {
-                                val started = withContext(Dispatchers.IO) {
+                                val deletedCount = withContext(Dispatchers.IO) {
                                     databaseMutex.withLock {
-                                        appDatabase.beginMessageDeletionReviewBatch(
+                                        appDatabase.deleteMessagesBatch(
                                             selectedMessageIds,
                                             targetConversationId
                                         )
                                     }
                                 }
 
-                                if (!started) {
-                                    showToast(
-                                        "تعذر بدء مراجعة المجموعة. تحقق من حالة الرسائل."
-                                    )
+                                if (deletedCount != selectedMessageIds.size) {
+                                    showToast("تعذر حذف المجموعة. لم يتم اعتماد الحذف.")
                                     return@launch
                                 }
 
-                                showToast(
-                                    "بدأت مراجعة حذف ${selectedMessageIds.size} رسالة. لم تُحذف الرسائل."
-                                )
+                                deletedMessageIds.addAll(selectedMessageIds)
+
+                                selectedMessageIds.forEach { selectedId ->
+                                    val requestId =
+                                        java.util.UUID.randomUUID().toString()
+
+                                    synchronized(requestLock) {
+                                        pendingDeleteAnimations[requestId] =
+                                            PendingDeleteAnimation(
+                                                conversationId = targetConversationId,
+                                                messageId = selectedId
+                                            )
+                                    }
+
+                                    messageCardBridge?.playDeleteAnimation(
+                                        messageId = selectedId,
+                                        requestId = requestId,
+                                        conversationId = targetConversationId
+                                    )
+
+                                    lifecycleScope.launch {
+                                        kotlinx.coroutines.delay(1800)
+
+                                        finalizePendingDeleteAnimation(
+                                            requestId,
+                                            targetConversationId,
+                                            selectedId
+                                        )
+                                    }
+                                }
+
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
                                 android.util.Log.e(
                                     "Monolith",
-                                    "Batch message deletion review failed",
+                                    "Batch message deletion failed",
                                     e
                                 )
-                                showToast(
-                                    "تعذر بدء مراجعة الحذف الجماعي: ${e.message}"
-                                )
+                                showToast("حدث خطأ أثناء حذف المجموعة")
+                            } finally {
+                                synchronized(requestLock) {
+                                    messageDeletionInProgress.remove(
+                                        targetConversationId
+                                    )
+                                }
                             }
                         }
                     }
