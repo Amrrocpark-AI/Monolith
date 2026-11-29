@@ -2170,28 +2170,7 @@ let activeConversationId = null;
         return backgroundAssetDbPromise;
       }
 
-      async function storeBackgroundAsset(assetId, blob) {
-        const db = await openBackgroundAssetDb();
-
-        return new Promise((resolve, reject) => {
-          const transaction = db.transaction('assets', 'readwrite');
-
-          transaction.objectStore('assets').put({
-            id: assetId,
-            blob,
-            updatedAt: Date.now()
-          });
-
-          transaction.oncomplete = () => resolve(true);
-          transaction.onerror = () => {
-            reject(transaction.error || new Error('Asset save failed'));
-          };
-          transaction.onabort = () => {
-            reject(transaction.error || new Error('Asset save aborted'));
-          };
-        });
-      }
-
+      💩
       async function readBackgroundAsset(assetId) {
         const db = await openBackgroundAssetDb();
 
