@@ -2988,14 +2988,62 @@ let activeConversationId = null;
         cards.forEach((card, cardIdx) => {
           const cardClassMap = { self: 'card-self', peer: 'card-peer', ai: 'card-ai' };
           const cardEl = document.createElement('div');
-         cardEl.className = `msg-card ${cardClassMap[card.entityType] || 'card-self'}`;
-          if (
+          cardEl.className = `msg-card ${cardClassMap[card.entityType] || 'card-self'}`;
+
+          const hasMessageId =
             card.messageId !== undefined &&
-            card.messageId !== null &&
-            messageSelection.has(String(card.messageId))
-          ) {
+            card.messageId !== null;
+
+          const messageId = hasMessageId
+            ? String(card.messageId)
+            : '';
+
+          if (messageSelection.selectedIds.size > 0 && hasMessageId) {
+            cardEl.classList.add('selection-active');
+          }
+
+          if (hasMessageId && messageSelection.has(messageId)) {
             cardEl.classList.add('is-selected');
           }
+
+          if (hasMessageId) {
+            const selectionBookmark = document.createElement('button');
+            selectionBookmark.type = 'button';
+            selectionBookmark.className = 'card-selection-bookmark';
+            selectionBookmark.title = 'تحديد أو إلغاء تحديد الرسالة';
+            selectionBookmark.setAttribute(
+              'aria-label',
+              'تحديد أو إلغاء تحديد الرسالة'
+            );
+
+            selectionBookmark.innerHTML = `
+              <span class="ribbon-ears">
+                <span class="ribbon-ear left"></span>
+                <span class="ribbon-ear right"></span>
+              </span>
+              <span class="ribbon-body">
+                <svg width="14" height="14" viewBox="0 0 24 24"
+                  fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+                </svg>
+              </span>
+            `;
+
+            selectionBookmark.addEventListener('pointerdown', event => {
+              event.stopPropagation();
+            });
+
+            selectionBookmark.addEventListener('click', event => {
+              event.preventDefault();
+              event.stopPropagation();
+              messageSelection.toggle(messageId);
+              renderCards();
+            });
+
+            cardEl.appendChild(selectionBookmark);
+          }
+
           cardEl.id = card.id;
           if (dragState && dragState.type === 'card' && dragState.cardId === card.id) {
             cardEl.classList.add('dragging');
