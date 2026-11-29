@@ -3357,6 +3357,10 @@ let activeConversationId = null;
 
         readBackgroundAsset(assetId)
           .then(record => {
+            if (failedBackgroundAssets.has(assetId)) {
+              return;
+            }
+
             if (!record || !(record.blob instanceof Blob)) {
               failedBackgroundAssets.add(assetId);
               return;
