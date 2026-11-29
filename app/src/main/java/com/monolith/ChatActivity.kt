@@ -1599,10 +1599,42 @@ cancelPendingRequestsFor(conversationId)
                     }
                 }
             }
-            .setNegativeButton("إلغاء", null)
+                        .setNegativeButton("إلغاء", null)
             .show()
     }
-    
+
+    private fun finalizePendingDeleteAnimation(
+        requestId: String,
+        conversationId: String,
+        messageId: String
+    ) {
+        val shouldFinalize = synchronized(requestLock) {
+            val pending = pendingDeleteAnimations[requestId]
+
+            if (
+                pending != null &&
+                pending.conversationId == conversationId &&
+                pending.messageId == messageId
+            ) {
+                pendingDeleteAnimations.remove(requestId)
+                true
+            } else {
+                false
+            }
+        }
+
+        if (
+            !shouldFinalize ||
+            currentConversationId != conversationId
+        ) return
+
+            messageList.removeAll { it.id == messageId }
+            messageCardBridge?.submitMessages(
+            messageList.toList(),
+            currentConversationId
+        )
+    }
+
     private fun MessageEntity.toChatMessage(): ChatMessage {
         val resolvedSenderId = senderId
             .takeIf { it.isNotBlank() }
@@ -1635,7 +1667,6 @@ cancelPendingRequestsFor(conversationId)
             senderId = resolvedSenderId
         )
     }
-
     private fun ChatMessage.toMessageEntity(conversationId: String): MessageEntity {
         return MessageEntity(
             id = id,
