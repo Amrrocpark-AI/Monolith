@@ -2984,7 +2984,33 @@ let activeConversationId = null;
       }
 
       function renderCards() {
+        const dissolvingElements = Array.from(
+          cardsContainer.querySelectorAll('.msg-card.dissolving-out')
+        );
+
+        const preservedDeleteElements = [];
+        const preservedDeleteIds = new Set();
+
+        dissolvingElements.forEach(element => {
+          const messageId = element.id.startsWith('message-')
+            ? element.id.slice(8)
+            : '';
+
+          if (
+            messageId &&
+            cards.some(card => String(card.messageId) === messageId)
+          ) {
+            preservedDeleteElements.push(element);
+            preservedDeleteIds.add(messageId);
+          }
+        });
+
         cardsContainer.innerHTML = '';
+
+        preservedDeleteElements.forEach(element => {
+          cardsContainer.appendChild(element);
+        });
+
         cards.forEach((card, cardIdx) => {
           const cardClassMap = { self: 'card-self', peer: 'card-peer', ai: 'card-ai' };
           const cardEl = document.createElement('div');
@@ -2997,6 +3023,8 @@ let activeConversationId = null;
           const messageId = hasMessageId
             ? String(card.messageId)
             : '';
+
+          if (preservedDeleteIds.has(messageId)) return;
 
           if (messageSelection.selectedIds.size > 0 && hasMessageId) {
             cardEl.classList.add('selection-active');
