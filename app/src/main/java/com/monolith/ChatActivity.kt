@@ -404,7 +404,8 @@ class ChatActivity : AppCompatActivity() {
         etMessage.hint = DEFAULT_INPUT_HINT
     }
 
-        private fun initializeAdapter() {
+
+    private fun initializeAdapter() {
         messageCardBridge?.let { oldBridge ->
             chatContentContainer.removeView(oldBridge.webView)
             oldBridge.release()
@@ -445,12 +446,13 @@ class ChatActivity : AppCompatActivity() {
                     showToast("تغيرت قائمة الرسائل. أعد تحديد الرسائل")
                     return@MessageCardBridge
                 }
+
                 AlertDialog.Builder(this)
                     .setTitle("مراجعة حذف جماعي")
                     .setMessage(
                         "أنت على وشك بدء مراجعة حذف " +
-                        "${selectedMessageIds.size} رسالة.\n\n" +
-                        "لن تُحذف الرسائل أو محتوياتها الآن."
+                            "${selectedMessageIds.size} رسالة.\n\n" +
+                            "لن تُحذف الرسائل أو محتوياتها الآن."
                     )
                     .setPositiveButton("بدء المراجعة") { _, _ ->
                         lifecycleScope.launch {
@@ -474,7 +476,6 @@ class ChatActivity : AppCompatActivity() {
                                 showToast(
                                     "بدأت مراجعة حذف ${selectedMessageIds.size} رسالة. لم تُحذف الرسائل."
                                 )
-
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
@@ -492,9 +493,11 @@ class ChatActivity : AppCompatActivity() {
                     .setNegativeButton("إلغاء", null)
                     .show()
 
+                return@MessageCardBridge
+            }
+
             findMessage(messageId)?.let { message ->
                 when (action) {
-
                     "edit" -> showEditDialog(message)
 
                     "delete" -> confirmDeleteMessage(message)
@@ -533,9 +536,10 @@ class ChatActivity : AppCompatActivity() {
                 }
             }
         }
+
         messageCardBridge?.webView?.let { cardWebView ->
-         cardWebView.visibility = View.VISIBLE
-                        chatContentContainer.addView(
+            cardWebView.visibility = View.VISIBLE
+            chatContentContainer.addView(
                 cardWebView,
                 1,
                 FrameLayout.LayoutParams(
@@ -545,6 +549,7 @@ class ChatActivity : AppCompatActivity() {
             )
         }
     }
+
 
     private fun createTopBarButton(iconResource: Int, tint: Int): ImageButton {
         return ImageButton(this).apply {
