@@ -4376,17 +4376,30 @@ function resetConversationCanvasState() {
                 const maxDim = 900;
                 let w = img.width;
                 let h = img.height;
+
                 if (w > maxDim || h > maxDim) {
                   const scale = Math.min(maxDim / w, maxDim / h);
                   w = Math.round(w * scale);
                   h = Math.round(h * scale);
                 }
-                const ctx = canvas.getContext('2d');
-                if (!ctx) return;
 
-                ctx.drawImage(img, 0, 0, w, h);
-                card.bgImageData = canvas.toDataURL('image/jpeg', 0.82);
-                if (typeof card.bgImageShade !== 'number') card.bgImageShade = 0.65;
+                const imageCanvas = document.createElement('canvas');
+                imageCanvas.width = w;
+                imageCanvas.height = h;
+
+                const ctx = imageCanvas.getContext('2d');
+
+                if (ctx) {
+                  ctx.drawImage(img, 0, 0, w, h);
+                  card.bgImageData = imageCanvas.toDataURL('image/jpeg', 0.82);
+                } else {
+                  card.bgImageData = reader.result;
+                }
+
+                if (typeof card.bgImageShade !== 'number') {
+                  card.bgImageShade = 0.65;
+                }
+
                 renderCards();
                 applyGlobalEntityThemes();
                 saveCanvasState();
