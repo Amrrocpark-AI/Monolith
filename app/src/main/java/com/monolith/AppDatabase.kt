@@ -4193,6 +4193,124 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
         }
     }
 
+    /**
+     * حذف مجموعة رسائل من محادثة واحدة كوحدة ذرية.
+     * تُؤرشف جميع الرسائل أولاً قبل حذف العلاقات المشتركة.
+     */
+    fun deleteMessagesBatch(
+        messageIds: List<String>,
+        conversationId: String
+    ): Int {
+        if (conversationId.isBlank() || messageIds.isEmpty()) return 0
+
+        val ids = messageIds.map { it.trim() }
+        if (ids.any { it.isBlank() } || ids.distinct().size != ids.size) return 0
+        if (ids.size > 900) return 0
+
+        val db = writableDatabase
+        db.beginTransaction()
+
+        try {
+            val placeholders = ids.joinToString(",") { "?" }
+            val existingIds = mutableSetOf<String>()
+
+            db.rawQuery(
+                """
+                SELECT id FROM messages
+                WHERE conversationId = ? AND id IN ($placeholders)
+                """.trimIndent(),
+                arrayOf(conversationId) + ids
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    existingIds.add(cursor.getString(0))
+                }
+            }
+
+            if (existingIds.size != ids.size || existingIds != ids.toSet()) {
+                return 0
+            }
+
+            // أرشفة المجموعة كاملة قبل حذف أي علاقة.
+            ids.forEach { messageId ->
+                saveMessageDeletionArchive(db, messageId, conversationId)
+            }
+
+            // تنظيف البيانات التابعة لكل رسالة.
+            ids.forEach { messageId ->
+                db.delete(
+                    "thread_annotations",
+                    """
+                    thread_id IN (
+                        SELECT id FROM message_threads
+                        WHERE source_msg_id = ? OR target_msg_id = ?
+                    )
+                    """.trimIndent(),
+                    arrayOf(messageId, messageId)
+                )
+
+                db.delete(
+                    "message_threads",
+                    "source_msg_id = ? OR target_msg_id = ?",
+                    arrayOf(messageId, messageId)
+                )
+
+                db.delete(
+                    "message_relations",
+                    "source_message_id = ? OR target_message_id = ?",
+                    arrayOf(messageId, messageId)
+                )
+
+                val clearedReferences = ContentValues().apply {
+                    putNull("parent_message_id")
+                    putNull("reply_to_message_id")
+                }
+                db.update(
+                    "message_runtime_metadata",
+                    clearedReferences,
+                    "parent_message_id = ? OR reply_to_message_id = ?",
+                    arrayOf(messageId, messageId)
+                )
+
+                db.delete("message_runtime_metadata", "message_id = ?", arrayOf(messageId))
+                db.delete("message_tool_executions", "message_id = ?", arrayOf(messageId))
+                db.delete("message_generation_events", "message_id = ?", arrayOf(messageId))
+
+                val clearedBranchParent = ContentValues().apply {
+                    putNull("parent_message_id")
+                }
+                db.update(
+                    "message_branches",
+                    clearedBranchParent,
+                    "parent_message_id = ?",
+                    arrayOf(messageId)
+                )
+
+                val clearedWorkspaceSource = ContentValues().apply {
+                    putNull("source_message_id")
+                }
+                db.update(
+                    "workspace_code_items",
+                    clearedWorkspaceSource,
+                    "source_message_id = ?",
+                    arrayOf(messageId)
+                )
+            }
+
+            val removedRows = db.delete(
+                "messages",
+                "conversationId = ? AND id IN ($placeholders)",
+                arrayOf(conversationId) + ids
+            )
+
+            if (removedRows != ids.size) return 0
+
+            db.setTransactionSuccessful()
+            return removedRows
+        } finally {
+            db.endTransaction()
+        }
+    }
+    
     fun deleteConversationMessages(conversationId: String) {
         // حماية: لا تُمسح رسائل المحادثة الرئيسية بهذه الدالة. تُرمى قبل فتح القاعدة أو أي Transaction.
         if (conversationId == MAIN_CONVERSATION_ID) {
