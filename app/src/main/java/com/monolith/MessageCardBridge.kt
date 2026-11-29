@@ -138,7 +138,7 @@ class MessageCardBridge(
                 pendingConversationId != safeConversationId
             ) return@post
 
-            val javascript =
+                        val javascript =
                 "window.MonolithCards && " +
                 "typeof window.MonolithCards.playDeleteAnimation === 'function' " +
                 "? window.MonolithCards.playDeleteAnimation(" +
@@ -146,7 +146,22 @@ class MessageCardBridge(
                 "${JSONObject.quote(safeRequestId)}," +
                 "${JSONObject.quote(safeConversationId)}) : false;"
 
-            webView.evaluateJavascript(javascript, null)
+            webView.evaluateJavascript(javascript) { result ->
+                if (result != "true") {
+                    val payload = JSONObject().apply {
+                        put("requestId", safeRequestId)
+                        put("conversationId", safeConversationId)
+                    }.toString()
+
+                    webView.post {
+                        actionHandler(
+                            "delete_animation_finished",
+                            safeMessageId,
+                            payload
+                        )
+                    }
+                }
+            }
         }
     }
     fun deleteConversationState(conversationId: String) {
