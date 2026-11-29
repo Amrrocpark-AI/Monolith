@@ -3823,15 +3823,23 @@ function resetConversationCanvasState() {
         if (!id) return false;
 
         try {
-       const storageKey =
+            const storageKey =
                 STORAGE_KEY + '_CONVERSATION_' +
                 encodeURIComponent(id);
 
             localStorage.removeItem(storageKey);
 
+            deleteConversationBackgroundAssets(id).catch(error => {
+                console.error(
+                    'فشل تنظيف خلفيات المحادثة المحذوفة:',
+                    id,
+                    error
+                );
+            });
+
             if (activeConversationId === id) {
-    activeConversationId = null;
-    activeStorageKey = null;
+                activeConversationId = null;
+                activeStorageKey = null;
             }
 
             return true;
@@ -3839,7 +3847,6 @@ function resetConversationCanvasState() {
             return false;
         }
     },
-
         scrollToMessage(messageId) {
         const id = String(messageId || '').trim();
         if (!id) return false;
