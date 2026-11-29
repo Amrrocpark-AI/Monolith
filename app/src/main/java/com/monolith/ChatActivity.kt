@@ -1612,9 +1612,9 @@ cancelPendingRequestsFor(conversationId)
 
                                 wasDeleted
                             }
-                    }
+                        }
 
-                                                if (deleted) {
+                        if (deleted) {
                             val requestId =
                                 java.util.UUID.randomUUID().toString()
 
@@ -1636,15 +1636,15 @@ cancelPendingRequestsFor(conversationId)
                             lifecycleScope.launch {
                                 kotlinx.coroutines.delay(1800)
 
-                                  finalizePendingDeleteAnimation(
+                                finalizePendingDeleteAnimation(
                                     requestId,
                                     conversationId,
                                     message.id
                                 )
                             }
-
                         } else {
                             showToast("تعذر حذف الرسالة")
+                        }
                                                 }
                     } catch (e: CancellationException) {
                         throw e
