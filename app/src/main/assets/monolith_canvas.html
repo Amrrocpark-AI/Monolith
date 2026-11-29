@@ -3427,6 +3427,11 @@ function resetConversationCanvasState() {
             }
         };
 
+        if (!pixelDissolveConfig.enabled) {
+            finish();
+            return false;
+        }
+
         cardElement.classList.add('dissolving-out');
 
         try {
