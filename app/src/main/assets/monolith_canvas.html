@@ -4569,9 +4569,31 @@ function resetConversationCanvasState() {
           };
     }
         if (bgRemoveBtn) {
-          bgRemoveBtn.onclick = (e) => {
+          bgRemoveBtn.onclick = async (e) => {
             e.stopPropagation();
+
+            const assetId = card.bgImageAssetId;
+
             delete card.bgImageData;
+            delete card.bgImageAssetId;
+
+            if (assetId) {
+              failedBackgroundAssets.add(assetId);
+
+              const objectUrl = backgroundAssetObjectUrls.get(assetId);
+
+              if (objectUrl) {
+                URL.revokeObjectURL(objectUrl);
+                backgroundAssetObjectUrls.delete(assetId);
+              }
+
+              try {
+                await deleteBackgroundAsset(assetId);
+              } catch (error) {
+                console.error('فشل حذف ملف الخلفية:', assetId, error);
+              }
+            }
+
             renderCards();
             applyGlobalEntityThemes();
             saveCanvasState();
