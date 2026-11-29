@@ -1675,10 +1675,23 @@ private fun sendMessage(overrideText: String? = null) {
             isThinking = true
         )
 
-        synchronized(requestLock) {
-            pendingRequests[statusMessage.id] =
-                PendingRequest(conversationId, statusMessage)
-        }
+val requestAccepted = synchronized(requestLock) {
+    if (
+        conversationId in deletedConversationIds ||
+        conversationId in messageDeletionInProgress
+    ) {
+        false
+    } else {
+        pendingRequests[statusMessage.id] =
+            PendingRequest(conversationId, statusMessage)
+        true
+    }
+}
+
+if (!requestAccepted) {
+    showToast("لا يمكن بدء الطلب أثناء حذف المحادثة أو رسائلها")
+    return
+}
 
                 messageList.add(statusMessage)
 
