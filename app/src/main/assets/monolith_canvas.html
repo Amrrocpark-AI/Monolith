@@ -2184,10 +2184,47 @@ let activeConversationId = null;
                 plugFxConfig.soundMode = savedFx.soundMode;
               }
 
-              if (typeof savedFx.intensity === 'number' && savedFx.intensity >= 0 && savedFx.intensity <= 100) {
+                            if (typeof savedFx.intensity === 'number' && savedFx.intensity >= 0 && savedFx.intensity <= 100) {
                 plugFxConfig.intensity = savedFx.intensity;
               }
   }
+
+            if (
+              parsed.pixelDissolveConfig &&
+              typeof parsed.pixelDissolveConfig === 'object'
+            ) {
+              const savedDissolve = parsed.pixelDissolveConfig;
+
+              if (typeof savedDissolve.enabled === 'boolean') {
+                pixelDissolveConfig.enabled = savedDissolve.enabled;
+              }
+
+              if (
+                ['shatter', 'fade', 'drift', 'blackhole']
+                  .includes(savedDissolve.mode)
+              ) {
+                pixelDissolveConfig.mode = savedDissolve.mode;
+              }
+
+              if (
+                Number.isInteger(savedDissolve.duration) &&
+                savedDissolve.duration >= 200 &&
+                savedDissolve.duration <= 700
+              ) {
+                pixelDissolveConfig.duration =
+                  savedDissolve.duration;
+              }
+
+              if (
+                Number.isInteger(savedDissolve.density) &&
+                savedDissolve.density >= 20 &&
+                savedDissolve.density <= 100
+              ) {
+                pixelDissolveConfig.density =
+                  savedDissolve.density;
+              }
+            }
+
             return true;
           }
         } catch (_) {}
