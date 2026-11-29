@@ -154,8 +154,13 @@ class ChatActivity : AppCompatActivity() {
     private val activeApiCalls = mutableMapOf<String, Call<ChatResponse>>()
     private val activeLocalJobs = mutableMapOf<String, Job>()
 
-    // statusMessage.id -> الطلب غير المكتمل ومعرّف محادثته
+        // statusMessage.id -> الطلب غير المكتمل ومعرّف محادثته
     private val pendingRequests = mutableMapOf<String, PendingRequest>()
+
+    // requestId -> هوية الرسالة والمحادثة المنتظرتين لانتهاء تأثير الحذف.
+    // تتم حماية هذا السجل باستخدام requestLock.
+    private val pendingDeleteAnimations =
+        mutableMapOf<String, PendingDeleteAnimation>()
 
     // محادثات يجري فيها تنفيذ عملية حذف رسائل؛
     // تتم حماية هذه المجموعة باستخدام requestLock.
