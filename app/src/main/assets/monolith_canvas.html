@@ -2473,8 +2473,120 @@ let activeConversationId = null;
         }
         return el;
       }
+      function getCardWidth(cardId) {
+        const el = document.getElementById(cardId);
+        return el ? el.offsetWidth : 320;
+      }
 
-🔴
+      function clearSnapGuides() {
+        if (!snapGuidesOverlay) return;
+
+        snapGuidesOverlay.innerHTML = '';
+        snapGuidesOverlay.classList.remove('active');
+      }
+
+      function applyDragSnapGuides(activeCard, activeCardEl) {
+        if (
+          !snapGuidesConfig.enabled ||
+          !snapGuidesOverlay ||
+          !activeCard ||
+          !activeCardEl
+        ) {
+          clearSnapGuides();
+          return;
+        }
+
+        const tolerance = snapGuidesConfig.tolerance;
+        const width = getCardWidth(activeCard.id);
+        const height = activeCardEl.offsetHeight || 175;
+
+        let snapX = null;
+        let guideX = null;
+        let snapY = null;
+        let guideY = null;
+
+        cards.forEach(otherCard => {
+          if (otherCard.id === activeCard.id) return;
+
+          const otherEl = document.getElementById(otherCard.id);
+          const otherWidth = getCardWidth(otherCard.id);
+          const otherHeight = otherEl?.offsetHeight || 175;
+
+          if (snapX === null) {
+            if (
+              Math.abs(activeCard.x - otherCard.x) <= tolerance
+            ) {
+              snapX = otherCard.x;
+              guideX = otherCard.x;
+            } else if (
+              Math.abs(
+                activeCard.x + width / 2 -
+                (otherCard.x + otherWidth / 2)
+              ) <= tolerance
+            ) {
+              snapX = otherCard.x + otherWidth / 2 - width / 2;
+              guideX = otherCard.x + otherWidth / 2;
+            } else if (
+              Math.abs(
+                activeCard.x + width -
+                (otherCard.x + otherWidth)
+              ) <= tolerance
+            ) {
+              snapX = otherCard.x + otherWidth - width;
+              guideX = otherCard.x + otherWidth;
+            }
+          }
+
+          if (snapY === null) {
+            if (
+              Math.abs(activeCard.y - otherCard.y) <= tolerance
+            ) {
+              snapY = otherCard.y;
+              guideY = otherCard.y;
+            } else if (
+              Math.abs(
+                activeCard.y + height / 2 -
+                (otherCard.y + otherHeight / 2)
+              ) <= tolerance
+            ) {
+              snapY = otherCard.y + otherHeight / 2 - height / 2;
+              guideY = otherCard.y + otherHeight / 2;
+            }
+          }
+        });
+
+        snapGuidesOverlay.innerHTML = '';
+        let hasActiveGuide = false;
+
+        if (snapX !== null && guideX !== null) {
+          activeCard.x = snapX;
+          activeCardEl.style.left = `${snapX}px`;
+
+          const verticalGuide = document.createElement('div');
+          verticalGuide.className = 'snap-guide-v';
+          verticalGuide.style.left = `${guideX}px`;
+
+          snapGuidesOverlay.appendChild(verticalGuide);
+          hasActiveGuide = true;
+        }
+
+        if (snapY !== null && guideY !== null) {
+          activeCard.y = snapY;
+          activeCardEl.style.top = `${snapY}px`;
+
+          const horizontalGuide = document.createElement('div');
+          horizontalGuide.className = 'snap-guide-h';
+          horizontalGuide.style.top = `${guideY}px`;
+
+          snapGuidesOverlay.appendChild(horizontalGuide);
+          hasActiveGuide = true;
+        }
+
+        snapGuidesOverlay.classList.toggle(
+          'active',
+          hasActiveGuide
+        );
+      }
 
       function getPortAnchor(cardId, side, portIdx) {
         const card = cards.find(c => c.id === cardId);
