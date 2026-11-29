@@ -1572,16 +1572,62 @@ cancelPendingRequestsFor(conversationId)
                             }
                         }
 
-                        if (deleted) {
-                            messageList.removeAll { it.id == message.id }
-                            messageCardBridge?.submitMessages(
-                                messageList.toList(),
-                                currentConversationId
+                                                if (deleted) {
+                            val requestId =
+                                java.util.UUID.randomUUID().toString()
+
+                            synchronized(requestLock) {
+                                pendingDeleteAnimations[requestId] =
+                                    PendingDeleteAnimation(
+                                        conversationId = conversationId,
+                                        messageId = message.id
+                                    )
+                            }
+
+                            messageCardBridge?.playDeleteAnimation(
+                                messageId = message.id,
+                                requestId = requestId,
+                                conversationId = conversationId
                             )
-                        
+
+                            // مهلة احتياطية إذا لم يصل إشعار انتهاء التأثير.
+                            lifecycleScope.launch {
+                                kotlinx.coroutines.delay(1800)
+
+                                val shouldFinalize = synchronized(requestLock) {
+                                    val pending =
+                                        pendingDeleteAnimations[requestId]
+
+                                    if (
+                                        pending != null &&
+                                        pending.conversationId == conversationId &&
+                                        pending.messageId == message.id
+                                    ) {
+                                        pendingDeleteAnimations.remove(requestId)
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
+
+                                if (
+                                    shouldFinalize &&
+                                    currentConversationId == conversationId
+                                ) {
+                                    messageList.removeAll {
+                                        it.id == message.id
+                                    }
+
+                                    messageCardBridge?.submitMessages(
+                                        messageList.toList(),
+                                        currentConversationId
+                                    )
+                                }
+                            }
+
                         } else {
                             showToast("تعذر حذف الرسالة")
-                        }
+                                                }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
