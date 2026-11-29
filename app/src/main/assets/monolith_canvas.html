@@ -2312,8 +2312,10 @@ let activeConversationId = null;
                   owner: c.owner || 'mine',
                   x: typeof c.x === 'number' ? c.x : 100,
                   y: typeof c.y === 'number' ? c.y : 100,
-                  bgPreset: c.bgPreset || 'default',
-                  bgImageData: c.bgImageData || undefined,
+                  bgPreset: c.bgPreset || 'default',                  bgImageData: c.bgImageData || undefined,
+                  bgImageAssetId: typeof c.bgImageAssetId === 'string'
+                    ? c.bgImageAssetId
+                    : undefined,
                   bgImageShade: typeof c.bgImageShade === 'number' ? c.bgImageShade : 0.65,
                   bgOpacity: typeof c.bgOpacity === 'number' ? c.bgOpacity : 0.98,
                   dynState: c.dynState || 'off',
