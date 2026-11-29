@@ -4528,53 +4528,46 @@ function resetConversationCanvasState() {
           };
         }
 
-        if (bgFileInput) {
+                if (bgFileInput) {
           bgFileInput.value = '';
-          bgFileInput.onchange = (e) => {
+
+          bgFileInput.onchange = async (e) => {
             const file = e.target.files && e.target.files[0];
             if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-              if (typeof reader.result !== 'string') return;
-              const img = new Image();
-              img.onload = () => {
-                const maxDim = 900;
-                let w = img.width;
-                let h = img.height;
 
-                if (w > maxDim || h > maxDim) {
-                  const scale = Math.min(maxDim / w, maxDim / h);
-                  w = Math.round(w * scale);
-                  h = Math.round(h * scale);
-                }
+            if (
+              file.type &&
+              !file.type.startsWith('image/')
+            ) {
+              console.error('الملف المحدد ليس صورة.');
+              return;
+            }
 
-                const imageCanvas = document.createElement('canvas');
-                imageCanvas.width = w;
-                imageCanvas.height = h;
+            const assetId = (
+              typeof crypto.randomUUID === 'function'
+                ? crypto.randomUUID()
+                : `bg-${Date.now()}-${Math.random().toString(36).slice(2)}`
+            );
 
-                const ctx = imageCanvas.getContext('2d');
+            try {
+              await storeBackgroundAsset(assetId, file);
 
-                if (ctx) {
-                  ctx.drawImage(img, 0, 0, w, h);
-                  card.bgImageData = imageCanvas.toDataURL('image/jpeg', 0.82);
-                } else {
-                  card.bgImageData = reader.result;
-                }
+              card.bgImageAssetId = assetId;
+              delete card.bgImageData;
 
-                if (typeof card.bgImageShade !== 'number') {
-                  card.bgImageShade = 0.65;
-                }
+              if (typeof card.bgImageShade !== 'number') {
+                card.bgImageShade = 0.65;
+              }
 
-                renderCards();
-                applyGlobalEntityThemes();
-                saveCanvasState();
-              };
-              img.src = reader.result;
-            };
-            reader.readAsDataURL(file);
+              renderCards();
+              applyGlobalEntityThemes();
+              saveCanvasState();
+
+            } catch (error) {
+              console.error('فشل حفظ صورة الخلفية:', error);
+            }
           };
-        }
-
+    }
         if (bgRemoveBtn) {
           bgRemoveBtn.onclick = (e) => {
             e.stopPropagation();
