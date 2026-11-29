@@ -2252,6 +2252,7 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
         }
     }
 
+
     fun updateMessageDeletionReview(
         messageId: String,
         conversationId: String,
@@ -2260,41 +2261,76 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
         hideAt: Long? = null,
         durationMs: Long? = null
     ): Boolean {
-        if (reviewState !in setOf(
-                "PENDING_DELETE",
-                "PERMANENT_DELETE",
-                "CANCELLED"
-            )
-        ) return false
-
-        if (contentState !in setOf(
-                "VISIBLE",
-                "HIDDEN"
-            )
-        ) return false
-
-        val now = System.currentTimeMillis()
-
-        val values = ContentValues().apply {
-            put("review_state", reviewState)
-            put("content_state", contentState)
-            put("hide_at", hideAt)
-            put("duration_ms", durationMs)
-            put("updated_at", now)
-
-            if (reviewState == "PERMANENT_DELETE") {
-                put("finalized_at", now)
-            } else {
-                putNull("finalized_at")
-            }
+        if (
+            messageId.isBlank() ||
+            conversationId.isBlank() ||
+            reviewState != "CANCELLED" ||
+            contentState != "VISIBLE"
+        ) {
+            return false
         }
 
-        return writableDatabase.update(
-            "message_deletion_reviews",
-            values,
-            "message_id = ? AND conversation_id = ?",
-            arrayOf(messageId, conversationId)
-        ) > 0
+        val db = writableDatabase
+        db.beginTransaction()
+
+        try {
+            val now = System.currentTimeMillis()
+
+            val existingReview = db.rawQuery(
+                """
+                SELECT review_state, hide_at
+                FROM message_deletion_reviews
+                WHERE message_id = ?
+                  AND conversation_id = ?
+                LIMIT 1
+                """.trimIndent(),
+                arrayOf(messageId, conversationId)
+            ).use { cursor ->
+                if (cursor.moveToFirst()) {
+                    cursor.getString(0) to
+                        if (cursor.isNull(1)) null
+                        else cursor.getLong(1)
+                } else {
+                    null
+                }
+            }
+
+            if (
+                existingReview?.first != "PENDING_DELETE" ||
+                existingReview.second == null ||
+                now >= existingReview.second!!
+            ) {
+                return false
+            }
+
+            val values = ContentValues().apply {
+                put("review_state", "CANCELLED")
+                put("content_state", "VISIBLE")
+                put("updated_at", now)
+                putNull("finalized_at")
+            }
+
+            val updatedRows = db.update(
+                "message_deletion_reviews",
+                values,
+                """
+                message_id = ?
+                AND conversation_id = ?
+                AND review_state = 'PENDING_DELETE'
+                AND hide_at > ?
+                """.trimIndent(),
+                arrayOf(messageId, conversationId, now.toString())
+            )
+
+            if (updatedRows != 1) {
+                return false
+            }
+
+            db.setTransactionSuccessful()
+            return true
+        } finally {
+            db.endTransaction()
+        }
     }
 
     private fun readMessageDeletionReview(
