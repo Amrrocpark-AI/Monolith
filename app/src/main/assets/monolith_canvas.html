@@ -3409,11 +3409,21 @@ function resetConversationCanvasState() {
 
         if (!message || !cardElement) return false;
 
+        this.pendingDeleteMessageIds =
+            this.pendingDeleteMessageIds || new Set();
+
+        const pendingKey =
+            `${safeConversationId}::${safeMessageId}`;
+
+        this.pendingDeleteMessageIds.add(pendingKey);
+
         let completed = false;
 
         const finish = () => {
             if (completed) return;
             completed = true;
+
+            this.pendingDeleteMessageIds.delete(pendingKey);
 
             if (
                 window.MonolithAndroid &&
