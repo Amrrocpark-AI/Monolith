@@ -993,8 +993,13 @@ class ChatActivity : AppCompatActivity() {
 
         val wasCurrent = conversationId == currentConversationId
 
-        cancelPendingRequestsFor(conversationId)
-        deletedConversationIds.add(conversationId)
+        synchronized(requestLock) {
+    if (!deletedConversationIds.add(conversationId)) {
+        return
+    }
+}
+
+cancelPendingRequestsFor(conversationId)
 
         lifecycleScope.launch {
             var deletionCommitted = false
