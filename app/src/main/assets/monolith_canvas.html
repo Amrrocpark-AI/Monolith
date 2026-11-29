@@ -4030,7 +4030,7 @@ function resetConversationCanvasState() {
         });
     });
 
-    cards = messages.map((message, index) => {
+        cards = messages.map((message, index) => {
       const previous = previousCards.get(message.id) || {};
 
       return {
@@ -4048,6 +4048,36 @@ function resetConversationCanvasState() {
         dynSpeed: previous.dynSpeed ?? message.dynSpeed ?? 8,
         dynIntensity: previous.dynIntensity ?? message.dynIntensity ?? 20
       };
+    });
+
+    previousCards.forEach((previousCard, cardId) => {
+      if (incomingCardIds.has(cardId)) return;
+
+      const assetId = previousCard.bgImageAssetId;
+
+      if (!assetId) return;
+
+      if (cards.some(card => card.bgImageAssetId === assetId)) {
+        return;
+      }
+
+      failedBackgroundAssets.add(assetId);
+      backgroundAssetLoads.delete(assetId);
+
+      const objectUrl = backgroundAssetObjectUrls.get(assetId);
+
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+        backgroundAssetObjectUrls.delete(assetId);
+      }
+
+      deleteBackgroundAsset(assetId).catch(error => {
+        console.error(
+          'فشل تنظيف خلفية البطاقة المحذوفة:',
+          assetId,
+          error
+        );
+      });
     });
 
     messageSelection.reconcile(
