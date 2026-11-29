@@ -3274,22 +3274,7 @@ let activeConversationId = null;
       }
 
 
-      function getCardBackgroundCss(card) {
-        const presetId = card && card.bgPreset ? card.bgPreset : 'default';
-        const found = CARD_BG_PRESETS.find(p => p.id === presetId) || CARD_BG_PRESETS[0];
-        const cardOpacity = typeof card.bgOpacity === 'number' ? card.bgOpacity : 0.98;
-        const shadeAlpha = typeof card.bgImageShade === 'number' ? card.bgImageShade : 0.65;
-
-        if (card && card.bgImageData) {
-          const overlayColor = `rgba(9, 12, 17, ${shadeAlpha.toFixed(2)})`;
-          return `linear-gradient(${overlayColor}, ${overlayColor}), url("${card.bgImageData}") center / cover no-repeat`;
-        }
-
-        if (presetId === 'default') {
-          return `linear-gradient(160deg, ${hexToRgba('#141924', cardOpacity)}, ${hexToRgba('#0c0f16', cardOpacity)})`;
-        }
-        return found.cssBg;
-      }
+      🆔
 
       function renderCards() {
         const dissolvingElements = Array.from(
