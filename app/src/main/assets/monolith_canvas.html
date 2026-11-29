@@ -5068,13 +5068,20 @@ function resetConversationCanvasState() {
             intensity: 65
           };
 
-          pixelDissolveConfig = {
+            pixelDissolveConfig = {
             enabled: true,
             mode: 'shatter',
             duration: 380,
             density: 65
           };
 
+          snapGuidesConfig = {
+            enabled: true,
+            tolerance: 7
+          };
+
+          clearSnapGuides();
+          syncSnapGuidesControls();
           syncDissolveControls();
 
           svgLayer.style.display = 'none';
