@@ -3695,6 +3695,16 @@ let activeConversationId = null;
               more: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>`
             };
 
+           const pinBadge = document.createElement('div');
+            pinBadge.className = 'card-pin-indicator';
+            pinBadge.innerHTML = ACTION_ICONS.pin;
+
+            headerRight.appendChild(pinBadge);
+
+            if (card.isPinned) {
+              cardEl.classList.add('is-pinned');
+            }
+
             const belowStrip = document.createElement('div');
             belowStrip.className = 'below-card-actions';
 
