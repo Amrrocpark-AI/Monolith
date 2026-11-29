@@ -2014,7 +2014,13 @@ let activeConversationId = null;
             ENTITY_COLOR_MAP,
             plugAngles,
             primaryDynEffect,
-            plugFxConfig
+            plugFxConfig,
+            pixelDissolveConfig: {
+              enabled: pixelDissolveConfig.enabled,
+              mode: pixelDissolveConfig.mode,
+              duration: pixelDissolveConfig.duration,
+              density: pixelDissolveConfig.density
+    }
           };
           localStorage.setItem(activeStorageKey, JSON.stringify(stateData));
         } catch (error) {
