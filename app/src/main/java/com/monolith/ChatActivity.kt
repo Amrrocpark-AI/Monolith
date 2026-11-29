@@ -509,6 +509,59 @@ class ChatActivity : AppCompatActivity() {
                 return@MessageCardBridge
             }
 
+            if (action == "delete_animation_finished") {
+                val callbackData = try {
+                    JSONObject(payload)
+                } catch (e: Exception) {
+                    return@MessageCardBridge
+                }
+
+                val requestId = callbackData
+                    .optString("requestId")
+                    .trim()
+
+                val callbackConversationId = callbackData
+                    .optString("conversationId")
+                    .trim()
+
+                if (
+                    requestId.isEmpty() ||
+                    callbackConversationId.isEmpty() ||
+                    messageId.isBlank()
+                ) {
+                    return@MessageCardBridge
+                }
+
+                val matchedRequest = synchronized(requestLock) {
+                    val pending = pendingDeleteAnimations[requestId]
+
+                    if (
+                        pending != null &&
+                        pending.conversationId == callbackConversationId &&
+                        pending.messageId == messageId
+                    ) {
+                        pendingDeleteAnimations.remove(requestId)
+                        true
+                    } else {
+                        false
+                    }
+                }
+
+                if (
+                    matchedRequest &&
+                    currentConversationId == callbackConversationId
+                ) {
+                    messageList.removeAll { it.id == messageId }
+
+                    messageCardBridge?.submitMessages(
+                        messageList.toList(),
+                        currentConversationId
+                    )
+                }
+
+                return@MessageCardBridge
+            }
+
             findMessage(messageId)?.let { message ->
                 when (action) {
                     "edit" -> showEditDialog(message)
