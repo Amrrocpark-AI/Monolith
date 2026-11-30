@@ -3938,11 +3938,11 @@ let activeConversationId = null;
             el => el.offsetTop + el.offsetHeight + 40
           )
                 )}px`;
-
         svgLayer.style.height = cardsContainer.style.height;
 
         initCardCanvases();
         renderSocketsAndLeds();
+        applyContextFilterVisuals();
       }
 function resetConversationCanvasState() {
     cards.length = 0;
