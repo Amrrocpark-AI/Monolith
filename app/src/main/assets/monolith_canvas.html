@@ -1789,6 +1789,13 @@ let activeConversationId = null;
 
       const contextFilterState = { query: '', entity: 'all' };
 
+      const globalSearchState = {
+        requestId: '',
+        results: []
+      };
+
+      let globalSearchRequestSequence = 0;
+
       let dragState = null;
       let nextCableSeq = cables.length + 1;
       let lockFeatureEnabled = true;
