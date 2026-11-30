@@ -1626,15 +1626,32 @@ cancelPendingRequestsFor(conversationId)
 
                         if (addedPlaceholder) messageList.sortBy { it.timestamp }
 
-            messageCardBridge?.submitMessages(
+                        messageCardBridge?.submitMessages(
                 messageList.toList(),
                 conversationId
             )
 
             loadSucceeded = true
 
-            if (messageList.isNotEmpty()) scrollToBottom()
+            val pendingTarget = pendingGlobalSearchTarget
+                ?.takeIf { it.first == conversationId }
 
+            if (pendingTarget != null) {
+                pendingGlobalSearchTarget = null
+
+                if (
+                    messageList.any { it.id == pendingTarget.second } &&
+                    !deletedMessageIds.contains(pendingTarget.second)
+                ) {
+                    messageCardBridge?.scrollToMessage(
+                        pendingTarget.second
+                    )
+                } else {
+                    showToast("لم تعد الرسالة موجودة في هذه المحادثة")
+                }
+            } else if (messageList.isNotEmpty()) {
+                scrollToBottom()
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
