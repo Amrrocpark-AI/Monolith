@@ -496,7 +496,7 @@ class MessageCardBridge(
             }
         }
 
-        @JavascriptInterface
+                @JavascriptInterface
         fun onGlobalSearchResultSelected(
             conversationId: String?,
             messageId: String?
@@ -515,6 +515,30 @@ class MessageCardBridge(
                 actionHandler(
                     "global_search_result_selected",
                     safeMessageId,
+                    safeConversationId
+                )
+            }
+        }
+
+        @JavascriptInterface
+        fun onGlobalThreadResultSelected(
+            conversationId: String?,
+            cableId: String?
+        ) {
+            val safeConversationId = conversationId
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() && it.length <= 256 }
+                ?: return
+
+            val safeCableId = cableId
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() && it.length <= 256 }
+                ?: return
+
+            webView.post {
+                actionHandler(
+                    "global_thread_result_selected",
+                    safeCableId,
                     safeConversationId
                 )
             }
