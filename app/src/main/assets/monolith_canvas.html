@@ -4309,6 +4309,155 @@ function resetConversationCanvasState() {
         return true;
     },
 
+    searchAllThreadRecords(query, limit = 100) {
+        const safeQuery = String(query || '')
+            .trim()
+            .toLocaleLowerCase();
+
+        if (!safeQuery) return [];
+
+        const safeLimit = Math.min(
+            500,
+            Math.max(1, Number(limit) || 100)
+        );
+
+        const results = [];
+        const seen = new Set();
+
+        const collectThreads = (conversationId, threadList) => {
+            if (!Array.isArray(threadList)) return;
+
+            threadList.forEach(thread => {
+                if (
+                    !thread ||
+                    typeof thread !== 'object' ||
+                    Array.isArray(thread)
+                ) {
+                    return;
+                }
+
+                const cableId = String(thread.id || '').trim();
+
+                if (!cableId) return;
+
+                const uniqueKey = `${conversationId}::${cableId}`;
+
+                if (seen.has(uniqueKey)) return;
+
+                const title = String(
+                    thread.title || `خيط ${cableId}`
+                );
+
+                const hiddenNote = String(
+                    thread.hiddenNote || ''
+                );
+
+                const titleMatch = title
+                    .toLocaleLowerCase()
+                    .includes(safeQuery);
+
+                const noteMatch = hiddenNote
+                    .toLocaleLowerCase()
+                    .includes(safeQuery);
+
+                if (!titleMatch && !noteMatch) return;
+
+                seen.add(uniqueKey);
+
+                results.push({
+                    conversationId,
+                    cableId,
+                    title,
+                    hiddenNote,
+                    matchedIn: [
+                        ...(titleMatch ? ['title'] : []),
+                        ...(noteMatch ? ['hiddenNote'] : [])
+                    ]
+                });
+            });
+        };
+
+        try {
+            const storagePrefix =
+                STORAGE_KEY + '_CONVERSATION_';
+
+            const storageKeys = [];
+
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+
+                if (
+                    typeof key === 'string' &&
+                    key.startsWith(storagePrefix)
+                ) {
+                    storageKeys.push(key);
+                }
+            }
+
+            storageKeys.forEach(storageKey => {
+                try {
+                    const encodedId = storageKey.slice(
+                        storagePrefix.length
+                    );
+
+                    const conversationId =
+                        decodeURIComponent(encodedId);
+
+                    if (!conversationId) return;
+
+                    // استخدم الحالة الحية للمحادثة النشطة
+                    // بدلاً من نسخة التخزين القديمة.
+                    if (conversationId === activeConversationId) {
+                        return;
+                    }
+
+                    const raw = localStorage.getItem(storageKey);
+
+                    if (!raw) return;
+
+                    const parsed = JSON.parse(raw);
+
+                    if (
+                        !parsed ||
+                        typeof parsed !== 'object' ||
+                        Array.isArray(parsed) ||
+                        !Array.isArray(parsed.cables)
+                    ) {
+                        return;
+                    }
+
+                    collectThreads(
+                        conversationId,
+                        parsed.cables
+                    );
+
+                } catch (error) {
+                    console.warn(
+                        'تم تجاهل سجل محادثة غير صالح أثناء البحث:',
+                        storageKey,
+                        error
+                    );
+                }
+            });
+
+            // إضافة الخيوط الحالية غير المحفوظة بعد.
+            if (activeConversationId) {
+                collectThreads(
+                    activeConversationId,
+                    cables
+                );
+            }
+
+        } catch (error) {
+            console.error(
+                'Global thread search failed:',
+                error
+            );
+        }
+
+        return results.slice(0, safeLimit);
+    },
+
     openThreadSearchResult(cableId) {
         const id = String(cableId || '').trim();
 
