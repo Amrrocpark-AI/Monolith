@@ -158,7 +158,19 @@ class MessageCardBridge(
         if (safeRequestId.isBlank()) return
 
         val safeResultsJson = try {
-            JSONArray(resultsJson).toString()
+            val parsed = org.json.JSONTokener(
+                resultsJson
+            ).nextValue()
+
+            if (
+                parsed !is JSONObject &&
+                parsed !is JSONArray
+            ) {
+                return
+            }
+
+            parsed.toString()
+
         } catch (_: Exception) {
             return
         }
