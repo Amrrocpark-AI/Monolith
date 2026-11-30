@@ -599,7 +599,85 @@ class ChatActivity : AppCompatActivity() {
                 return@MessageCardBridge
             }
 
-                        if (action == "global_search") {
+                                    if (action == "global_search_result_selected") {
+                val targetMessageId = messageId.trim()
+                val targetConversationId = payload.trim()
+
+                if (
+                    targetMessageId.isEmpty() ||
+                    targetConversationId.isEmpty()
+                ) {
+                    return@MessageCardBridge
+                }
+
+                val selectionGeneration = ++globalSearchSelectionGeneration
+                val startingLoadGeneration = loadGeneration
+                val startingConversationId = currentConversationId
+
+                lifecycleScope.launch {
+                    try {
+                        val targetExists = withContext(Dispatchers.IO) {
+                            if (
+                                targetConversationId in deletedConversationIds ||
+                                targetMessageId in deletedMessageIds
+                            ) {
+                                false
+                            } else {
+                                databaseMutex.withLock {
+                                    val conversationExists =
+                                        appDatabase.getConversationById(
+                                            targetConversationId
+                                        ) != null
+
+                                    conversationExists &&
+                                        appDatabase
+                                            .getMessagesForConversation(
+                                                targetConversationId
+                                            )
+                                            .any { it.id == targetMessageId }
+                                }
+                            }
+                        }
+
+                        // تجاهل الاختيار إذا بدأ اختيار أحدث أو انتقل المستخدم.
+                        if (
+                            selectionGeneration != globalSearchSelectionGeneration ||
+                            startingLoadGeneration != loadGeneration ||
+                            startingConversationId != currentConversationId
+                        ) {
+                            return@launch
+                        }
+
+                        if (
+                            !targetExists ||
+                            targetConversationId in deletedConversationIds ||
+                            targetMessageId in deletedMessageIds
+                        ) {
+                            showToast("لم تعد المحادثة أو الرسالة المحددة متاحة")
+                            return@launch
+                        }
+
+                        pendingGlobalSearchTarget =
+                            targetConversationId to targetMessageId
+
+                        openConversation(targetConversationId)
+
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        android.util.Log.e(
+                            "MonolithGlobalSearch",
+                            "Opening global search result failed",
+                            e
+                        )
+                        showToast("تعذر فتح نتيجة البحث")
+                    }
+                }
+
+                return@MessageCardBridge
+            }
+
+            if (action == "global_search") {
                 val requestId = messageId.trim()
                 val query = payload.trim()
 
