@@ -1745,6 +1745,8 @@ let activeConversationId = null;
       let cards = [];
       const cables = [];
 
+      const contextFilterState = { query: '', entity: 'all' };
+
       let dragState = null;
       let nextCableSeq = cables.length + 1;
       let lockFeatureEnabled = true;
