@@ -1607,6 +1607,25 @@
           </div>
         </div>
 
+        <div class="settings-section" id="inspector-context-filter-box" style="margin-bottom:10px;">
+          <div class="settings-section-head">
+            <span>بحث سريع وتصفية البطاقات</span>
+            <span class="context-match-pill" id="context-filter-count">الكل: 3/3</span>
+          </div>
+          <div class="context-filter-toolbar">
+            <input type="text" class="thread-input" id="context-search-input" placeholder="ابحث في العناوين أو نصوص البطاقات أو الخيوط..." />
+            <div class="context-filter-row">
+              <div class="pos-btn-group" id="context-entity-filter-group">
+                <button class="pos-btn active" data-filter="all" type="button">الكل</button>
+                <button class="pos-btn" data-filter="self" type="button">حسابي</button>
+                <button class="pos-btn" data-filter="peer" type="button">مستخدم آخر</button>
+                <button class="pos-btn" data-filter="ai" type="button">AI</button>
+              </div>
+              <button class="path-action-btn" id="context-clear-filter-btn" type="button">مسح</button>
+            </div>
+          </div>
+        </div>
+
         <div class="settings-section" id="inspector-threads-header-box" style="margin-bottom:6px;">
           <div class="settings-section-head">
             <span>إدارة ووحدات سياق الخيوط القائمة</span>
