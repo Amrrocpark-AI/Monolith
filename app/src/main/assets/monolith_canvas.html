@@ -3536,13 +3536,12 @@ let activeConversationId = null;
               event.stopPropagation();
             });
 
-            selectionBookmark.addEventListener('pointerdown', event => {
-              event.stopPropagation();
-            });
-
             selectionBookmark.addEventListener('click', event => {
               event.preventDefault();
               event.stopPropagation();
+              messageSelection.toggle(messageId);
+              renderCards();
+            });
               messageSelection.toggle(messageId);
               renderCards();
             });
