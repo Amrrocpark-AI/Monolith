@@ -1738,10 +1738,32 @@ cancelPendingRequestsFor(conversationId)
             } else if (pendingThreadTarget != null) {
                 pendingGlobalThreadTarget = null
 
-                messageCardBridge?.openThreadSearchResult(
-                    conversationId,
-                    pendingThreadTarget.second
-                )
+                val threadSelectionGeneration =
+                    globalThreadSelectionGeneration
+                val messageSelectionGeneration =
+                    globalSearchSelectionGeneration
+                val threadLoadGeneration = loadGeneration
+
+                val bridge = messageCardBridge
+
+                if (bridge == null) {
+                    showToast("تعذر فتح الخيط المحدد")
+                } else {
+                    bridge.openThreadSearchResult(
+                        conversationId,
+                        pendingThreadTarget.second
+                    ) { opened ->
+                        if (
+                            !opened &&
+                            threadSelectionGeneration == globalThreadSelectionGeneration &&
+                            messageSelectionGeneration == globalSearchSelectionGeneration &&
+                            threadLoadGeneration == loadGeneration &&
+                            currentConversationId == conversationId
+                        ) {
+                            showToast("لم يعد الخيط المحدد متاحاً")
+                        }
+                    }
+                }
             } else if (messageList.isNotEmpty()) {
                 scrollToBottom()
             }
