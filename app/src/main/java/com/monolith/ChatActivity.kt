@@ -775,15 +775,15 @@ class ChatActivity : AppCompatActivity() {
                             }
                         }
 
-                                                val visibleResults = results.filterNot {
+                        val visibleResults = results.filterNot {
                             it.conversationId in deletedConversationIds ||
                                 it.id in deletedMessageIds
                         }
 
-                        val resultsJson = JSONArray()
+                        val messagesJson = JSONArray()
 
                         visibleResults.forEach { message ->
-                            resultsJson.put(
+                            messagesJson.put(
                                 JSONObject()
                                     .put("messageId", message.id)
                                     .put("conversationId", message.conversationId)
@@ -794,15 +794,66 @@ class ChatActivity : AppCompatActivity() {
                             )
                         }
 
-                        messageCardBridge?.deliverGlobalSearchResults(
-                            requestId,
-                            resultsJson.toString()
-                        )
+                        val bridge = messageCardBridge
+                            ?: return@launch
 
-                        android.util.Log.d(
-                            "MonolithGlobalSearch",
-                            "Request $requestId completed: ${visibleResults.size} results"
-                        )
+                        bridge.searchAllThreadRecords(
+                            query,
+                            100
+                        ) { threadResultsJson ->
+
+                            val threadsJson = try {
+                                val parsed = JSONArray(
+                                    threadResultsJson ?: "[]"
+                                )
+
+                                val safeThreads = JSONArray()
+
+                                for (index in 0 until parsed.length()) {
+                                    val thread = parsed.optJSONObject(index)
+                                        ?: continue
+
+                                    val conversationId = thread
+                                        .optString("conversationId")
+                                        .trim()
+
+                                    val cableId = thread
+                                        .optString("cableId")
+                                        .trim()
+
+                                    if (
+                                        conversationId.isEmpty() ||
+                                        cableId.isEmpty() ||
+                                        conversationId in deletedConversationIds
+                                    ) {
+                                        continue
+                                    }
+
+                                    safeThreads.put(thread)
+                                }
+
+                                safeThreads
+
+                            } catch (_: Exception) {
+                                JSONArray()
+                            }
+
+                            val searchPayload = JSONObject()
+                                .put("messages", messagesJson)
+                                .put("threads", threadsJson)
+
+                            bridge.deliverGlobalSearchResults(
+                                requestId,
+                                searchPayload.toString()
+                            )
+
+                            android.util.Log.d(
+                                "MonolithGlobalSearch",
+                                "Request $requestId completed: " +
+                                    "${visibleResults.size} messages, " +
+                                    "${threadsJson.length()} threads"
+                            )
+                        }
 
                     } catch (e: CancellationException) {
                         throw e
