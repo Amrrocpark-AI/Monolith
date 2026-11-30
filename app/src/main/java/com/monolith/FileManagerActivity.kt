@@ -95,7 +95,9 @@ class FileManagerActivity : AppCompatActivity() {
     private lateinit var prefs: SharedPreferences
 
     private val requestPermissionLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (Environment.isExternalStorageManager()) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            Environment.isExternalStorageManager()
+        ) {
             loadDataForCurrentMode()
         } else {
             Toast.makeText(this, "نحتاج إذن الوصول للملفات.", Toast.LENGTH_LONG).show()
