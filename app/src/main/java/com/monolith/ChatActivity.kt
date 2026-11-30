@@ -1188,6 +1188,10 @@ class ChatActivity : AppCompatActivity() {
             pendingGlobalSearchTarget = null
         }
 
+        if (pendingGlobalThreadTarget?.first != conversationId) {
+            pendingGlobalThreadTarget = null
+        }
+
         currentConversationId = conversationId
         saveLastConversationId(conversationId)
         messageList.clear()
