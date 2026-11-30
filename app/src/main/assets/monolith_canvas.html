@@ -5178,7 +5178,7 @@ function resetConversationCanvasState() {
           connectedCables.forEach(cable => {
             const item = document.createElement('div');
             item.className = 'cable-item';
-
+            item.dataset.cableId = String(cable.id || '').trim();
             const fromPortStr = cable.from ? `${cable.from.side === 'left' ? 'L' : 'R'}${cable.from.portIdx + 1}` : 'مفكوك';
             const toPortStr = cable.to ? `${cable.to.side === 'left' ? 'L' : 'R'}${cable.to.portIdx + 1}` : 'مفكوك';
             const isEditable = cable.owner === 'mine';
