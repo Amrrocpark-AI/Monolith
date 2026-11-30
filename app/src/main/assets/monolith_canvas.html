@@ -4152,10 +4152,10 @@ function resetConversationCanvasState() {
             return false;
         }
     },
-                receiveGlobalSearchResults(requestId, results) {
+                receiveGlobalSearchResults(requestId, payload) {
         const safeRequestId = String(requestId || '').trim();
 
-        if (!safeRequestId || !Array.isArray(results)) {
+        if (!safeRequestId || !payload || typeof payload !== 'object') {
             return false;
         }
 
@@ -4163,7 +4163,17 @@ function resetConversationCanvasState() {
             return false;
         }
 
-        const normalizedResults = results
+        const messageResults = Array.isArray(payload)
+            ? payload
+            : Array.isArray(payload.messages)
+                ? payload.messages
+                : [];
+
+        const threadResults = Array.isArray(payload.threads)
+            ? payload.threads
+            : [];
+
+        const normalizedMessages = messageResults
             .slice(0, 100)
             .filter(item =>
                 item &&
@@ -4183,15 +4193,53 @@ function resetConversationCanvasState() {
                 timestamp: Number(item.timestamp) || 0
             }));
 
-        globalSearchState.results = normalizedResults;
+        const normalizedThreads = threadResults
+            .slice(0, 100)
+            .filter(item =>
+                item &&
+                typeof item === 'object' &&
+                typeof item.conversationId === 'string' &&
+                item.conversationId.trim() &&
+                typeof item.cableId === 'string' &&
+                item.cableId.trim()
+            )
+            .map(item => ({
+                conversationId: item.conversationId.trim(),
+                cableId: item.cableId.trim(),
+                title: String(item.title || 'خيط دون عنوان'),
+                hiddenNote: String(item.hiddenNote || ''),
+                matchedIn: Array.isArray(item.matchedIn)
+                    ? item.matchedIn.filter(value =>
+                        value === 'title' || value === 'hiddenNote'
+                    )
+                    : []
+            }));
+
+        globalSearchState.results = normalizedMessages;
 
         this.globalSearchRequestId = safeRequestId;
-        this.globalSearchResults = normalizedResults;
+        this.globalSearchResults = normalizedMessages;
+        this.globalSearchThreadResults = normalizedThreads;
 
         if (globalSearchResultsEl) {
             globalSearchResultsEl.replaceChildren();
 
-            normalizedResults.forEach((item, index) => {
+            const createSectionTitle = title => {
+                const heading = document.createElement('div');
+                heading.textContent = title;
+                heading.style.cssText =
+                    'font-size:12px;font-weight:700;' +
+                    'padding:10px 2px 5px;color:var(--muted);';
+                globalSearchResultsEl.appendChild(heading);
+            };
+
+            if (normalizedMessages.length) {
+                createSectionTitle(
+                    `الرسائل (${normalizedMessages.length})`
+                );
+            }
+
+            normalizedMessages.forEach((item, index) => {
                 const resultCard = document.createElement('button');
                 resultCard.type = 'button';
                 resultCard.style.cssText =
@@ -4203,7 +4251,7 @@ function resetConversationCanvasState() {
 
                 resultCard.setAttribute(
                     'aria-label',
-                    `فتح نتيجة ${index + 1} في محادثتها الأصلية`
+                    `فتح نتيجة الرسالة ${index + 1}`
                 );
 
                 resultCard.addEventListener('click', () => {
@@ -4239,12 +4287,10 @@ function resetConversationCanvasState() {
                     'color:var(--muted);';
 
                 const roleLabel = document.createElement('span');
-                roleLabel.textContent =
-                    item.role || 'رسالة';
+                roleLabel.textContent = item.role || 'رسالة';
 
                 const resultNumber = document.createElement('span');
-                resultNumber.textContent =
-                    `نتيجة ${index + 1}`;
+                resultNumber.textContent = `نتيجة ${index + 1}`;
 
                 header.append(roleLabel, resultNumber);
 
@@ -4253,35 +4299,108 @@ function resetConversationCanvasState() {
                     'font-size:13px;white-space:pre-wrap;' +
                     'overflow-wrap:anywhere;max-height:100px;' +
                     'overflow:hidden;';
-
                 content.textContent = item.content;
 
                 const conversationInfo = document.createElement('div');
                 conversationInfo.style.cssText =
                     'margin-top:7px;font-size:10px;' +
                     'color:var(--muted);overflow-wrap:anywhere;';
-
                 conversationInfo.textContent =
                     `معرّف المحادثة: ${item.conversationId}`;
 
-                resultCard.append(
-                    header,
-                    content,
-                    conversationInfo
+                resultCard.append(header, content, conversationInfo);
+                globalSearchResultsEl.appendChild(resultCard);
+            });
+
+            if (normalizedThreads.length) {
+                createSectionTitle(
+                    `الخيوط (${normalizedThreads.length})`
+                );
+            }
+
+            normalizedThreads.forEach((item, index) => {
+                const resultCard = document.createElement('button');
+                resultCard.type = 'button';
+                resultCard.style.cssText =
+                    'display:block;width:100%;padding:10px;' +
+                    'border:1px solid var(--border);' +
+                    'border-radius:10px;background:var(--surface);' +
+                    'font:inherit;color:inherit;text-align:left;' +
+                    'cursor:pointer;';
+
+                resultCard.setAttribute(
+                    'aria-label',
+                    `فتح نتيجة الخيط ${index + 1}`
                 );
 
+                resultCard.addEventListener('click', () => {
+                    if (
+                        !window.MonolithAndroid ||
+                        typeof window.MonolithAndroid
+                            .onGlobalThreadResultSelected !== 'function'
+                    ) {
+                        if (globalSearchStatusEl) {
+                            globalSearchStatusEl.textContent =
+                                'فتح نتائج الخيوط غير متاح حالياً';
+                        }
+                        return;
+                    }
+
+                    try {
+                        window.MonolithAndroid.onGlobalThreadResultSelected(
+                            item.conversationId,
+                            item.cableId
+                        );
+                    } catch (error) {
+                        if (globalSearchStatusEl) {
+                            globalSearchStatusEl.textContent =
+                                'تعذر فتح نتيجة الخيط';
+                        }
+                    }
+                });
+
+                const title = document.createElement('div');
+                title.style.cssText =
+                    'font-size:13px;font-weight:700;' +
+                    'overflow-wrap:anywhere;';
+                title.textContent = item.title;
+
+                const note = document.createElement('div');
+                note.style.cssText =
+                    'font-size:12px;margin-top:5px;' +
+                    'color:var(--muted);white-space:pre-wrap;' +
+                    'overflow-wrap:anywhere;max-height:70px;overflow:hidden;';
+                note.textContent = item.hiddenNote;
+
+                const info = document.createElement('div');
+                info.style.cssText =
+                    'font-size:10px;margin-top:7px;' +
+                    'color:var(--muted);overflow-wrap:anywhere;';
+                info.textContent =
+                    `معرّف المحادثة: ${item.conversationId}`;
+
+                resultCard.append(title);
+
+                if (item.hiddenNote) {
+                    resultCard.appendChild(note);
+                }
+
+                resultCard.appendChild(info);
                 globalSearchResultsEl.appendChild(resultCard);
             });
         }
 
+        const totalResults =
+            normalizedMessages.length + normalizedThreads.length;
+
         if (globalSearchCountEl) {
             globalSearchCountEl.textContent =
-                `${normalizedResults.length} نتيجة`;
+                `${totalResults} نتيجة`;
         }
 
         if (globalSearchStatusEl) {
             globalSearchStatusEl.textContent =
-                normalizedResults.length > 0
+                totalResults > 0
                     ? 'اكتمل البحث'
                     : 'لم يتم العثور على نتائج';
         }
