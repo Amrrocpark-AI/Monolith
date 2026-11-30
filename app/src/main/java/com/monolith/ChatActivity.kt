@@ -613,10 +613,29 @@ class ChatActivity : AppCompatActivity() {
                             }
                         }
 
-                        val visibleResults = results.filterNot {
+                                                val visibleResults = results.filterNot {
                             it.conversationId in deletedConversationIds ||
                                 it.id in deletedMessageIds
                         }
+
+                        val resultsJson = JSONArray()
+
+                        visibleResults.forEach { message ->
+                            resultsJson.put(
+                                JSONObject()
+                                    .put("messageId", message.id)
+                                    .put("conversationId", message.conversationId)
+                                    .put("senderId", message.senderId)
+                                    .put("role", message.role)
+                                    .put("content", message.content)
+                                    .put("timestamp", message.timestamp)
+                            )
+                        }
+
+                        messageCardBridge?.deliverGlobalSearchResults(
+                            requestId,
+                            resultsJson.toString()
+                        )
 
                         android.util.Log.d(
                             "MonolithGlobalSearch",
