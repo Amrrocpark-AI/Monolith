@@ -437,7 +437,6 @@ class MessageCardBridge(
             }
         }
 
-        
         @JavascriptInterface
         fun onGlobalSearchRequested(
             requestId: String?,
@@ -458,6 +457,30 @@ class MessageCardBridge(
                     "global_search",
                     safeRequestId,
                     safeQuery
+                )
+            }
+        }
+
+        @JavascriptInterface
+        fun onGlobalSearchResultSelected(
+            conversationId: String?,
+            messageId: String?
+        ) {
+            val safeConversationId = conversationId
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() && it.length <= 256 }
+                ?: return
+
+            val safeMessageId = messageId
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() && it.length <= 256 }
+                ?: return
+
+            webView.post {
+                actionHandler(
+                    "global_search_result_selected",
+                    safeMessageId,
+                    safeConversationId
                 )
             }
         }
