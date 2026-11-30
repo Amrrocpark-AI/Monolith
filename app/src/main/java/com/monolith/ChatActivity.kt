@@ -666,6 +666,9 @@ class ChatActivity : AppCompatActivity() {
                         pendingGlobalSearchTarget =
                             targetConversationId to targetMessageId
 
+                        // إبطال أي اختيار خيط أقدم.
+                        globalThreadSelectionGeneration++
+
                         openConversation(targetConversationId)
 
                     } catch (e: CancellationException) {
@@ -683,6 +686,76 @@ class ChatActivity : AppCompatActivity() {
                 return@MessageCardBridge
             }
 
+            if (action == "global_thread_result_selected") {
+                val targetCableId = messageId.trim()
+                val targetConversationId = payload.trim()
+
+                if (
+                    targetCableId.isEmpty() ||
+                    targetConversationId.isEmpty()
+                ) {
+                    return@MessageCardBridge
+                }
+
+                val selectionGeneration = ++globalThreadSelectionGeneration
+
+                // إبطال أي اختيار رسالة أقدم.
+                globalSearchSelectionGeneration++
+
+                val startingLoadGeneration = loadGeneration
+                val startingConversationId = currentConversationId
+
+                lifecycleScope.launch {
+                    try {
+                        val conversationExists = withContext(Dispatchers.IO) {
+                            if (
+                                targetConversationId in deletedConversationIds
+                            ) {
+                                false
+                            } else {
+                                databaseMutex.withLock {
+                                    appDatabase.getConversationById(
+                                        targetConversationId
+                                    ) != null
+                                }
+                            }
+                        }
+
+                        if (
+                            selectionGeneration != globalThreadSelectionGeneration ||
+                            startingLoadGeneration != loadGeneration ||
+                            startingConversationId != currentConversationId
+                        ) {
+                            return@launch
+                        }
+
+                        if (
+                            !conversationExists ||
+                            targetConversationId in deletedConversationIds
+                        ) {
+                            showToast("لم تعد المحادثة المحددة متاحة")
+                            return@launch
+                        }
+
+                        pendingGlobalThreadTarget =
+                            targetConversationId to targetCableId
+
+                        openConversation(targetConversationId)
+
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        android.util.Log.e(
+                            "MonolithGlobalSearch",
+                            "Opening global thread result failed",
+                            e
+                        )
+                        showToast("تعذر فتح نتيجة الخيط")
+                    }
+                }
+
+                return@MessageCardBridge
+            }
             if (action == "global_search") {
                 val requestId = messageId.trim()
                 val query = payload.trim()
