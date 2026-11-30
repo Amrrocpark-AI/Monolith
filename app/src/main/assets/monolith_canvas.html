@@ -2712,6 +2712,66 @@ let activeConversationId = null;
       const dynIntensityRange = document.getElementById('dyn-intensity-range');
       const dynIntensityVal = document.getElementById('dyn-intensity-val');
 
+      function applyContextFilterVisuals() {
+        const q = (contextFilterState.query || '').trim().toLowerCase();
+        const ent = contextFilterState.entity || 'all';
+        const isFiltering = q.length > 0 || ent !== 'all';
+        let matchedCount = 0;
+
+        cards.forEach(card => {
+          const unitEl = document.querySelector(`.card-unit[data-card-id="${card.id}"]`);
+          const entityMatch = ent === 'all' || card.entityType === ent;
+          const relatedCables = cables.filter(c => (c.from && c.from.cardId === card.id) || (c.to && c.to.cardId === card.id));
+          const haystack = [card.title || '', card.text || '', ...relatedCables.map(c => `${c.id} ${c.title || ''} ${c.hiddenNote || ''}`)].join(' ').toLowerCase();
+          const isMatch = entityMatch && (!q || haystack.includes(q));
+          if (isMatch) matchedCount++;
+          if (unitEl) {
+            unitEl.classList.toggle('filter-dimmed', isFiltering && !isMatch);
+            unitEl.classList.toggle('filter-highlighted', isFiltering && isMatch);
+          }
+        });
+
+        if (contextFilterCountEl) {
+          contextFilterCountEl.textContent = `${ent === 'all' && !q ? 'الكل' : 'المطابق'}: ${matchedCount}/${cards.length}`;
+        }
+      }
+
+      function syncContextFilterControls() {
+        if (contextSearchInput) contextSearchInput.value = contextFilterState.query;
+        if (contextEntityFilterGroup) {
+          contextEntityFilterGroup.querySelectorAll('.pos-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-filter') === contextFilterState.entity);
+          });
+        }
+        applyContextFilterVisuals();
+      }
+
+      if (contextSearchInput) {
+        contextSearchInput.addEventListener('input', () => {
+          contextFilterState.query = contextSearchInput.value;
+          applyContextFilterVisuals();
+        });
+      }
+
+      if (contextEntityFilterGroup) {
+        contextEntityFilterGroup.querySelectorAll('.pos-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            contextFilterState.entity = btn.getAttribute('data-filter') || 'all';
+            syncContextFilterControls();
+          });
+        });
+      }
+
+      if (contextClearFilterBtn) {
+        contextClearFilterBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          contextFilterState.query = '';
+          contextFilterState.entity = 'all';
+          syncContextFilterControls();
+        });
+      }
+
       function createSvgEl(tag, attrs) {
         const el = document.createElementNS(SVG_NS, tag);
         if (attrs) {
