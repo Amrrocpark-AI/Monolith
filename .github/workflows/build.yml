@@ -478,7 +478,13 @@ jobs:
 
             else
 
-              echo "No previous release: testing clean installation."
+              if [ "$IS_RELEASE_RUN" = "true" ]; then
+                echo "::error::UPGRADE_BASELINE_UNAVAILABLE"
+                echo "RELEASE BLOCKED: Previous APK is required for upgrade validation."
+                exit 1
+              fi
+
+              echo "No previous release: testing clean installation (non-release only)."
               adb install "$APK_PATH" \
                 | tee "$TEST_DIR/fresh-install.txt"
 
