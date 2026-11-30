@@ -3514,10 +3514,15 @@ let activeConversationId = null;
             const selectionBookmark = document.createElement('button');
             selectionBookmark.type = 'button';
             selectionBookmark.className = 'card-selection-bookmark';
-            selectionBookmark.title = 'تحديد أو إلغاء تحديد الرسالة';
+            selectionBookmark.title = messageSelection.has(messageId)
+              ? 'إلغاء تحديد'
+              : 'تحديد';
+
             selectionBookmark.setAttribute(
               'aria-label',
-              'تحديد أو إلغاء تحديد الرسالة'
+              messageSelection.has(messageId)
+                ? 'إلغاء تحديد'
+                : 'تحديد'
             );
 
             selectionBookmark.innerHTML = `
