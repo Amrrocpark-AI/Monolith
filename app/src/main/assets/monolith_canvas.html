@@ -3497,10 +3497,12 @@ let activeConversationId = null;
           if (preservedDeleteIds.has(messageId)) return;
 
           if (messageSelection.selectedIds.size > 0 && hasMessageId) {
+            unitEl.classList.add('selection-active');
             cardEl.classList.add('selection-active');
           }
 
           if (hasMessageId && messageSelection.has(messageId)) {
+            unitEl.classList.add('selected-card');
             cardEl.classList.add('is-selected');
           }
 
