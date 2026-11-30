@@ -96,6 +96,60 @@ class MessageCardBridge(
         }
     }
 
+    fun searchAllThreadRecords(
+        query: String,
+        limit: Int = 100,
+        onResult: ((String?) -> Unit)? = null
+    ) {
+        val safeQuery = query.trim()
+        val safeLimit = limit.coerceIn(1, 100)
+
+        if (
+            safeQuery.isBlank() ||
+            safeQuery.length > 500
+        ) {
+            onResult?.invoke(null)
+            return
+        }
+
+        webView.post {
+            if (!pageReady) {
+                onResult?.invoke(null)
+                return@post
+            }
+
+            val javascript =
+                "JSON.stringify(" +
+                "window.MonolithCards && " +
+                "typeof window.MonolithCards.searchAllThreadRecords === 'function' " +
+                "? window.MonolithCards.searchAllThreadRecords(" +
+                "${JSONObject.quote(safeQuery)}," +
+                "$safeLimit) : null" +
+                ");"
+
+            webView.evaluateJavascript(javascript) { rawResult ->
+                try {
+                    val decoded = org.json.JSONTokener(
+                        rawResult ?: "null"
+                    ).nextValue()
+
+                    val results = decoded as? String
+                        ?: run {
+                            onResult?.invoke(null)
+                            return@evaluateJavascript
+                        }
+
+                    JSONArray(results)
+
+                    onResult?.invoke(results)
+
+                } catch (_: Exception) {
+                    onResult?.invoke(null)
+                }
+            }
+        }
+    }
+
     fun deliverGlobalSearchResults(
         requestId: String,
         resultsJson: String
