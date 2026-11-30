@@ -96,7 +96,34 @@ class MessageCardBridge(
         }
     }
 
-            fun scrollToMessage(messageId: String) {
+    fun deliverGlobalSearchResults(
+        requestId: String,
+        resultsJson: String
+    ) {
+        val safeRequestId = requestId.trim()
+        if (safeRequestId.isBlank()) return
+
+        val safeResultsJson = try {
+            JSONArray(resultsJson).toString()
+        } catch (_: Exception) {
+            return
+        }
+
+        webView.post {
+            if (!pageReady) return@post
+
+            val javascript =
+                "window.MonolithCards && " +
+                "typeof window.MonolithCards.receiveGlobalSearchResults === 'function' " +
+                "? window.MonolithCards.receiveGlobalSearchResults(" +
+                "${JSONObject.quote(safeRequestId)}," +
+                "$safeResultsJson) : false;"
+
+            webView.evaluateJavascript(javascript, null)
+        }
+    }
+
+    fun scrollToMessage(messageId: String) {
         val safeMessageId = messageId.trim()
 
         if (safeMessageId.isBlank()) return
