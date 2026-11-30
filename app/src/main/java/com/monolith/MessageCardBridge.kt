@@ -410,12 +410,31 @@ class MessageCardBridge(
             }
         }
 
+        
         @JavascriptInterface
-        fun onDeleteAnimationFinished(
+        fun onGlobalSearchRequested(
             requestId: String?,
-            conversationId: String?,
-            messageId: String?
+            query: String?
         ) {
+            val safeRequestId = requestId
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() && it.length <= 128 }
+                ?: return
+
+            val safeQuery = query
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() && it.length <= 500 }
+                ?: return
+
+            webView.post {
+                actionHandler(
+                    "global_search",
+                    safeRequestId,
+                    safeQuery
+                )
+            }
+        }
+
             val safeRequestId = requestId
                 ?.trim()
                 ?.takeIf { it.isNotEmpty() }
