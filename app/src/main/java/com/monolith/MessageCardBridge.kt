@@ -145,7 +145,8 @@ class MessageCardBridge(
 
     fun openThreadSearchResult(
         conversationId: String,
-        cableId: String
+        cableId: String,
+        onResult: ((Boolean) -> Unit)? = null
     ) {
         val safeConversationId = conversationId.trim()
         val safeCableId = cableId.trim()
@@ -156,15 +157,17 @@ class MessageCardBridge(
             safeConversationId.length > 256 ||
             safeCableId.length > 256
         ) {
+            onResult?.invoke(false)
             return
         }
 
-        webView.post {
+        val posted = webView.post {
             if (
                 !pageReady ||
                 !hasValidPendingDisplay ||
                 pendingConversationId != safeConversationId
             ) {
+                onResult?.invoke(false)
                 return@post
             }
 
@@ -174,7 +177,13 @@ class MessageCardBridge(
                 "? window.MonolithCards.openThreadSearchResult(" +
                 "${JSONObject.quote(safeCableId)}) : false;"
 
-            webView.evaluateJavascript(javascript, null)
+            webView.evaluateJavascript(javascript) { result ->
+                onResult?.invoke(result?.trim('"') == "true")
+            }
+        }
+
+        if (!posted) {
+            onResult?.invoke(false)
         }
     }
 
