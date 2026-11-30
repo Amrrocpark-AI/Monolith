@@ -3474,6 +3474,15 @@ let activeConversationId = null;
 
         cards.forEach((card, cardIdx) => {
           const cardClassMap = { self: 'card-self', peer: 'card-peer', ai: 'card-ai' };
+
+          const unitEl = document.createElement('div');
+          unitEl.className = `card-unit ${cardClassMap[card.entityType] || 'card-self'}`;
+          unitEl.setAttribute('data-card-id', card.id);
+          unitEl.style.position = 'absolute';
+          unitEl.style.left = `${card.x}px`;
+          unitEl.style.top = `${card.y}px`;
+          unitEl.style.width = 'min(320px, calc(100% - 20px))';
+
           const cardEl = document.createElement('div');
           cardEl.className = `msg-card ${cardClassMap[card.entityType] || 'card-self'}`;
 
