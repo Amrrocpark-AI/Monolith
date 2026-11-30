@@ -4159,7 +4159,6 @@ function resetConversationCanvasState() {
             return false;
         }
 
-        // رفض أي نتيجة لا تخص أحدث طلب بحث.
         if (safeRequestId !== globalSearchState.requestId) {
             return false;
         }
@@ -4188,6 +4187,69 @@ function resetConversationCanvasState() {
 
         this.globalSearchRequestId = safeRequestId;
         this.globalSearchResults = normalizedResults;
+
+        if (globalSearchResultsEl) {
+            globalSearchResultsEl.replaceChildren();
+
+            normalizedResults.forEach((item, index) => {
+                const resultCard = document.createElement('div');
+                resultCard.style.cssText =
+                    'padding:10px;border:1px solid var(--border);' +
+                    'border-radius:10px;background:var(--surface);';
+
+                const header = document.createElement('div');
+                header.style.cssText =
+                    'display:flex;justify-content:space-between;' +
+                    'gap:8px;margin-bottom:6px;font-size:11px;' +
+                    'color:var(--muted);';
+
+                const roleLabel = document.createElement('span');
+                roleLabel.textContent =
+                    item.role || 'رسالة';
+
+                const resultNumber = document.createElement('span');
+                resultNumber.textContent =
+                    `نتيجة ${index + 1}`;
+
+                header.append(roleLabel, resultNumber);
+
+                const content = document.createElement('div');
+                content.style.cssText =
+                    'font-size:13px;white-space:pre-wrap;' +
+                    'overflow-wrap:anywhere;max-height:100px;' +
+                    'overflow:hidden;';
+
+                content.textContent = item.content;
+
+                const conversationInfo = document.createElement('div');
+                conversationInfo.style.cssText =
+                    'margin-top:7px;font-size:10px;' +
+                    'color:var(--muted);overflow-wrap:anywhere;';
+
+                conversationInfo.textContent =
+                    `معرّف المحادثة: ${item.conversationId}`;
+
+                resultCard.append(
+                    header,
+                    content,
+                    conversationInfo
+                );
+
+                globalSearchResultsEl.appendChild(resultCard);
+            });
+        }
+
+        if (globalSearchCountEl) {
+            globalSearchCountEl.textContent =
+                `${normalizedResults.length} نتيجة`;
+        }
+
+        if (globalSearchStatusEl) {
+            globalSearchStatusEl.textContent =
+                normalizedResults.length > 0
+                    ? 'اكتمل البحث'
+                    : 'لم يتم العثور على نتائج';
+        }
 
         return true;
     },
