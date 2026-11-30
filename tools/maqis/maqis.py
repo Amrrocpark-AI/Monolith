@@ -117,12 +117,12 @@ def check_context_sha():
             [f"Actual workflow SHA: {actual}"]
         )
         return
-
-        sha_match = re.search(
+        
+       sha_match = re.search(
         r"(?m)^Latest inspected file SHA:[ \t]*(?:\r?\n[ \t]*)?([0-9a-f]{40})[ \t]*$",
         section_match.group(1),
         re.IGNORECASE
-        )
+            )
 
     if not sha_match:
         record(
