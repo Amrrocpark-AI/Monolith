@@ -2,12 +2,11 @@
 #!/usr/bin/env python3
 """
 MONOLITH Adversarial Quality & Integrity System (MAQIS)
-Source-integrity checks — standard library only.
+Source-integrity checks — Python standard library only.
 """
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 import subprocess
@@ -18,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 REPORT_DIR = ROOT / "build" / "reports" / "maqis"
 EXPECTED_APPLICATION_ID = "com.monolith"
+VERSION = "0.3.0"
 
 results = []
 
@@ -117,12 +117,12 @@ def check_context_sha():
             [f"Actual workflow SHA: {actual}"]
         )
         return
-        
-       sha_match = re.search(
+
+    sha_match = re.search(
         r"(?m)^Latest inspected file SHA:[ \t]*(?:\r?\n[ \t]*)?([0-9a-f]{40})[ \t]*$",
         section_match.group(1),
         re.IGNORECASE
-            )
+    )
 
     if not sha_match:
         record(
@@ -204,7 +204,6 @@ def check_manifest():
             continue
 
         name = element.attrib.get(android + "name")
-
         if name:
             declarations.append((element.tag, name))
 
@@ -213,10 +212,8 @@ def check_manifest():
 
     for component_type, name in declarations:
         key = (component_type, name)
-
         if key in seen:
             duplicates.add(f"{component_type}: {name}")
-
         seen.add(key)
 
     if duplicates:
@@ -245,7 +242,6 @@ def check_manifest():
                 item.attrib.get(android + "name")
                 for item in intent.findall("action")
             }
-
             categories = {
                 item.attrib.get(android + "name")
                 for item in intent.findall("category")
@@ -358,7 +354,6 @@ def check_gradle_identity():
         r'applicationId\s+["\']([^"\']+)["\']',
         content
     )
-
     namespace = re.search(
         r'namespace\s+["\']([^"\']+)["\']',
         content
@@ -410,16 +405,11 @@ def check_gradle_identity():
 def write_reports():
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
-    statuses = (
-        "PASS",
-        "WARN",
-        "FAIL",
-        "BLOCKED",
-    )
+    statuses = ("PASS", "WARN", "FAIL", "BLOCKED")
 
     summary = {
         "system": "MONOLITH Adversarial Quality & Integrity System",
-        "version": "0.2.0",
+        "version": VERSION,
         "checks": len(results),
         "counts": {
             status: sum(
@@ -439,7 +429,7 @@ def write_reports():
     lines = [
         "# MONOLITH MAQIS Report",
         "",
-        f"- Version: {summary['version']}",
+        f"- Version: {VERSION}",
         f"- Checks: {summary['checks']}",
     ]
 
@@ -453,11 +443,9 @@ def write_reports():
             f"## {item['status']} — {item['code']}",
             item["message"],
         ])
-
         lines.extend(
             f"- {entry}" for entry in item["evidence"]
         )
-
         lines.append("")
 
     (REPORT_DIR / "report.md").write_text(
