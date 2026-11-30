@@ -65,8 +65,19 @@ class MAQISTests(unittest.TestCase):
             return_value="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
         ):
             maqis.check_context_sha()
-
         self.assertEqual(self.results[0]["status"], "WARN")
+        self.assertEqual(
+            self.results[0]["message"],
+            "Context workflow SHA is stale."
+        )
+        self.assertIn(
+            "Recorded: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            self.results[0]["evidence"]
+        )
+        self.assertIn(
+            "Actual: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            self.results[0]["evidence"]
+        )
 
     def test_valid_manifest_passes_launcher_checks(self):
         self.write(
