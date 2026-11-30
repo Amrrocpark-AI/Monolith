@@ -594,6 +594,50 @@ class ChatActivity : AppCompatActivity() {
                 return@MessageCardBridge
             }
 
+                        if (action == "global_search") {
+                val requestId = messageId.trim()
+                val query = payload.trim()
+
+                if (requestId.isEmpty() || query.isEmpty()) {
+                    return@MessageCardBridge
+                }
+
+                lifecycleScope.launch {
+                    try {
+                        val results = withContext(Dispatchers.IO) {
+                            databaseMutex.withLock {
+                                appDatabase.searchMessagesGlobally(
+                                    query,
+                                    100
+                                )
+                            }
+                        }
+
+                        val visibleResults = results.filterNot {
+                            it.conversationId in deletedConversationIds ||
+                                it.id in deletedMessageIds
+                        }
+
+                        android.util.Log.d(
+                            "MonolithGlobalSearch",
+                            "Request $requestId completed: ${visibleResults.size} results"
+                        )
+
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        android.util.Log.e(
+                            "MonolithGlobalSearch",
+                            "Global search failed",
+                            e
+                        )
+                        showToast("تعذر تنفيذ البحث العام")
+                    }
+                }
+
+                return@MessageCardBridge
+            }
+
             findMessage(messageId)?.let { message ->
                 when (action) {
                     "edit" -> showEditDialog(message)
