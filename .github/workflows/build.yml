@@ -174,6 +174,7 @@ jobs:
       - name: Test Real Android Installation and Upgrade
         uses: reactivecircus/android-emulator-runner@v2
         env:
+          ANDROID_I_WANT_MY_TCG: "yes"
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           APK_PATH: app/build/outputs/apk/debug/app-debug.apk
           TEST_DIR: ${{ runner.temp }}/monolith-install-test
