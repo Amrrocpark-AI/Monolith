@@ -1,0 +1,168 @@
+
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+SOURCE = Path(__file__).with_name("maqis.py")
+
+SPEC = importlib.util.spec_from_file_location("maqis", SOURCE)
+maqis = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(maqis)
+
+
+class MAQISTests(unittest.TestCase):
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.results = maqis.results
+        self.results.clear()
+
+        self.root_patch = patch.object(maqis, "ROOT", self.root)
+        self.root_patch.start()
+
+    def tearDown(self):
+        self.root_patch.stop()
+        self.results.clear()
+        self.temp.cleanup()
+
+    def write(self, relative, content):
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        return path
+
+    def statuses(self):
+        return [item["status"] for item in self.results]
+
+    def test_missing_required_file_is_detected(self):
+        maqis.check_required_files()
+
+        self.assertEqual(self.results[0]["status"], "FAIL")
+        self.assertIn(
+            "app/build.gradle",
+            self.results[0]["evidence"]
+        )
+
+    def test_stale_context_sha_is_warning(self):
+        self.write(
+            "MONOLITH_CONTEXT.md",
+            "### Build workflow\n\n"
+            "Latest inspected file SHA:\n"
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+        )
+
+        workflow = self.write(
+            ".github/workflows/build.yml",
+            "name: test\n"
+        )
+
+        with patch.object(
+            maqis,
+            "git_blob_sha",
+            return_value="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ):
+            maqis.check_context_sha()
+
+        self.assertEqual(self.results[0]["status"], "WARN")
+
+    def test_valid_manifest_passes_launcher_checks(self):
+        self.write(
+            "app/src/main/AndroidManifest.xml",
+            """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                <application>
+                    <activity
+                        android:name=".SplashActivity"
+                        android:exported="true">
+                        <intent-filter>
+                            <action android:name="android.intent.action.MAIN"/>
+                            <category android:name="android.intent.category.LAUNCHER"/>
+                        </intent-filter>
+                    </activity>
+                </application>
+            </manifest>"""
+        )
+
+        maqis.check_manifest()
+
+        self.assertIn("PASS", self.statuses())
+        self.assertNotIn("FAIL", self.statuses())
+
+    def test_missing_launcher_is_detected(self):
+        self.write(
+            "app/src/main/AndroidManifest.xml",
+            """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                <application>
+                    <activity android:name=".MainActivity"
+                              android:exported="false"/>
+                </application>
+            </manifest>"""
+        )
+
+        maqis.check_manifest()
+
+        self.assertIn("FAIL", self.statuses())
+
+    def test_wrong_exported_value_is_detected(self):
+        self.write(
+            "app/src/main/AndroidManifest.xml",
+            """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                <application>
+                    <activity android:name=".SplashActivity"
+                              android:exported="false">
+                        <intent-filter>
+                            <action android:name="android.intent.action.MAIN"/>
+                            <category android:name="android.intent.category.LAUNCHER"/>
+                        </intent-filter>
+                    </activity>
+                </application>
+            </manifest>"""
+        )
+
+        maqis.check_manifest()
+
+        self.assertIn("FAIL", self.statuses())
+
+    def test_namespace_difference_is_not_a_failure(self):
+        self.write(
+            "app/build.gradle",
+            """android {
+                namespace 'com.monolith.internal'
+                defaultConfig {
+                    applicationId "com.monolith"
+                }
+            }"""
+        )
+
+        maqis.check_gradle_identity()
+
+        self.assertNotIn("FAIL", self.statuses())
+        self.assertNotIn("WARN", self.statuses())
+
+    def test_report_contains_machine_readable_results(self):
+        maqis.record(
+            "MAQIS-TEST",
+            "PASS",
+            "Test report"
+        )
+
+        with patch.object(
+            maqis,
+            "REPORT_DIR",
+            self.root / "reports"
+        ):
+            maqis.write_reports()
+
+        import json
+
+        report = self.root / "reports" / "report.json"
+        self.assertTrue(report.is_file())
+
+        data = json.loads(report.read_text(encoding="utf-8"))
+        self.assertEqual(data["counts"]["PASS"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
