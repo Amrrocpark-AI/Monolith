@@ -153,6 +153,12 @@ jobs:
             lintDebug \
             assembleDebug
 
+      - name: Run MAQIS adversarial source checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tools/maqis -p 'test_*.py' -v
+          python3 tools/maqis/maqis.py
       - name: Validate APK metadata and native libraries
         id: apk-validation
         shell: bash
