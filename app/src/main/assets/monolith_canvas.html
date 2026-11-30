@@ -5019,13 +5019,13 @@ function resetConversationCanvasState() {
             const titleInput = contextBox.querySelector('.thread-title-input');
             const conceptSelect = contextBox.querySelector('.thread-concept-select');
             const noteInput = contextBox.querySelector('.thread-note-input');
-
             if (isEditable) {
               titleInput.onchange = () => {
                 pushThreadUndoState(cable);
                 cable.title = titleInput.value;
                 logThreadHistory(cable, 'تعديل العنوان', titleInput.value);
                 saveCanvasState();
+                applyContextFilterVisuals();
               };
 
               conceptSelect.onchange = () => {
@@ -5040,8 +5040,9 @@ function resetConversationCanvasState() {
                 cable.hiddenNote = noteInput.value;
                 logThreadHistory(cable, 'تحديث الرسالة الخفية', 'تم التحديث');
                 saveCanvasState();
+                applyContextFilterVisuals();
               };
-            }
+                  }
 
             const alarmBox = document.createElement('div');
             alarmBox.style.background = '#090d16';
