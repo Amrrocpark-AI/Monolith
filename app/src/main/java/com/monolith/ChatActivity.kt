@@ -802,12 +802,12 @@ class ChatActivity : AppCompatActivity() {
                             100
                         ) { threadResultsJson ->
 
-                            val threadsJson = try {
+                            val threadCandidates = try {
                                 val parsed = JSONArray(
                                     threadResultsJson ?: "[]"
                                 )
 
-                                val safeThreads = JSONArray()
+                                val candidates = ArrayList<JSONObject>()
 
                                 for (index in 0 until parsed.length()) {
                                     val thread = parsed.optJSONObject(index)
@@ -829,32 +829,79 @@ class ChatActivity : AppCompatActivity() {
                                         continue
                                     }
 
-                                    safeThreads.put(thread)
+                                    candidates.add(thread)
                                 }
 
-                                safeThreads
+                                candidates
 
                             } catch (_: Exception) {
-                                JSONArray()
+                                emptyList<JSONObject>()
                             }
 
-                            val searchPayload = JSONObject()
-                                .put("messages", messagesJson)
-                                .put("threads", threadsJson)
+                            lifecycleScope.launch {
+                                val existingConversationIds = try {
+                                    withContext(Dispatchers.IO) {
+                                        databaseMutex.withLock {
+                                            threadCandidates
+                                                .map {
+                                                    it.optString(
+                                                        "conversationId"
+                                                    ).trim()
+                                                }
+                                                .distinct()
+                                                .filter { conversationId ->
+                                                    conversationId !in deletedConversationIds &&
+                                                        appDatabase.getConversationById(
+                                                            conversationId
+                                                        ) != null
+                                                }
+                                                .toSet()
+                                        }
+                                    }
 
-                            bridge.deliverGlobalSearchResults(
-                                requestId,
-                                searchPayload.toString()
-                            )
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    android.util.Log.e(
+                                        "MonolithGlobalSearch",
+                                        "Thread conversation validation failed",
+                                        e
+                                    )
+                                    emptySet<String>()
+                                }
 
-                            android.util.Log.d(
-                                "MonolithGlobalSearch",
-                                "Request $requestId completed: " +
-                                    "${visibleResults.size} messages, " +
-                                    "${threadsJson.length()} threads"
-                            )
+                                val threadsJson = JSONArray()
+
+                                threadCandidates.forEach { thread ->
+                                    val conversationId = thread
+                                        .optString("conversationId")
+                                        .trim()
+
+                                    if (
+                                        conversationId in existingConversationIds &&
+                                        conversationId !in deletedConversationIds
+                                    ) {
+                                        threadsJson.put(thread)
+                                    }
+                                }
+
+                                val searchPayload = JSONObject()
+                                    .put("messages", messagesJson)
+                                    .put("threads", threadsJson)
+
+                                bridge.deliverGlobalSearchResults(
+                                    requestId,
+                                    searchPayload.toString()
+                                )
+
+                                android.util.Log.d(
+                                    "MonolithGlobalSearch",
+                                    "Request $requestId completed: " +
+                                        "${visibleResults.size} messages, " +
+                                        "${threadsJson.length()} threads"
+                                )
+                            }
                         }
-
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
