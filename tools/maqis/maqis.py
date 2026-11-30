@@ -118,11 +118,11 @@ def check_context_sha():
         )
         return
 
-    sha_match = re.search(
-        r"(?m)^Latest inspected file SHA:\s*([0-9a-f]{40})\s*$",
+        sha_match = re.search(
+        r"(?m)^Latest inspected file SHA:[ \t]*(?:\r?\n[ \t]*)?([0-9a-f]{40})[ \t]*$",
         section_match.group(1),
         re.IGNORECASE
-    )
+        )
 
     if not sha_match:
         record(
