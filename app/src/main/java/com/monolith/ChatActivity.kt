@@ -148,9 +148,14 @@ class ChatActivity : AppCompatActivity() {
     private var isLoadingMessages = false
     private var loadGeneration = 0
 
+    // حماية اختيار نتائج البحث العام من الطلبات المتأخرة.
+    private var globalSearchSelectionGeneration = 0
+
+    // المحادثة والرسالة المطلوب الانتقال إليها بعد اكتمال التحميل.
+    private var pendingGlobalSearchTarget: Pair<String, String>? = null
+
     private val databaseMutex = Mutex()
     private val requestLock = Any()
-
     private val activeApiCalls = mutableMapOf<String, Call<ChatResponse>>()
     private val activeLocalJobs = mutableMapOf<String, Job>()
 
