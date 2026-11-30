@@ -1985,6 +1985,35 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
         return list
     }
 
+    fun searchMessagesGlobally(
+        query: String,
+        limit: Int = 100
+    ): List<MessageEntity> {
+        val normalizedQuery = query.trim()
+        if (normalizedQuery.isEmpty()) return emptyList()
+
+        val safeLimit = limit.coerceIn(1, 500)
+        val list = mutableListOf<MessageEntity>()
+
+        readableDatabase.rawQuery(
+            """
+            SELECT *
+            FROM messages
+            WHERE isEncrypted = 0
+              AND instr(LOWER(COALESCE(content, '')), LOWER(?)) > 0
+            ORDER BY timestamp DESC, rowid DESC
+            LIMIT ?
+            """.trimIndent(),
+            arrayOf(normalizedQuery, safeLimit.toString())
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                list.add(readMessage(cursor))
+            }
+        }
+
+        return list
+    }
+
     fun countMessagesForConversation(
         conversationId: String
     ): Int {
