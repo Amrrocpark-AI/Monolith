@@ -143,6 +143,41 @@ class MessageCardBridge(
         }
     }
 
+    fun openThreadSearchResult(
+        conversationId: String,
+        cableId: String
+    ) {
+        val safeConversationId = conversationId.trim()
+        val safeCableId = cableId.trim()
+
+        if (
+            safeConversationId.isBlank() ||
+            safeCableId.isBlank() ||
+            safeConversationId.length > 256 ||
+            safeCableId.length > 256
+        ) {
+            return
+        }
+
+        webView.post {
+            if (
+                !pageReady ||
+                !hasValidPendingDisplay ||
+                pendingConversationId != safeConversationId
+            ) {
+                return@post
+            }
+
+            val javascript =
+                "window.MonolithCards && " +
+                "typeof window.MonolithCards.openThreadSearchResult === 'function' " +
+                "? window.MonolithCards.openThreadSearchResult(" +
+                "${JSONObject.quote(safeCableId)}) : false;"
+
+            webView.evaluateJavascript(javascript, null)
+        }
+    }
+
     fun playDeleteAnimation(
         messageId: String,
         requestId: String,
