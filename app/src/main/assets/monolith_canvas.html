@@ -4034,7 +4034,40 @@ function resetConversationCanvasState() {
             return false;
         }
     },
-        scrollToMessage(messageId) {
+                receiveGlobalSearchResults(requestId, results) {
+        const safeRequestId = String(requestId || '').trim();
+
+        if (!safeRequestId || !Array.isArray(results)) {
+            return false;
+        }
+
+        const normalizedResults = results
+            .slice(0, 100)
+            .filter(item =>
+                item &&
+                typeof item === 'object' &&
+                typeof item.messageId === 'string' &&
+                item.messageId.trim() &&
+                typeof item.conversationId === 'string' &&
+                item.conversationId.trim() &&
+                typeof item.content === 'string'
+            )
+            .map(item => ({
+                messageId: item.messageId.trim(),
+                conversationId: item.conversationId.trim(),
+                senderId: String(item.senderId || ''),
+                role: String(item.role || ''),
+                content: item.content,
+                timestamp: Number(item.timestamp) || 0
+            }));
+
+        this.globalSearchRequestId = safeRequestId;
+        this.globalSearchResults = normalizedResults;
+
+        return true;
+    },
+
+    scrollToMessage(messageId) {
         const id = String(messageId || '').trim();
         if (!id) return false;
 
