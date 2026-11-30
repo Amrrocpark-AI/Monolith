@@ -166,6 +166,242 @@ jobs:
           echo "APK validation passed."
           echo "APK SHA-256:"
           sha256sum "$APK"
+      - name: Prepare Upgrade Test Diagnostics
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/monolith-install-test"
+
+      - name: Test Real Android Installation and Upgrade
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APK_PATH: app/build/outputs/apk/debug/app-debug.apk
+          TEST_DIR: ${{ runner.temp }}/monolith-install-test
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            set -euo pipefail
+
+            echo "=== MONOLITH INSTALLATION TEST ==="
+
+            APK="$APK_PATH"
+
+            if [ ! -s "$APK" ]; then
+              echo "::error::New APK is missing or empty."
+              exit 1
+            fi
+
+            echo "Locating Android Build Tools..."
+
+            BUILD_TOOLS_VERSION="$(
+              find "$ANDROID_SDK_ROOT/build-tools" \
+                -mindepth 1 -maxdepth 1 -type d \
+                -printf '%f\n' | sort -V | tail -n 1
+            )"
+
+            BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/$BUILD_TOOLS_VERSION"
+            AAPT="$BUILD_TOOLS/aapt"
+            APKSIGNER="$BUILD_TOOLS/apksigner"
+
+            test -x "$AAPT"
+            test -x "$APKSIGNER"
+
+            echo "Finding previous published APK..."
+
+            PREVIOUS_TAG="$(
+              gh release list \
+                --repo "$GITHUB_REPOSITORY" \
+                --limit 1 \
+                --json tagName \
+                --jq '.[0].tagName'
+            )"
+
+            if [ -z "$PREVIOUS_TAG" ] || [ "$PREVIOUS_TAG" = "null" ]; then
+              echo "::error::No previous published release exists for upgrade testing."
+              exit 1
+            fi
+
+            mkdir -p "$TEST_DIR/previous"
+
+            if ! gh release download "$PREVIOUS_TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --pattern app-debug.apk \
+              --dir "$TEST_DIR/previous"; then
+              echo "::error::Could not download the previous release APK."
+              exit 1
+            fi
+
+            OLD_APK="$TEST_DIR/previous/app-debug.apk"
+
+            if [ ! -s "$OLD_APK" ]; then
+              echo "::error::Previous APK is missing or empty."
+              exit 1
+            fi
+
+            echo "Checking package identities..."
+
+            "$AAPT" dump badging "$OLD_APK" > "$TEST_DIR/old.txt"
+            "$AAPT" dump badging "$APK" > "$TEST_DIR/new.txt"
+
+            for META in "$TEST_DIR/old.txt" "$TEST_DIR/new.txt"; do
+              if ! grep -Eq "^package: name='com\.monolith'([[:space:]]|$)" "$META"; then
+                echo "::error::APK has an invalid application ID."
+                cat "$META"
+                exit 1
+              fi
+            done
+
+            OLD_VERSION="$(
+              sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" "$TEST_DIR/old.txt"
+            )"
+
+            NEW_VERSION="$(
+              sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" "$TEST_DIR/new.txt"
+            )"
+
+            if [ -z "$OLD_VERSION" ] || [ -z "$NEW_VERSION" ]; then
+              echo "::error::Could not read APK versionCode."
+              exit 1
+            fi
+
+            echo "Previous version: $OLD_VERSION"
+            echo "New version: $NEW_VERSION"
+
+            if [ "$NEW_VERSION" -le "$OLD_VERSION" ]; then
+              echo "::error::New APK versionCode must be greater than previous versionCode."
+              exit 1
+            fi
+
+            echo "Comparing signing certificates..."
+
+            OLD_CERT="$(
+              "$APKSIGNER" verify --print-certs "$OLD_APK" 2>&1 \
+                | awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' \
+                | tr -d ':' | tr '[:upper:]' '[:lower:]'
+            )"
+
+            NEW_CERT="$(
+              "$APKSIGNER" verify --print-certs "$APK" 2>&1 \
+                | awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' \
+                | tr -d ':' | tr '[:upper:]' '[:lower:]'
+            )"
+
+            if [ -z "$OLD_CERT" ] || [ -z "$NEW_CERT" ] || [ "$OLD_CERT" != "$NEW_CERT" ]; then
+              echo "::error::Signing certificate mismatch. Android upgrade would be rejected."
+              echo "Previous certificate: $OLD_CERT"
+              echo "New certificate: $NEW_CERT"
+              exit 1
+            fi
+
+            echo "Waiting for Android emulator..."
+
+            adb wait-for-device
+
+            ABILIST="$(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
+
+            echo "Emulator supported ABIs: $ABILIST"
+
+            case ",$ABILIST," in
+              *,arm64-v8a,*) ;;
+              *)
+                echo "::error::Test emulator does not support ARM64 applications. Environment test is invalid."
+                exit 1
+                ;;
+            esac
+
+            show_diagnostics() {
+              STAGE="$1"
+              INSTALL_LOG="$2"
+
+              echo "=== INSTALL FAILURE: $STAGE ==="
+
+              cat "$INSTALL_LOG" || true
+
+              adb logcat -d -b all > "$TEST_DIR/logcat-$STAGE.txt" || true
+
+              echo "=== Android Package Manager diagnostics ==="
+
+              grep -Ei \
+                "PackageManager|PackageInstaller|installd|INSTALL_FAILED|signature|version|abi|parse" \
+                "$TEST_DIR/logcat-$STAGE.txt" \
+                | tail -n 160 || true
+
+              adb shell dumpsys package com.monolith \
+                > "$TEST_DIR/package-$STAGE.txt" 2>&1 || true
+
+              cat "$TEST_DIR/package-$STAGE.txt" || true
+            }
+
+            echo "Installing previous published version..."
+
+            if ! adb install "$OLD_APK" > "$TEST_DIR/previous-install.txt" 2>&1; then
+              show_diagnostics "previous-install" "$TEST_DIR/previous-install.txt"
+              echo "::error::Previous APK could not be installed."
+              exit 1
+            fi
+
+            cat "$TEST_DIR/previous-install.txt"
+
+            echo "Creating upgrade data-preservation marker..."
+
+            if ! adb shell run-as com.monolith sh -c \
+              'mkdir -p files/ci-upgrade-test && printf "MONOLITH_UPGRADE_OK" > files/ci-upgrade-test/marker'; then
+              echo "::error::Could not create the upgrade data-preservation marker."
+              exit 1
+            fi
+
+            echo "Installing new APK over previous version..."
+
+            if ! adb install -r "$APK" > "$TEST_DIR/update-install.txt" 2>&1; then
+              show_diagnostics "update-install" "$TEST_DIR/update-install.txt"
+              echo "::error::Android rejected the APK update. See installation diagnostics."
+              exit 1
+            fi
+
+            cat "$TEST_DIR/update-install.txt"
+
+            echo "Checking installed package..."
+
+            if ! adb shell pm path com.monolith | grep -q '^package:'; then
+              echo "::error::MONOLITH package is not installed after update."
+              exit 1
+            fi
+
+            adb shell dumpsys package com.monolith \
+              > "$TEST_DIR/package-after-update.txt"
+
+            if ! grep -Eq "versionCode=$NEW_VERSION([[:space:]]|$)" \
+              "$TEST_DIR/package-after-update.txt"; then
+              echo "::error::Installed package version does not match the new APK."
+              cat "$TEST_DIR/package-after-update.txt"
+              exit 1
+            fi
+
+            echo "Checking application data preservation..."
+
+            MARKER="$(
+              adb shell run-as com.monolith \
+                cat files/ci-upgrade-test/marker | tr -d '\r'
+            )"
+
+            if [ "$MARKER" != "MONOLITH_UPGRADE_OK" ]; then
+              echo "::error::Application data was not preserved after upgrade."
+              exit 1
+            fi
+
+            echo "=== REAL ANDROID UPGRADE TEST PASSED ==="
+
+      - name: Upload Installation Diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monolith-install-diagnostics-${{ github.run_number }}
+          path: ${{ runner.temp }}/monolith-install-test/
+          if-no-files-found: warn
 
       - name: Create Release and Upload APK
         uses: softprops/action-gh-release@v3.0.4
