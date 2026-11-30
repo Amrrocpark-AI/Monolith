@@ -2836,6 +2836,69 @@ let activeConversationId = null;
         });
       }
 
+      function requestGlobalSearch() {
+        const query = globalSearchInput
+          ? globalSearchInput.value.trim()
+          : '';
+
+        if (!query) {
+          if (globalSearchStatusEl) {
+            globalSearchStatusEl.textContent = 'اكتب كلمة للبحث أولاً';
+          }
+          return;
+        }
+
+        if (
+          !window.MonolithAndroid ||
+          typeof window.MonolithAndroid.onGlobalSearchRequested !== 'function'
+        ) {
+          if (globalSearchStatusEl) {
+            globalSearchStatusEl.textContent = 'البحث العام غير متاح حالياً';
+          }
+          return;
+        }
+
+        const requestId =
+          `global-${Date.now()}-${++globalSearchRequestSequence}`;
+
+        globalSearchState.requestId = requestId;
+        globalSearchState.results = [];
+
+        if (globalSearchCountEl) {
+          globalSearchCountEl.textContent = '0 نتيجة';
+        }
+
+        if (globalSearchStatusEl) {
+          globalSearchStatusEl.textContent = 'جارٍ البحث في جميع المحادثات...';
+        }
+
+        try {
+          window.MonolithAndroid.onGlobalSearchRequested(
+            requestId,
+            query
+          );
+        } catch (error) {
+          if (globalSearchStatusEl) {
+            globalSearchStatusEl.textContent = 'تعذر إرسال طلب البحث';
+          }
+        }
+      }
+
+      if (globalSearchSubmitBtn) {
+        globalSearchSubmitBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          requestGlobalSearch();
+        });
+      }
+
+      if (globalSearchInput) {
+        globalSearchInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            requestGlobalSearch();
+          }
+        });
+      }
       function createSvgEl(tag, attrs) {
         const el = document.createElementNS(SVG_NS, tag);
         if (attrs) {
