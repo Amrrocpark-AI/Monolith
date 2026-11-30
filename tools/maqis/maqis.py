@@ -2,8 +2,7 @@
 #!/usr/bin/env python3
 """
 MONOLITH Adversarial Quality & Integrity System (MAQIS)
-Initial source-integrity scanner.
-Uses Python standard library only.
+Source-integrity checks — standard library only.
 """
 
 from __future__ import annotations
@@ -18,6 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 REPORT_DIR = ROOT / "build" / "reports" / "maqis"
+EXPECTED_APPLICATION_ID = "com.monolith"
 
 results = []
 
@@ -39,7 +39,7 @@ def git_blob_sha(path):
             text=True,
             stderr=subprocess.DEVNULL
         ).strip()
-    except Exception:
+    except (OSError, subprocess.CalledProcessError):
         return None
 
 
@@ -51,14 +51,24 @@ def check_required_files():
         "app/src/main/AndroidManifest.xml",
     ]
 
-    missing = [p for p in required if not (ROOT / p).is_file()]
+    missing = [
+        item for item in required
+        if not (ROOT / item).is_file()
+    ]
 
     if missing:
-        record("MAQIS-SRC-001", "FAIL",
-               "Required project files are missing.", missing)
+        record(
+            "MAQIS-SRC-001",
+            "FAIL",
+            "Required project files are missing.",
+            missing
+        )
     else:
-        record("MAQIS-SRC-001", "PASS",
-               "Required project files exist.")
+        record(
+            "MAQIS-SRC-001",
+            "PASS",
+            "Required project files exist."
+        )
 
 
 def check_context_sha():
@@ -66,100 +76,233 @@ def check_context_sha():
     workflow = ROOT / ".github/workflows/build.yml"
 
     if not context.is_file() or not workflow.is_file():
-        record("MAQIS-SRC-002", "BLOCKED",
-               "Cannot compare context and workflow.")
+        record(
+            "MAQIS-SRC-002",
+            "BLOCKED",
+            "Cannot compare context and workflow."
+        )
         return
 
     actual = git_blob_sha(workflow)
 
     if not actual:
-        record("MAQIS-SRC-002", "BLOCKED",
-               "Git could not calculate workflow blob SHA.")
+        record(
+            "MAQIS-SRC-002",
+            "BLOCKED",
+            "Git could not calculate workflow blob SHA."
+        )
         return
 
-    text = context.read_text(encoding="utf-8")
+    try:
+        content = context.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        record(
+            "MAQIS-SRC-002",
+            "BLOCKED",
+            "Cannot read project context.",
+            [str(exc)]
+        )
+        return
 
-    match = re.search(
-        r"Latest inspected file SHA:\s*([0-9a-f]{40})",
-        text,
+    section_match = re.search(
+        r"(?ms)^### Build workflow\s*\n(.*?)(?=^### |\Z)",
+        content
+    )
+
+    if not section_match:
+        record(
+            "MAQIS-SRC-002",
+            "WARN",
+            "Build workflow section is missing from project context.",
+            [f"Actual workflow SHA: {actual}"]
+        )
+        return
+
+    sha_match = re.search(
+        r"(?m)^Latest inspected file SHA:\s*([0-9a-f]{40})\s*$",
+        section_match.group(1),
         re.IGNORECASE
     )
 
-    if not match:
-        record("MAQIS-SRC-002", "WARN",
-               "Context does not contain a recognized workflow SHA.",
-               [f"Actual SHA: {actual}"])
-    elif match.group(1).lower() != actual.lower():
-        record("MAQIS-SRC-002", "WARN",
-               "Context workflow SHA is stale.",
-               [f"Recorded: {match.group(1)}",
-                f"Actual: {actual}"])
+    if not sha_match:
+        record(
+            "MAQIS-SRC-002",
+            "WARN",
+            "Workflow SHA is missing from its context section.",
+            [f"Actual workflow SHA: {actual}"]
+        )
+    elif sha_match.group(1).lower() != actual.lower():
+        record(
+            "MAQIS-SRC-002",
+            "WARN",
+            "Context workflow SHA is stale.",
+            [
+                f"Recorded: {sha_match.group(1)}",
+                f"Actual: {actual}",
+                "This is a context-integrity warning, not proof of a build failure."
+            ]
+        )
     else:
-        record("MAQIS-SRC-002", "PASS",
-               "Context workflow SHA matches the current file.",
-               [actual])
+        record(
+            "MAQIS-SRC-002",
+            "PASS",
+            "Context workflow SHA matches the current file.",
+            [actual]
+        )
 
 
 def check_manifest():
     manifest = ROOT / "app/src/main/AndroidManifest.xml"
 
     if not manifest.is_file():
+        record(
+            "MAQIS-AND-001",
+            "BLOCKED",
+            "Manifest is missing; XML validation cannot run."
+        )
         return
 
     try:
-        tree = ET.parse(manifest)
-        root = tree.getroot()
-    except ET.ParseError as exc:
-        record("MAQIS-AND-001", "FAIL",
-               "AndroidManifest.xml is invalid XML.", [str(exc)])
+        root = ET.parse(manifest).getroot()
+    except (ET.ParseError, OSError) as exc:
+        record(
+            "MAQIS-AND-001",
+            "FAIL",
+            "AndroidManifest.xml could not be parsed.",
+            [str(exc)]
+        )
         return
 
+    if root.tag != "manifest":
+        record(
+            "MAQIS-AND-001",
+            "FAIL",
+            "Manifest root element is invalid.",
+            [f"Found root: {root.tag}"]
+        )
+        return
+
+    record(
+        "MAQIS-AND-001",
+        "PASS",
+        "AndroidManifest.xml is valid XML."
+    )
+
     android = "{http://schemas.android.com/apk/res/android}"
-    components = []
+    component_tags = {
+        "activity",
+        "activity-alias",
+        "service",
+        "receiver",
+        "provider",
+    }
+
+    declarations = []
 
     for element in root.iter():
-        if element.tag in ("activity", "service", "receiver", "provider"):
-            name = element.attrib.get(android + "name")
-            if name:
-                components.append(name)
+        if element.tag not in component_tags:
+            continue
 
-    duplicates = sorted({
-        name for name in components
-        if components.count(name) > 1
-    })
+        name = element.attrib.get(android + "name")
+
+        if name:
+            declarations.append((element.tag, name))
+
+    seen = set()
+    duplicates = set()
+
+    for component_type, name in declarations:
+        key = (component_type, name)
+
+        if key in seen:
+            duplicates.add(f"{component_type}: {name}")
+
+        seen.add(key)
 
     if duplicates:
-        record("MAQIS-AND-002", "FAIL",
-               "Duplicate Android component declarations detected.",
-               duplicates)
+        record(
+            "MAQIS-AND-002",
+            "FAIL",
+            "Repeated declarations of the same component type and name were found.",
+            sorted(duplicates)
+        )
     else:
-        record("MAQIS-AND-002", "PASS",
-               "No duplicate component declarations detected.")
+        record(
+            "MAQIS-AND-002",
+            "PASS",
+            "No repeated component declarations were detected."
+        )
 
-    launchers = []
+    launchers = set()
+    invalid_exported = []
 
-    for activity in root.findall(".//activity"):
+    for activity in root.iter():
+        if activity.tag not in ("activity", "activity-alias"):
+            continue
+
         for intent in activity.findall("intent-filter"):
-            actions = [
+            actions = {
                 item.attrib.get(android + "name")
                 for item in intent.findall("action")
-            ]
-            categories = [
+            }
+
+            categories = {
                 item.attrib.get(android + "name")
                 for item in intent.findall("category")
-            ]
+            }
 
-            if ("android.intent.action.MAIN" in actions
-                    and "android.intent.category.LAUNCHER" in categories):
-                launchers.append(activity.attrib.get(android + "name"))
+            if (
+                "android.intent.action.MAIN" in actions
+                and "android.intent.category.LAUNCHER" in categories
+            ):
+                name = activity.attrib.get(android + "name")
+                if name:
+                    launchers.add(name)
 
-    if len(launchers) == 1:
-        record("MAQIS-AND-003", "PASS",
-               "Exactly one launcher activity was declared.", launchers)
+                if activity.attrib.get(android + "exported") != "true":
+                    invalid_exported.append(name or "<unnamed>")
+
+    if not launchers:
+        record(
+            "MAQIS-AND-003",
+            "FAIL",
+            "No MAIN/LAUNCHER activity or alias was found."
+        )
     else:
-        record("MAQIS-AND-003", "FAIL",
-               "Launcher activity declaration is missing or ambiguous.",
-               launchers)
+        record(
+            "MAQIS-AND-003",
+            "PASS",
+            "At least one launcher component was found.",
+            sorted(launchers)
+        )
+
+        if len(launchers) > 1:
+            record(
+                "MAQIS-AND-004",
+                "WARN",
+                "Multiple launcher components exist; this is not automatically invalid.",
+                sorted(launchers)
+            )
+        else:
+            record(
+                "MAQIS-AND-004",
+                "PASS",
+                "Exactly one launcher component was found."
+            )
+
+    if invalid_exported:
+        record(
+            "MAQIS-AND-005",
+            "FAIL",
+            "Launcher components must explicitly declare android:exported=true.",
+            invalid_exported
+        )
+    elif launchers:
+        record(
+            "MAQIS-AND-005",
+            "PASS",
+            "Launcher components explicitly declare android:exported=true."
+        )
 
 
 def check_test_coverage_presence():
@@ -175,20 +318,41 @@ def check_test_coverage_presence():
     ]
 
     if found:
-        record("MAQIS-TST-001", "PASS",
-               "Test source directories exist.", found)
+        record(
+            "MAQIS-TST-001",
+            "WARN",
+            "Test directories exist, but their contents and execution are not verified.",
+            found
+        )
     else:
-        record("MAQIS-TST-001", "WARN",
-               "No unit or Android instrumentation test directories found.")
+        record(
+            "MAQIS-TST-001",
+            "WARN",
+            "No unit or instrumentation test directories were found."
+        )
 
 
 def check_gradle_identity():
     gradle = ROOT / "app/build.gradle"
 
     if not gradle.is_file():
+        record(
+            "MAQIS-GRADLE-001",
+            "BLOCKED",
+            "Gradle configuration is missing."
+        )
         return
 
-    content = gradle.read_text(encoding="utf-8")
+    try:
+        content = gradle.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        record(
+            "MAQIS-GRADLE-001",
+            "BLOCKED",
+            "Cannot read Gradle configuration.",
+            [str(exc)]
+        )
+        return
 
     application_id = re.search(
         r'applicationId\s+["\']([^"\']+)["\']',
@@ -200,33 +364,69 @@ def check_gradle_identity():
         content
     )
 
-    if not application_id or not namespace:
-        record("MAQIS-GRADLE-001", "WARN",
-               "Could not reliably read namespace and applicationId.")
+    if not application_id:
+        record(
+            "MAQIS-GRADLE-001",
+            "BLOCKED",
+            "Could not reliably read applicationId."
+        )
         return
 
-    if application_id.group(1) != namespace.group(1):
-        record("MAQIS-GRADLE-001", "WARN",
-               "Namespace and applicationId differ.",
-               [f"namespace={namespace.group(1)}",
-                f"applicationId={application_id.group(1)}"])
+    actual_id = application_id.group(1)
+
+    if actual_id != EXPECTED_APPLICATION_ID:
+        record(
+            "MAQIS-GRADLE-001",
+            "FAIL",
+            "Application ID differs from the project's established identity.",
+            [
+                f"Expected: {EXPECTED_APPLICATION_ID}",
+                f"Actual: {actual_id}"
+            ]
+        )
     else:
-        record("MAQIS-GRADLE-001", "PASS",
-               "Namespace and applicationId match.",
-               [application_id.group(1)])
+        record(
+            "MAQIS-GRADLE-001",
+            "PASS",
+            "Application ID matches the established project identity.",
+            [actual_id]
+        )
+
+    if not namespace:
+        record(
+            "MAQIS-GRADLE-002",
+            "WARN",
+            "Could not reliably read namespace."
+        )
+    else:
+        record(
+            "MAQIS-GRADLE-002",
+            "PASS",
+            "Namespace was read successfully.",
+            [namespace.group(1)]
+        )
 
 
 def write_reports():
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
+    statuses = (
+        "PASS",
+        "WARN",
+        "FAIL",
+        "BLOCKED",
+    )
+
     summary = {
         "system": "MONOLITH Adversarial Quality & Integrity System",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "checks": len(results),
         "counts": {
-            status: sum(1 for item in results
-                        if item["status"] == status)
-            for status in ("PASS", "WARN", "FAIL", "BLOCKED")
+            status: sum(
+                1 for item in results
+                if item["status"] == status
+            )
+            for status in statuses
         },
         "results": results
     }
@@ -239,20 +439,25 @@ def write_reports():
     lines = [
         "# MONOLITH MAQIS Report",
         "",
+        f"- Version: {summary['version']}",
         f"- Checks: {summary['checks']}",
-        f"- PASS: {summary['counts']['PASS']}",
-        f"- WARN: {summary['counts']['WARN']}",
-        f"- FAIL: {summary['counts']['FAIL']}",
-        f"- BLOCKED: {summary['counts']['BLOCKED']}",
-        "",
     ]
+
+    for status in statuses:
+        lines.append(f"- {status}: {summary['counts'][status]}")
+
+    lines.append("")
 
     for item in results:
         lines.extend([
             f"## {item['status']} — {item['code']}",
             item["message"],
         ])
-        lines.extend(f"- {entry}" for entry in item["evidence"])
+
+        lines.extend(
+            f"- {entry}" for entry in item["evidence"]
+        )
+
         lines.append("")
 
     (REPORT_DIR / "report.md").write_text(
@@ -281,7 +486,14 @@ def main():
                 [f"{type(exc).__name__}: {exc}"]
             )
 
-    write_reports()
+    try:
+        write_reports()
+    except Exception as exc:
+        print(
+            f"[BLOCKED] MAQIS-REPORT-001: "
+            f"Could not write reports: {type(exc).__name__}: {exc}"
+        )
+        return 2
 
     for item in results:
         print(
@@ -293,6 +505,9 @@ def main():
 
     if any(item["status"] == "FAIL" for item in results):
         return 1
+
+    if any(item["status"] == "BLOCKED" for item in results):
+        return 2
 
     return 0
 
