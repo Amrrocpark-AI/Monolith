@@ -315,7 +315,10 @@ class FileManagerActivity : AppCompatActivity() {
         }
     }
 
-    override fun onBackPressed() { handleBackPress() }
+        @android.annotation.SuppressLint("MissingSuperCall")
+    override fun onBackPressed() {
+        handleBackPress()
+    }
 
     private fun getTrashDir(): File {
         val trashDir = File(Environment.getExternalStorageDirectory(), ".MonolithTrash")
