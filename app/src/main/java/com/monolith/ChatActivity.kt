@@ -2083,8 +2083,8 @@ cancelPendingRequestsFor(conversationId)
             currentConversationId != conversationId
         ) return
 
-            messageList.removeAll { it.id == messageId }
-            messageCardBridge?.submitMessages(
+        messageList.removeAll { it.id == messageId }
+        messageCardBridge?.submitMessages(
             messageList.toList(),
             currentConversationId
         )
