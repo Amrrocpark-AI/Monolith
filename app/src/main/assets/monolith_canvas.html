@@ -1639,6 +1639,48 @@
           </div>
         </div>
 
+        <div class="settings-section" id="global-message-search-box" style="margin-bottom:10px;">
+          <div class="settings-section-head">
+            <span>بحث عام في جميع المحادثات</span>
+            <span class="context-match-pill" id="global-search-count">0 نتيجة</span>
+          </div>
+
+          <div class="context-filter-toolbar">
+            <input
+              type="text"
+              class="thread-input"
+              id="global-search-input"
+              placeholder="ابحث في رسائل جميع المحادثات..."
+              maxlength="500"
+            />
+
+            <div class="context-filter-row">
+              <button
+                class="path-action-btn"
+                id="global-search-submit-btn"
+                type="button"
+              >بحث عام</button>
+
+              <button
+                class="path-action-btn"
+                id="global-search-clear-btn"
+                type="button"
+              >مسح</button>
+            </div>
+
+            <div
+              id="global-search-status"
+              style="font-size:11px;color:var(--muted);"
+              aria-live="polite"
+            ></div>
+
+            <div
+              id="global-search-results"
+              style="display:flex;flex-direction:column;gap:8px;"
+            ></div>
+          </div>
+        </div>
+
         <div class="settings-section" id="inspector-threads-header-box" style="margin-bottom:6px;">
           <div class="settings-section-head">
             <span>إدارة ووحدات سياق الخيوط القائمة</span>
