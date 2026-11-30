@@ -4192,10 +4192,45 @@ function resetConversationCanvasState() {
             globalSearchResultsEl.replaceChildren();
 
             normalizedResults.forEach((item, index) => {
-                const resultCard = document.createElement('div');
+                const resultCard = document.createElement('button');
+                resultCard.type = 'button';
                 resultCard.style.cssText =
-                    'padding:10px;border:1px solid var(--border);' +
-                    'border-radius:10px;background:var(--surface);';
+                    'display:block;width:100%;padding:10px;' +
+                    'border:1px solid var(--border);' +
+                    'border-radius:10px;background:var(--surface);' +
+                    'font:inherit;color:inherit;text-align:left;' +
+                    'cursor:pointer;';
+
+                resultCard.setAttribute(
+                    'aria-label',
+                    `فتح نتيجة ${index + 1} في محادثتها الأصلية`
+                );
+
+                resultCard.addEventListener('click', () => {
+                    if (
+                        !window.MonolithAndroid ||
+                        typeof window.MonolithAndroid
+                            .onGlobalSearchResultSelected !== 'function'
+                    ) {
+                        if (globalSearchStatusEl) {
+                            globalSearchStatusEl.textContent =
+                                'فتح نتائج البحث غير متاح حالياً';
+                        }
+                        return;
+                    }
+
+                    try {
+                        window.MonolithAndroid.onGlobalSearchResultSelected(
+                            item.conversationId,
+                            item.messageId
+                        );
+                    } catch (error) {
+                        if (globalSearchStatusEl) {
+                            globalSearchStatusEl.textContent =
+                                'تعذر فتح نتيجة البحث';
+                        }
+                    }
+                });
 
                 const header = document.createElement('div');
                 header.style.cssText =
