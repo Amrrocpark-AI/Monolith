@@ -1,3 +1,4 @@
+
 name: MONOLITH - Verified Android Build and Release
 
 on:
@@ -155,9 +156,27 @@ jobs:
       - name: Run MAQIS adversarial source checks
         shell: bash
         run: |
-          set -euo pipefail
-          python3 -m unittest discover -s tools/maqis -p 'test_*.py' -v
-          python3 tools/maqis/maqis.py
+          set -uo pipefail
+
+          mkdir -p "$TEST_DIR"
+
+          TEST_STATUS=0
+          CHECK_STATUS=0
+
+          python3 -m unittest discover \
+            -s tools/maqis \
+            -p 'test_*.py' \
+            -v 2>&1 | tee "$TEST_DIR/maqis-unit-tests.log" || TEST_STATUS=$?
+
+          python3 tools/maqis/maqis.py \
+            2>&1 | tee "$TEST_DIR/maqis-execution.log" || CHECK_STATUS=$?
+
+          if [ "$TEST_STATUS" -ne 0 ] || [ "$CHECK_STATUS" -ne 0 ]; then
+            echo "::error::MAQIS_VALIDATION_FAILED"
+            echo "Unit tests exit code: $TEST_STATUS"
+            echo "MAQIS checker exit code: $CHECK_STATUS"
+            exit 1
+          fi
 
       - name: Validate APK metadata and native libraries
         id: apk-validation
@@ -580,6 +599,11 @@ jobs:
 
           if [ -d app/build/reports/lint-results-debug ]; then
             cp -a app/build/reports/lint-results-debug "$TEST_DIR/" || true
+          fi
+
+          if [ -d build/reports/maqis ]; then
+            mkdir -p "$TEST_DIR/maqis"
+            cp -a build/reports/maqis/. "$TEST_DIR/maqis/" || true
           fi
 
           if [ -d app/build/outputs ]; then
