@@ -395,8 +395,59 @@ jobs:
 
             echo "=== REAL ANDROID UPGRADE TEST PASSED ==="
 
-      - name: Upload Installation Diagnostics
+      - name: Collect Emulator Failure Diagnostics
         if: failure()
+        shell: bash
+        run: |
+          set +e
+
+          DIAG="$RUNNER_TEMP/monolith-install-test"
+          mkdir -p "$DIAG"
+
+          echo "=== FAILURE DIAGNOSTICS ===" > "$DIAG/runner-report.txt"
+
+          {
+            echo "Date: $(date -u)"
+            echo "Runner: $RUNNER_OS"
+            echo "Kernel:"
+            uname -a
+            echo ""
+            echo "Disk:"
+            df -h
+            echo ""
+            echo "Memory:"
+            free -h
+            echo ""
+            echo "CPU:"
+            nproc
+            echo ""
+            echo "ADB:"
+            adb version
+            echo ""
+            echo "Connected devices:"
+            timeout 15s adb devices -l
+            echo ""
+            echo "Emulator processes:"
+            pgrep -af "emulator|qemu" || true
+            echo ""
+            echo "Emulator executable:"
+            command -v emulator
+            emulator -version
+          } >> "$DIAG/runner-report.txt" 2>&1
+
+          if [ -d "$HOME/.android/avd" ]; then
+            find "$HOME/.android/avd" -type f \
+              \( -name "*.log" -o -name "config.ini" \) \
+              -exec cp --parents {} "$DIAG/" \; 2>/dev/null
+          fi
+
+          timeout 15s adb logcat -d -b all \
+            > "$DIAG/emulator-logcat.txt" 2>&1 || true
+
+          echo "=== DIAGNOSTICS COLLECTION FINISHED ==="
+
+      - name: Upload Installation Diagnostics
+        if: always() && failure()
         uses: actions/upload-artifact@v4
         with:
           name: monolith-install-diagnostics-${{ github.run_number }}
