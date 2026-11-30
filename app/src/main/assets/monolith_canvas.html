@@ -2719,22 +2719,31 @@ let activeConversationId = null;
         let matchedCount = 0;
 
         cards.forEach(card => {
-          const unitEl = document.querySelector(`.card-unit[data-card-id="${card.id}"]`);
+          const cardEl = document.getElementById(card.id);
           const entityMatch = ent === 'all' || card.entityType === ent;
           const relatedCables = cables.filter(c => (c.from && c.from.cardId === card.id) || (c.to && c.to.cardId === card.id));
           const haystack = [card.title || '', card.text || '', ...relatedCables.map(c => `${c.id} ${c.title || ''} ${c.hiddenNote || ''}`)].join(' ').toLowerCase();
           const isMatch = entityMatch && (!q || haystack.includes(q));
+
           if (isMatch) matchedCount++;
-          if (unitEl) {
-            unitEl.classList.toggle('filter-dimmed', isFiltering && !isMatch);
-            unitEl.classList.toggle('filter-highlighted', isFiltering && isMatch);
+
+          if (cardEl) {
+            cardEl.classList.toggle('filter-dimmed', isFiltering && !isMatch);
+            cardEl.classList.toggle('filter-highlighted', isFiltering && isMatch);
+
+            cardEl.style.opacity = isFiltering && !isMatch ? '0.35' : '';
+            cardEl.style.filter = isFiltering && !isMatch ? 'grayscale(0.65)' : '';
+            cardEl.style.outline = isFiltering && isMatch
+              ? '2px solid rgba(56, 189, 248, 0.85)'
+              : '';
+            cardEl.style.outlineOffset = isFiltering && isMatch ? '2px' : '';
           }
         });
 
         if (contextFilterCountEl) {
           contextFilterCountEl.textContent = `${ent === 'all' && !q ? 'الكل' : 'المطابق'}: ${matchedCount}/${cards.length}`;
         }
-      }
+    }
 
       function syncContextFilterControls() {
         if (contextSearchInput) contextSearchInput.value = contextFilterState.query;
