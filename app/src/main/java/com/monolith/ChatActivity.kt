@@ -1719,6 +1719,9 @@ cancelPendingRequestsFor(conversationId)
             val pendingTarget = pendingGlobalSearchTarget
                 ?.takeIf { it.first == conversationId }
 
+            val pendingThreadTarget = pendingGlobalThreadTarget
+                ?.takeIf { it.first == conversationId }
+
             if (pendingTarget != null) {
                 pendingGlobalSearchTarget = null
 
@@ -1732,6 +1735,13 @@ cancelPendingRequestsFor(conversationId)
                 } else {
                     showToast("لم تعد الرسالة موجودة في هذه المحادثة")
                 }
+            } else if (pendingThreadTarget != null) {
+                pendingGlobalThreadTarget = null
+
+                messageCardBridge?.openThreadSearchResult(
+                    conversationId,
+                    pendingThreadTarget.second
+                )
             } else if (messageList.isNotEmpty()) {
                 scrollToBottom()
             }
