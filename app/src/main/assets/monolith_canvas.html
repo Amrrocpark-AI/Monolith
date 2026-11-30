@@ -4159,6 +4159,11 @@ function resetConversationCanvasState() {
             return false;
         }
 
+        // رفض أي نتيجة لا تخص أحدث طلب بحث.
+        if (safeRequestId !== globalSearchState.requestId) {
+            return false;
+        }
+
         const normalizedResults = results
             .slice(0, 100)
             .filter(item =>
@@ -4178,6 +4183,8 @@ function resetConversationCanvasState() {
                 content: item.content,
                 timestamp: Number(item.timestamp) || 0
             }));
+
+        globalSearchState.results = normalizedResults;
 
         this.globalSearchRequestId = safeRequestId;
         this.globalSearchResults = normalizedResults;
