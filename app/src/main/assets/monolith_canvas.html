@@ -4309,6 +4309,59 @@ function resetConversationCanvasState() {
         return true;
     },
 
+    openThreadSearchResult(cableId) {
+        const id = String(cableId || '').trim();
+
+        if (!id) return false;
+
+        const cable = cables.find(
+            item => String(item.id || '').trim() === id
+        );
+
+        if (!cable) return false;
+
+        const cardId = [
+            cable.from && cable.from.cardId,
+            cable.to && cable.to.cardId
+        ].find(candidate =>
+            typeof candidate === 'string' &&
+            cards.some(card => card.id === candidate)
+        );
+
+        if (!cardId) return false;
+
+        openInspector(cardId);
+
+        const listEl = document.getElementById(
+            'inspector-cable-list'
+        );
+
+        if (!listEl) return false;
+
+        const target = Array.from(listEl.children).find(
+            element => element.dataset.cableId === id
+        );
+
+        if (!target) return false;
+
+        listEl.querySelectorAll('.cable-item').forEach(item => {
+            item.style.outline = '';
+            item.style.outlineOffset = '';
+        });
+
+        target.style.outline =
+            '2px solid var(--accent, #38bdf8)';
+
+        target.style.outlineOffset = '2px';
+
+        target.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center'
+        });
+
+        return true;
+    },
+
     playDeleteAnimation(messageId, requestId, conversationId) {
         const safeMessageId = String(messageId || '').trim();
         const safeRequestId = String(requestId || '').trim();
