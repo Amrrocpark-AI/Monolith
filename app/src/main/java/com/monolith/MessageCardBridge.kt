@@ -435,6 +435,12 @@ class MessageCardBridge(
             }
         }
 
+        @JavascriptInterface
+        fun onDeleteAnimationFinished(
+            requestId: String?,
+            conversationId: String?,
+            messageId: String?
+        ) {
             val safeRequestId = requestId
                 ?.trim()
                 ?.takeIf { it.isNotEmpty() }
