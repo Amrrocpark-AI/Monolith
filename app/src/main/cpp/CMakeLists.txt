@@ -62,9 +62,24 @@ set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
 set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
 
 # ==========================================
-# Fetch Pinned llama.cpp Version
+# Fetch Pinned Native Dependencies
 # ==========================================
 
+# Override llama.cpp's release-archive download.
+# Pin the exact ARM KleidiAI v1.32.0 source commit.
+FetchContent_Declare(
+    kleidiai
+
+    GIT_REPOSITORY
+        https://github.com/ARM-software/kleidiai.git
+
+    GIT_TAG
+        e181183111ac0c8bc66b63a573357e693fd73cfd
+
+    GIT_SHALLOW FALSE
+)
+
+# Keep llama.cpp pinned to its verified commit.
 FetchContent_Declare(
     llama
 
@@ -78,7 +93,6 @@ FetchContent_Declare(
 )
 
 FetchContent_MakeAvailable(llama)
-
 # ==========================================
 # Verify Required Targets
 # ==========================================
