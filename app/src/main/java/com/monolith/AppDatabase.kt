@@ -1959,7 +1959,8 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
             pinCategory = cursor.getString(cursor.getColumnIndexOrThrow("pinCategory")),
             iconType = cursor.getString(cursor.getColumnIndexOrThrow("iconType")),
             pathColor = cursor.getString(cursor.getColumnIndexOrThrow("pathColor")),
-            uuid = cursor.getString(cursor.getColumnIndexOrThrow("uuid")),
+            uuid = cursorString(cursor, "uuid")
+            ?: cursor.getString(cursor.getColumnIndexOrThrow("id")),
             modelName = cursor.getString(cursor.getColumnIndexOrThrow("modelName")),
             isEdited = cursor.getInt(cursor.getColumnIndexOrThrow("isEdited")) == 1,
             originalContent = cursor.getString(cursor.getColumnIndexOrThrow("originalContent")),
