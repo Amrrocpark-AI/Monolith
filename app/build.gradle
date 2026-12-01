@@ -8,12 +8,15 @@ android {
     namespace 'com.monolith'
     compileSdk 34
     ndkVersion "27.3.13750724"
+
     defaultConfig {
         applicationId "com.monolith"
         minSdk 26
         targetSdk 34
         versionCode (System.getenv("GITHUB_RUN_NUMBER")?.toInteger() ?: 19)
         versionName "2.8"
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField "String", "API_BASE_URL", "\"https://api.groq.com/openai/\""
         vectorDrawables.useSupportLibrary = true
@@ -152,4 +155,9 @@ dependencies {
 
     // Prism4j
     implementation "io.noties:prism4j:2.0.0"
+
+    // Android instrumentation tests
+    androidTestImplementation 'androidx.test:runner:1.5.2'
+    androidTestImplementation 'androidx.test:core:1.5.0'
+    androidTestImplementation 'androidx.test.ext:junit:1.1.5'
 }
