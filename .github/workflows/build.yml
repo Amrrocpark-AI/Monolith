@@ -316,8 +316,6 @@ jobs:
           ANDROID_I_WANT_MY_TCG: "yes"
           GH_TOKEN: ${{ github.token }}
           APK_PATH: ${{ github.workspace }}/${{ env.APK_PATH }}
-          TEST_DIR: ${{ github.workspace }}/.monolith-validation
-          IS_RELEASE_RUN: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
           EXPECTED_VERSION_CODE: ${{ steps.apk-validation.outputs.version_code }}
 
         with:
