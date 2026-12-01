@@ -41,7 +41,7 @@
             android:layout_height="48dp"
             android:src="@android:drawable/ic_lock_lock"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:tint="#00FF00" />
+            app:tint="#00FF00" />
 
         <TextView
             android:id="@+id/btnAnalyze"
