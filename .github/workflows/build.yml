@@ -445,8 +445,10 @@ jobs:
 
           if [ -s "$APK_PATH" ]; then
             cp "$APK_PATH" "$BUNDLE/$APK_FILE_NAME"
-            sha256sum "$BUNDLE/$APK_FILE_NAME" \
-              > "$BUNDLE/SHA256SUMS.txt"
+            (
+              cd "$BUNDLE"
+              sha256sum "$APK_FILE_NAME" > SHA256SUMS.txt
+            )
           fi
 
           if [ -d "$TEST_DIR" ]; then
