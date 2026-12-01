@@ -80,8 +80,7 @@
             android:layout_weight="1"
             android:src="@android:drawable/ic_menu_crop"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:tint="#FFFFFF" />
-
+            app:tint="#FFFFFF" />
         <ImageButton
             android:id="@+id/btnRotate"
             android:layout_width="48dp"
