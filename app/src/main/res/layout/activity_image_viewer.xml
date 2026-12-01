@@ -59,7 +59,7 @@
             android:layout_height="48dp"
             android:src="@android:drawable/ic_menu_share"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:tint="#FFFFFF" />
+            app:tint="#FFFFFF" />
     </LinearLayout>
 
     <!-- شريط الأدوات السفلي (6 أزرار) -->
