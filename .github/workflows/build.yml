@@ -603,8 +603,27 @@ jobs:
             cp -a app/build/reports/tests "$TEST_DIR/" || true
           fi
 
-          if [ -d app/build/reports/lint-results-debug ]; then
-            cp -a app/build/reports/lint-results-debug "$TEST_DIR/" || true
+          LINT_REPORT_LIST="$TEST_DIR/lint-report-files.txt"
+
+          if [ -d app/build/reports ]; then
+            find app/build/reports -type f \
+              \( -iname 'lint-results-*' -o -iname 'lint-report*' \) \
+              -print > "$LINT_REPORT_LIST" 2>&1 || true
+          else
+            : > "$LINT_REPORT_LIST"
+          fi
+
+          if [ -s "$LINT_REPORT_LIST" ]; then
+            while IFS= read -r REPORT; do
+              [ -f "$REPORT" ] || continue
+              mkdir -p "$TEST_DIR/$(dirname "$REPORT")"
+              cp -f "$REPORT" "$TEST_DIR/$REPORT"
+            done < "$LINT_REPORT_LIST"
+
+            echo "LINT_REPORT_COLLECTION=FOUND"
+          else
+            echo "LINT_REPORT_COLLECTION=NO_REPORT_GENERATED" \
+              | tee "$TEST_DIR/LINT_REPORT_STATUS.txt"
           fi
 
           if [ -d build/reports/maqis ]; then
