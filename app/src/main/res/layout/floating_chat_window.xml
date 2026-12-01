@@ -74,6 +74,6 @@
             android:layout_height="40dp"
             android:src="@drawable/ic_send"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:tint="#00FF00" />
+            app:tint="#00FF00" />
     </LinearLayout>
 </LinearLayout>
