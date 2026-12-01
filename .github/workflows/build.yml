@@ -526,11 +526,10 @@ jobs:
 
             else
 
-           echo "No previous release: upgrade test NOT RUN."
+                       echo "No previous release: upgrade test NOT RUN."
             echo "Testing clean installation."
-           adb install "$APK_PATH" \
-           | tee "$TEST_DIR/fresh-install.txt"
-
+            adb install "$APK_PATH" \
+            | tee "$TEST_DIR/fresh-install.txt"
             fi
 
             echo "Verifying installed package..."
