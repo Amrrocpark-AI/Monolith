@@ -412,7 +412,7 @@ jobs:
 
               gh release download "$PREVIOUS_TAG" \
                 --repo "$GITHUB_REPOSITORY" \
-                --pattern app-debug.apk \
+                --pattern 'app-*.apk' \
                 --dir "$TEST_DIR/previous"
 
               OLD_APK="$TEST_DIR/previous/app-debug.apk"
