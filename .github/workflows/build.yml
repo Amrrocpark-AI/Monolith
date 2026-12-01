@@ -235,25 +235,25 @@ jobs:
 
           META="$RUNNER_TEMP/apk-badging.txt"
 
-         if [ "$IS_RELEASE_RUN" = "true" ]; then
-        "$AAPT" dump xmltree "$APK" AndroidManifest.xml \
-       > "$RUNNER_TEMP/apk-manifest-tree.txt"
+          if [ "$IS_RELEASE_RUN" = "true" ]; then
+            "$AAPT" dump xmltree "$APK" AndroidManifest.xml \
+              > "$RUNNER_TEMP/apk-manifest-tree.txt"
 
-    if grep -Eq \
-    'android:debuggable.*(0xffffffff|0x00000001|=true)' \
-    "$RUNNER_TEMP/apk-manifest-tree.txt"; then
-    echo "::error::RELEASE_APK_IS_DEBUGGABLE"
-    exit 1
-  fi
+            if grep -Eq \
+              'android:debuggable.*(0xffffffff|0x00000001|=true)' \
+              "$RUNNER_TEMP/apk-manifest-tree.txt"; then
+              echo "::error::RELEASE_APK_IS_DEBUGGABLE"
+              exit 1
+            fi
 
-  echo "Release debuggable validation: PASS"
-fi
+            echo "Release debuggable validation: PASS"
+          fi
 
-grep -Eq "^package: name='com\\.monolith'([[:space:]]|$)" "$META" || {
-  echo "::error::APK_PACKAGE_ID_INVALID"
-  cat "$META"
-  exit 1
-}
+          grep -Eq "^package: name='com\\.monolith'([[:space:]]|$)" "$META" || {
+            echo "::error::APK_PACKAGE_ID_INVALID"
+            cat "$META"
+            exit 1
+          }
 
           grep -Eq "^sdkVersion:'26'$" "$META" || {
             echo "::error::APK_MIN_SDK_INVALID"
