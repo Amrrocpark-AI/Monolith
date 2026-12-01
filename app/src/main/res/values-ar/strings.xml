@@ -2,4 +2,7 @@
     <string name="app_name">مونوليث</string>
     <string name="app_subtitle">النظام الشامل لإدارة المحتوى</string>
     <string name="btn_start">تشغيل النموذج المحلي</string>
+    <string name="chat_hint">اكتب رسالة...</string>
+    <string name="btn_send">إرسال</string>
+    <string name="accessibility_service_description">تفعيل هذه الخدمة يسمح لمونوليث باستخدام زر خفض الصوت لالتقاط لقطة شاشة.</string>
 </resources>
