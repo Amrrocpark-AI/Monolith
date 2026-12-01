@@ -350,6 +350,14 @@ jobs:
               trap - EXIT
 
               if [ "$STATUS" -ne 0 ]; then
+                {
+                  echo "STATUS=FAIL"
+                  echo "EXIT_CODE=$STATUS"
+                  echo "VALIDATION=INCOMPLETE"
+                  echo "UPGRADE_STATUS=INCOMPLETE"
+                  echo "CAUSE=SEE_FAILURE_DIAGNOSTICS"
+                } > "$TEST_DIR/VALIDATION_FAILURE.txt"
+
                 echo "=== ANDROID VALIDATION FAILURE ==="
                 echo "Exit code: $STATUS"
 
