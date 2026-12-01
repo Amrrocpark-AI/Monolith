@@ -459,7 +459,7 @@
                 android:src="@drawable/monolith_ic_attach"
                 android:contentDescription="Attach file"
                 android:padding="12dp"
-                android:tint="@color/monolith_text_secondary"
+                app:tint="@color/monolith_text_secondary"
                 android:scaleType="centerInside" />
 
             <EditText
