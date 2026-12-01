@@ -331,17 +331,8 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect
 
-          script: |
+            script: |
             bash "$GITHUB_WORKSPACE/.github/scripts/android-validation.sh"
-            mkdir -p "$TEST_DIR"
-
-            {
-              echo "STATUS=INCOMPLETE"
-              echo "REASON=VALIDATION_NOT_COMPLETED"
-              echo "INSTALLATION=NOT_CONFIRMED"
-              echo "DATA_PRESERVATION=NOT_CONFIRMED"
-            } > "$TEST_DIR/UPGRADE_STATUS.txt"
-
             collect_failure() {
               STATUS=$?
               trap - EXIT
