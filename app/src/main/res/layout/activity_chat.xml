@@ -29,7 +29,7 @@
             android:rotation="45"
             android:contentDescription="Back"
             android:padding="12dp"
-            android:tint="@color/monolith_text"
+            app:tint="@color/monolith_text"
             android:scaleType="centerInside" />
 
         <LinearLayout
