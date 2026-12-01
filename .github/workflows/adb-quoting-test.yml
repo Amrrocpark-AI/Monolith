@@ -1,0 +1,292 @@
+name: ADB quoting test (manual, throwaway)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  adb-quoting-test:
+    name: Reproduce and verify adb shell / run-as quoting on a real emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      APK_DIR: ${{ github.workspace }}/.q-apks
+
+    steps:
+      - name: Set up JDK 17
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+
+      - name: Build minimal com.monolith test APKs (v1 debuggable, v2 debuggable, v3 non-debuggable)
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          sdkmanager --install "build-tools;34.0.0" "platforms;android-34" > /dev/null
+
+          BT="$ANDROID_SDK_ROOT/build-tools/34.0.0"
+          JAR="$ANDROID_SDK_ROOT/platforms/android-34/android.jar"
+          WORK="$RUNNER_TEMP/apkwork"
+          mkdir -p "$APK_DIR" "$WORK"
+
+          PW="$(openssl rand -hex 16)"
+          keytool -genkeypair -storetype PKCS12 \
+            -keystore "$WORK/q.p12" -storepass "$PW" -keypass "$PW" \
+            -alias q -keyalg RSA -keysize 2048 -validity 30 \
+            -dname "CN=adb-quoting-test" -noprompt
+
+          build_apk() {
+            local VC="$1" DBG="$2" NAME="$3"
+            local W="$WORK/$NAME"
+            local DBGATTR=""
+            if [ "$DBG" = "true" ]; then
+              DBGATTR='android:debuggable="true"'
+            fi
+            mkdir -p "$W"
+            printf '%s\n' \
+              '<?xml version="1.0" encoding="utf-8"?>' \
+              '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.monolith">' \
+              '  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>' \
+              "  <application android:hasCode=\"false\" android:label=\"q\" $DBGATTR/>" \
+              '</manifest>' > "$W/AndroidManifest.xml"
+
+            "$BT/aapt2" link -o "$W/unaligned.apk" -I "$JAR" \
+              --manifest "$W/AndroidManifest.xml" \
+              --min-sdk-version 26 --target-sdk-version 34 \
+              --version-code "$VC" --version-name "v$VC"
+            "$BT/zipalign" -f -p 4 "$W/unaligned.apk" "$W/aligned.apk"
+            "$BT/apksigner" sign --ks "$WORK/q.p12" --ks-type PKCS12 \
+              --ks-pass "pass:$PW" --key-pass "pass:$PW" --ks-key-alias q \
+              --out "$APK_DIR/$NAME" "$W/aligned.apk"
+            "$BT/apksigner" verify "$APK_DIR/$NAME"
+            "$BT/aapt2" dump badging "$APK_DIR/$NAME" | grep -E "^package:|application-debuggable" || true
+          }
+
+          build_apk 1 true  v1-debuggable.apk
+          build_apk 2 true  v2-debuggable.apk
+          build_apk 3 false v3-nondebuggable.apk
+
+          ls -l "$APK_DIR"
+
+      - name: Write test script
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/adb-quoting-test.sh" <<'TESTEOF'
+          set -u
+
+          PKG=com.monolith
+          T=/data/local/tmp/q-test
+          LOG="$RUNNER_TEMP/q-test.log"
+          RESULTS="$RUNNER_TEMP/q-results.txt"
+          ORDER=(A B C D E0 E1 E2 E3 E4 E5 F)
+          : > "$RESULTS"
+
+          rec() { printf '%s|%s\n' "$1" "$2" >> "$RESULTS"; echo ">>> RESULT $1: $2"; }
+          clean() { printf '%s' "${1//$'\r'/}"; }
+
+          main() {
+            echo "##### D) DEVICE FACTS"
+            for P in ro.build.version.release ro.build.version.sdk ro.product.cpu.abilist ro.debuggable ro.build.type ro.product.model; do
+              echo "$P = $(clean "$(adb shell getprop "$P")")"
+            done
+            echo "adb shell id: $(clean "$(adb shell id)")"
+            rec D "INFO (see facts above)"
+
+            echo
+            echo "##### A) CURRENT STYLE without run-as: separate arguments to adb shell"
+            adb shell "rm -rf $T; mkdir -p $T" > /dev/null 2>&1
+            OUT="$(adb shell sh -c 'mkdir -p /data/local/tmp/q-test/a && printf "X" > /data/local/tmp/q-test/a/m' 2>&1)"; RC=$?
+            echo "output: $(clean "$OUT")"
+            echo "exit code: $RC"
+            PRESENT="$(clean "$(adb shell "ls $T/a/m 2>&1")")"
+            echo "file check: $PRESENT"
+            if [ "$RC" -ne 0 ] && [ "$PRESENT" != "$T/a/m" ]; then
+              rec A "REPRODUCED (non-zero exit, file not created)"
+            else
+              rec A "NOT REPRODUCED (exit=$RC, file check: $PRESENT)"
+            fi
+
+            echo
+            echo "##### B) FIXED STYLE without run-as: one quoted string, nested single quotes"
+            OUT="$(adb shell "sh -c 'mkdir -p $T/b && printf MONOLITH_UPGRADE_OK > $T/b/marker'" 2>&1)"; RC=$?
+            CONTENT="$(clean "$(adb shell "cat $T/b/marker" 2>&1)")"
+            echo "output: $(clean "$OUT")"
+            echo "exit code: $RC"
+            echo "marker content: [$CONTENT]"
+            if [ "$RC" -eq 0 ] && [ "$CONTENT" = "MONOLITH_UPGRADE_OK" ]; then
+              rec B "PASS"
+            else
+              rec B "FAIL (exit=$RC, content=[$CONTENT])"
+            fi
+
+            echo
+            echo "##### C) failure inside the fixed style must reach Bash as non-zero"
+            OUT="$(adb shell "sh -c 'mkdir /proc/nope/x && printf X > $T/c'" 2>&1)"; RC=$?
+            PRESENT="$(clean "$(adb shell "ls $T/c 2>&1")")"
+            echo "output: $(clean "$OUT")"
+            echo "exit code: $RC"
+            echo "file check: $PRESENT"
+            if [ "$RC" -ne 0 ] && [ "$PRESENT" != "$T/c" ]; then
+              rec C "PASS (non-zero exit propagated, later command did not run)"
+            else
+              rec C "FAIL (exit=$RC, file check: $PRESENT)"
+            fi
+
+            echo
+            echo "##### E0) PRECONDITIONS for real run-as tests"
+            INSTALL_OUT="$(adb install -r "$APK_DIR/v1-debuggable.apk" 2>&1)"; INSTALL_RC=$?
+            echo "install v1: rc=$INSTALL_RC output: $(clean "$INSTALL_OUT")"
+            PKGLIST="$(clean "$(adb shell pm list packages "$PKG" 2>&1)")"
+            echo "pm list packages: $PKGLIST"
+            IDOUT="$(adb shell "run-as $PKG id" 2>&1)"; IDRC=$?
+            IDOUT="$(clean "$IDOUT")"
+            echo "run-as id: rc=$IDRC output: $IDOUT"
+            if [ "$INSTALL_RC" -eq 0 ] && printf '%s\n' "$PKGLIST" | grep -qx "package:$PKG" \
+               && [ "$IDRC" -eq 0 ] && printf '%s' "$IDOUT" | grep -q 'uid='; then
+              rec E0 "PASS (app installed and run-as executes)"
+            else
+              rec E0 "INVALID (app not installed or run-as not executable) - E1..E5 NOT RUN"
+              return 2
+            fi
+
+            echo
+            echo "##### E1) CURRENT MONOLITH COMMAND, literally: adb shell run-as com.monolith sh -c '...'"
+            adb shell "run-as $PKG rm -rf files/ci-upgrade-test" > /dev/null 2>&1
+            OUT="$(adb shell run-as com.monolith sh -c \
+              'mkdir -p files/ci-upgrade-test && printf "MONOLITH_UPGRADE_OK" > files/ci-upgrade-test/marker' 2>&1)"; RC=$?
+            OUT="$(clean "$OUT")"
+            M="$(adb shell "run-as $PKG cat files/ci-upgrade-test/marker" 2>&1)"; MRC=$?
+            M="$(clean "$M")"
+            echo "output: $OUT"
+            echo "exit code: $RC"
+            echo "marker read: rc=$MRC content=[$M]"
+            if printf '%s' "$OUT" | grep -q 'Needs 1 argument'; then
+              echo "mkdir 'Needs 1 argument' message seen: YES"
+            else
+              echo "mkdir 'Needs 1 argument' message seen: NO"
+            fi
+            if [ "$RC" -ne 0 ] && [ "$MRC" -ne 0 ]; then
+              rec E1 "REPRODUCED (non-zero exit, marker not created)"
+            else
+              rec E1 "NOT REPRODUCED (exit=$RC, marker rc=$MRC content=[$M])"
+            fi
+
+            echo
+            echo "##### E2) FIXED COMMAND with run-as"
+            adb shell "run-as $PKG rm -rf files/ci-upgrade-test" > /dev/null 2>&1
+            OUT="$(adb shell "run-as com.monolith sh -c 'mkdir -p files/ci-upgrade-test && printf MONOLITH_UPGRADE_OK > files/ci-upgrade-test/marker'" 2>&1)"; RC=$?
+            echo "output: $(clean "$OUT")"
+            echo "exit code: $RC"
+            if [ "$RC" -eq 0 ]; then rec E2 "PASS (exit 0)"; else rec E2 "FAIL (exit=$RC)"; fi
+
+            echo
+            echo "##### E3) marker exists with exact content"
+            M="$(adb shell "run-as $PKG cat files/ci-upgrade-test/marker" 2>&1)"; MRC=$?
+            M="$(clean "$M")"
+            echo "marker read: rc=$MRC content=[$M]"
+            echo "ls -ld: $(clean "$(adb shell "run-as $PKG ls -ld files/ci-upgrade-test files/ci-upgrade-test/marker" 2>&1)")"
+            if [ "$MRC" -eq 0 ] && [ "$M" = "MONOLITH_UPGRADE_OK" ]; then
+              rec E3 "PASS"
+            else
+              rec E3 "FAIL (rc=$MRC content=[$M])"
+            fi
+
+            echo
+            echo "##### E4) inner failure through run-as reaches Bash as non-zero"
+            OUT="$(adb shell "run-as com.monolith sh -c 'mkdir /proc/nope/x && printf X > files/c'" 2>&1)"; RC=$?
+            CHK="$(adb shell "run-as $PKG cat files/c" 2>&1)"; CRC=$?
+            echo "output: $(clean "$OUT")"
+            echo "exit code: $RC"
+            echo "files/c read: rc=$CRC"
+            if [ "$RC" -ne 0 ] && [ "$CRC" -ne 0 ]; then
+              rec E4 "PASS (non-zero propagated, later command did not run)"
+            else
+              rec E4 "FAIL (exit=$RC, files/c rc=$CRC)"
+            fi
+
+            echo
+            echo "##### E5) UPGRADE: install v2 over v1, marker must survive"
+            INSTALL_OUT="$(adb install -r "$APK_DIR/v2-debuggable.apk" 2>&1)"; INSTALL_RC=$?
+            echo "install v2: rc=$INSTALL_RC output: $(clean "$INSTALL_OUT")"
+            VC="$(clean "$(adb shell "dumpsys package $PKG | grep -m1 versionCode" 2>&1)")"
+            echo "package versionCode line: $VC"
+            M="$(adb shell "run-as $PKG cat files/ci-upgrade-test/marker" 2>&1)"; MRC=$?
+            M="$(clean "$M")"
+            echo "marker after upgrade: rc=$MRC content=[$M]"
+            if [ "$INSTALL_RC" -eq 0 ] && printf '%s' "$VC" | grep -q 'versionCode=2' \
+               && [ "$MRC" -eq 0 ] && [ "$M" = "MONOLITH_UPGRADE_OK" ]; then
+              rec E5 "PASS (upgraded to versionCode 2, marker survived)"
+            else
+              rec E5 "FAIL (install rc=$INSTALL_RC, $VC, marker rc=$MRC content=[$M])"
+            fi
+
+            echo
+            echo "##### F) INFORMATIONAL: non-debuggable candidate (like a release APK) over the debuggable one"
+            INSTALL_OUT="$(adb install -r "$APK_DIR/v3-nondebuggable.apk" 2>&1)"; INSTALL_RC=$?
+            echo "install v3 (non-debuggable): rc=$INSTALL_RC output: $(clean "$INSTALL_OUT")"
+            OUT="$(adb shell "run-as $PKG cat files/ci-upgrade-test/marker" 2>&1)"; RC=$?
+            echo "run-as read after non-debuggable upgrade: rc=$RC output: $(clean "$OUT")"
+            ROOT_OUT="$(adb root 2>&1)"; echo "adb root: $(clean "$ROOT_OUT")"
+            sleep 3
+            RM="$(adb shell "cat /data/data/$PKG/files/ci-upgrade-test/marker" 2>&1)"; RRC=$?
+            echo "root read of marker: rc=$RRC content=[$(clean "$RM")]"
+            rec F "OBSERVED run-as rc=$RC; root read rc=$RRC (informational, not pass/fail)"
+            return 0
+          }
+
+          main 2>&1 | tee "$LOG"
+          MAIN_RC="${PIPESTATUS[0]}"
+
+          echo
+          echo "================ SUMMARY ================" | tee -a "$LOG"
+          BAD=0
+          for K in "${ORDER[@]}"; do
+            V="$(grep -m1 "^$K|" "$RESULTS" | cut -d'|' -f2-)"
+            if [ -z "$V" ]; then V="NOT RUN"; fi
+            echo "$K: $V" | tee -a "$LOG"
+            case "$V" in
+              FAIL*|"NOT REPRODUCED"*|INVALID*) BAD=1 ;;
+            esac
+          done
+          if [ "$MAIN_RC" -eq 2 ]; then exit 2; fi
+          exit "$BAD"
+          TESTEOF
+
+      - name: Run on emulator (same settings as build.yml)
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          cores: 2
+          ram-size: 2048M
+          heap-size: 512M
+          disable-animations: true
+          disable-linux-hw-accel: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect
+          script: |
+            bash "$RUNNER_TEMP/adb-quoting-test.sh"
+
+      - name: Upload full test log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: adb-quoting-test-log-${{ github.run_id }}
+          path: ${{ runner.temp }}/q-test.log
+          if-no-files-found: warn
+          retention-days: 14
