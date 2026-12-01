@@ -4,5 +4,5 @@
     <string name="btn_start">Yerel Modeli Başlat</string>
     <string name="chat_hint">Mesajınızı yazın...</string>
     <string name="btn_send">Gönder</string>
-    <string name="accessibility_service_description">Bu hizmetin etkinleştirilmesi, Monolith'in ekran görüntüsü almak için ses kısma düğmesini kullanmasını sağlar.</string>
+    <string name="accessibility_service_description">Bu hizmet etkinleştirildiğinde Monolith, ekran görüntüsü almak için ses kısma düğmesini kullanabilir.</string>
 </resources>
