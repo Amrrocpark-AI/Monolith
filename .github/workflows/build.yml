@@ -601,10 +601,25 @@ jobs:
               echo "- Process ID: $PID"
 
               if [ -n "$PREVIOUS_TAG" ]; then
+                {
+                  echo "STATUS=PASS"
+                  echo "SOURCE_TAG=$PREVIOUS_TAG"
+                  echo "INSTALLATION=PASS"
+                  echo "DATA_PRESERVATION=PASS"
+                } > "$TEST_DIR/UPGRADE_STATUS.txt"
+
                 echo "- Upgrade source: $PREVIOUS_TAG"
                 echo "- Upgrade installation: PASS"
                 echo "- Data preservation: PASS"
+                echo "- Upgrade test: PASS"
               else
+                {
+                  echo "STATUS=NOT_RUN"
+                  echo "REASON=NO_PREVIOUS_RELEASE"
+                  echo "INSTALLATION=NOT_RUN"
+                  echo "DATA_PRESERVATION=NOT_RUN"
+                } > "$TEST_DIR/UPGRADE_STATUS.txt"
+
                 echo "- Previous release: unavailable"
                 echo "- Upgrade test: NOT RUN"
               fi
