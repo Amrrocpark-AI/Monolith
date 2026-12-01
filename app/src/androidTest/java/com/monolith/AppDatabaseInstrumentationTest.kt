@@ -3,7 +3,6 @@ package com.monolith
 
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import android.database.sqlite.SQLiteDatabase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -58,7 +57,7 @@ class AppDatabaseInstrumentationTest {
     }
 
     @Test
-    fun upgradingFromVersion12To13PreservesExistingData() {
+    fun upgradingFromVersion12To13PreservesExistingMessages() {
         val testContext = InstrumentationRegistry
             .getInstrumentation()
             .context
@@ -67,7 +66,9 @@ class AppDatabaseInstrumentationTest {
 
         testContext.deleteDatabase(databaseName)
 
-        val preservedValue = "MONOLITH_MIGRATION_PRESERVATION_TEST"
+        val messageId = "legacy-message-${UUID.randomUUID()}"
+        val conversationId = "legacy-conversation-${UUID.randomUUID()}"
+        val messageContent = "MONOLITH_REAL_MESSAGE_MIGRATION_TEST"
 
         testContext.openOrCreateDatabase(
             databaseName,
@@ -75,13 +76,47 @@ class AppDatabaseInstrumentationTest {
             null
         ).use { legacyDatabase ->
 
-            legacyDatabase.execSQL(
-                "CREATE TABLE migration_probe (value TEXT NOT NULL)"
-            )
+            legacyDatabase.execSQL("""
+                CREATE TABLE messages (
+                    id TEXT PRIMARY KEY,
+                    conversationId TEXT,
+                    senderId TEXT,
+                    role TEXT,
+                    content TEXT,
+                    timestamp INTEGER,
+                    attachmentUris TEXT,
+                    isEncrypted INTEGER,
+                    reactionType TEXT,
+                    reactionColor TEXT,
+                    linkedMessageIds TEXT,
+                    isPinned INTEGER,
+                    pinCategory TEXT,
+                    iconType TEXT,
+                    pathColor TEXT,
+                    uuid TEXT,
+                    modelName TEXT,
+                    isEdited INTEGER,
+                    originalContent TEXT,
+                    editReason TEXT,
+                    editedTimestamp INTEGER
+                )
+            """.trimIndent())
 
             legacyDatabase.execSQL(
-                "INSERT INTO migration_probe(value) VALUES (?)",
-                arrayOf(preservedValue)
+                """
+                INSERT INTO messages (
+                    id, conversationId, senderId,
+                    role, content, timestamp
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                """.trimIndent(),
+                arrayOf(
+                    messageId,
+                    conversationId,
+                    "legacy-user",
+                    "user",
+                    messageContent,
+                    System.currentTimeMillis()
+                )
             )
 
             legacyDatabase.version = 12
@@ -94,15 +129,27 @@ class AppDatabaseInstrumentationTest {
 
             assertEquals(13, upgradedDatabase.version)
 
-            val preservedData = upgradedDatabase.rawQuery(
-                "SELECT value FROM migration_probe LIMIT 1",
-                null
+            val preservedMessage = upgradedDatabase.rawQuery(
+                """
+                SELECT id, conversationId, content
+                FROM messages
+                WHERE id = ?
+                LIMIT 1
+                """.trimIndent(),
+                arrayOf(messageId)
             ).use { cursor ->
                 assertTrue(cursor.moveToFirst())
-                cursor.getString(0)
+
+                Triple(
+                    cursor.getString(0),
+                    cursor.getString(1),
+                    cursor.getString(2)
+                )
             }
 
-            assertEquals(preservedValue, preservedData)
+            assertEquals(messageId, preservedMessage.first)
+            assertEquals(conversationId, preservedMessage.second)
+            assertEquals(messageContent, preservedMessage.third)
 
             val deletionTableExists = upgradedDatabase.rawQuery(
                 """
