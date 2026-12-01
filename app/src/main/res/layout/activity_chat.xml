@@ -506,7 +506,7 @@
                 android:src="@drawable/monolith_ic_send"
                 android:contentDescription="Send message"
                 android:padding="11dp"
-                android:tint="#FFFFFFFF"
+                app:tint="#FFFFFFFF"
                 android:scaleType="centerInside" />
 
         </LinearLayout>
