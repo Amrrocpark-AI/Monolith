@@ -416,13 +416,13 @@ jobs:
                 --dir "$TEST_DIR/previous"
 
               if [ -s "$TEST_DIR/previous/app-release.apk" ]; then
-  OLD_APK="$TEST_DIR/previous/app-release.apk"
-elif [ -s "$TEST_DIR/previous/app-debug.apk" ]; then
-  OLD_APK="$TEST_DIR/previous/app-debug.apk"
-else
-  echo "::error::PREVIOUS_RELEASE_APK_NOT_FOUND"
-  exit 1
-fi
+             OLD_APK="$TEST_DIR/previous/app-release.apk"
+            elif [ -s "$TEST_DIR/previous/app-debug.apk" ]; then
+            OLD_APK="$TEST_DIR/previous/app-debug.apk"
+           else
+           echo "::error::PREVIOUS_RELEASE_APK_NOT_FOUND"
+           exit 1
+            fi
               test -s "$OLD_APK"
 
               "$APKSIGNER" verify "$OLD_APK"
@@ -496,10 +496,10 @@ fi
 
             else
 
-echo "No previous release: upgrade test NOT RUN."
-echo "Testing clean installation."
-adb install "$APK_PATH" \
-  | tee "$TEST_DIR/fresh-install.txt"
+           echo "No previous release: upgrade test NOT RUN."
+            echo "Testing clean installation."
+           adb install "$APK_PATH" \
+           | tee "$TEST_DIR/fresh-install.txt"
 
             fi
 
@@ -546,14 +546,14 @@ adb install "$APK_PATH" \
 
             PID="$(adb shell pidof com.monolith | tr -d '\r' || true)"
 
-            if [ -z "$PID" ]; then
-              echo "::error::APPLICATION_PROCESS_NOT_RUNNING"
-              exit 1
-            fi
+             if [ -z "$PID" ]; then
+               echo "::error::APPLICATION_PROCESS_NOT_RUNNING"
+               exit 1
+              fi
 
-            adb logcat -d -b all > "$TEST_DIR/success-logcat.txt"
+               adb logcat -d -b all > "$TEST_DIR/success-logcat.txt"
 
-            if grep -Ei \
+              if grep -Ei \
               "FATAL EXCEPTION|UnsatisfiedLinkError|dlopen failed|cannot locate symbol" \
               "$TEST_DIR/success-logcat.txt" \
               | tail -n 40 > "$TEST_DIR/native-and-crash-errors.txt"; then
