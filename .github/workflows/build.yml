@@ -632,7 +632,8 @@ jobs:
               fi
             } >> "$GITHUB_STEP_SUMMARY"
 
-            echo "=== ANDROID VALIDATION PASSED ==="
+                        UPGRADE_STATUS="$(sed -n 's/^STATUS=//p' "$TEST_DIR/UPGRADE_STATUS.txt")"
+            echo "=== ANDROID INSTALLATION AND LAUNCH: PASS | UPGRADE: $UPGRADE_STATUS ==="
 
       - name: Collect build and test diagnostics
         if: always()
