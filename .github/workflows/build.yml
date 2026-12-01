@@ -331,7 +331,27 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect
 
-            script: |
+ ==="
+                echo "Exit code: $STATUS"
+
+                adb logcat -d -b all \
+                  > "$TEST_DIR/failure-logcat.txt" 2>&1 || true
+
+                adb shell dumpsys package com.monolith \
+                  > "$TEST_DIR/failure-package-state.txt" 2>&1 || true
+
+                adb shell getprop \
+                  > "$TEST_DIR/failure-device-properties.txt" 2>&1 || true
+
+                echo "Failure evidence captured."
+              fi
+
+              exit "$STATUS"
+            }
+
+            trap collect_failure EXIT
+
+            echo "=== MONOLITH ANDROI            script: |
             bash "$GITHUB_WORKSPACE/.github/scripts/android-validation.sh"
             collect_failure() {
               STATUS=$?
@@ -632,29 +652,6 @@ jobs:
 
                         UPGRADE_STATUS="$(sed -n 's/^STATUS=//p' "$TEST_DIR/UPGRADE_STATUS.txt")"
             echo "=== ANDROID INSTALLATION AND LAUNCH: PASS | UPGRADE: $UPGRADE_STATUS ==="
-
-      - name: Collect build and test diagnostics
-        if: always()
-        shell: bash
-        run: |
-          set +e
-
-          mkdir -p "$TEST_DIR"
-
-          {
-            echo "MONOLITH VALIDATION REPORT"
-            echo "UTC: $(date -u +%FT%TZ)"
-            echo "Repository: $GITHUB_REPOSITORY"
-            echo "Commit: $GITHUB_SHA"
-            echo "Run: $GITHUB_RUN_NUMBER"
-            echo "Event: $GITHUB_EVENT_NAME"
-            echo "Runner: $RUNNER_OS"
-            echo
-            uname -a
-            echo
-            df -h
-            echo
-            free -h
             echo
             nproc
           } > "$TEST_DIR/runner-report.txt" 2>&1
