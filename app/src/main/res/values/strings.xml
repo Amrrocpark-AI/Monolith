@@ -6,4 +6,3 @@
     <string name="btn_send">Send</string>
     <string name="accessibility_service_description">Enabling this service allows Monolith to use the volume down button to take a screenshot.</string>
 </resources>
-</resources>
