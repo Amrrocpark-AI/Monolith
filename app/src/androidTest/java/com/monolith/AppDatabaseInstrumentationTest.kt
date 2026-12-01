@@ -136,8 +136,8 @@ class AppDatabaseInstrumentationTest {
             assertEquals(1, restoredMessages.size)
 
             val preservedMessage = restoredMessages.single()
-
             assertEquals(messageId, preservedMessage.id)
+            assertEquals(messageId, preservedMessage.uuid)
             assertEquals(conversationId, preservedMessage.conversationId)
             assertEquals("legacy-user", preservedMessage.senderId)
             assertEquals("user", preservedMessage.role)
