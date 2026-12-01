@@ -2,4 +2,7 @@
     <string name="app_name">Monolith</string>
     <string name="app_subtitle">Sistem Manajemen Konten Terbaik</string>
     <string name="btn_start">Mulai Model Lokal</string>
+    <string name="chat_hint">Tulis pesan Anda...</string>
+    <string name="btn_send">Kirim</string>
+    <string name="accessibility_service_description">Mengaktifkan layanan ini memungkinkan Monolith menggunakan tombol volume turun untuk mengambil tangkapan layar.</string>
 </resources>
