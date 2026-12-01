@@ -122,17 +122,16 @@ object FloatingWallpaperWindow {
         root: View,
         context: Context
     ) {
-        val searchInput = root.findViewById<EditText>(
+          val searchInput = root.findViewById<EditText>(
             R.id.etWallpaperSearch
         )
 
-            root.findViewById<View>(R.id.filterVideos).setOnClickListener {
+        root.findViewById<View>(R.id.filterVideos).setOnClickListener {
             activeMedia = WallpaperSearch.MediaFilter.VIDEO
             favoritesOnly = false
             updateFilterAppearance(root)
             reloadLibrary()
         }
-
         root.findViewById<View>(R.id.filterFavorites).setOnClickListener {
             favoritesOnly = !favoritesOnly
             activeMedia = WallpaperSearch.MediaFilter.ALL
