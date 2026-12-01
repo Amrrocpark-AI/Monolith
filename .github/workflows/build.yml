@@ -464,6 +464,30 @@ jobs:
             fi
           done
 
+          if [ "$IS_RELEASE_RUN" = "true" ]; then
+            MAPPING_DIR="app/build/outputs/mapping/release"
+
+            if [ ! -s "$MAPPING_DIR/mapping.txt" ]; then
+              echo "R8_STATUS=FAIL" \
+                > "$BUNDLE/evidence/r8-evidence-summary.txt"
+              echo "::error::R8_MAPPING_FILE_MISSING"
+              exit 1
+            fi
+
+            mkdir -p "$BUNDLE/evidence/r8-mapping"
+            cp -a "$MAPPING_DIR/." \
+              "$BUNDLE/evidence/r8-mapping/"
+
+            {
+              echo "R8_STATUS=PASS"
+              echo "MAPPING_STATUS=PASS"
+              echo "MAPPING_SHA256=$(sha256sum "$MAPPING_DIR/mapping.txt" | awk '{print $1}')"
+              echo "APK_SHA256=$(sha256sum "$APK_PATH" | awk '{print $1}')"
+              echo "COMMIT=$GITHUB_SHA"
+              echo "UTC=$(date -u +%FT%TZ)"
+            } > "$BUNDLE/evidence/r8-evidence-summary.txt"
+          fi
+
       - name: Upload APK and complete evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
