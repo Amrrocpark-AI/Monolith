@@ -752,7 +752,7 @@ jobs:
           set -euo pipefail
 
           gh attestation verify \
-            release-assets/app-debug.apk \
+            release-assets/app-release.apk \
             --repo "$GITHUB_REPOSITORY"
 
       - name: Publish immutable versioned release
