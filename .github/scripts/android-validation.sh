@@ -182,9 +182,18 @@ if [ -n "$PREVIOUS_TAG" ]; then
     -n com.monolith/.SplashActivity \
     | tee "$TEST_DIR/previous-launch.txt"
 
-  adb shell run-as com.monolith sh -c \
-    'mkdir -p files/ci-upgrade-test && printf "MONOLITH_UPGRADE_OK" > files/ci-upgrade-test/marker'
+    echo "Creating upgrade data-preservation marker..."
 
+  adb shell run-as com.monolith mkdir -p files/ci-upgrade-test
+
+  printf '%s' "MONOLITH_UPGRADE_OK" \
+    | adb exec-in run-as com.monolith tee files/ci-upgrade-test/marker \
+    > /dev/null
+
+  adb shell run-as com.monolith test -s files/ci-upgrade-test/marker || {
+    echo "::error::UPGRADE_MARKER_CREATION_FAILED"
+    exit 1
+  }
   echo "Installing new APK over old installation..."
   adb install -r "$APK_PATH" \
     | tee "$TEST_DIR/update-install.txt"
