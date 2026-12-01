@@ -430,13 +430,13 @@ jobs:
                 --dir "$TEST_DIR/previous"
 
               if [ -s "$TEST_DIR/previous/app-release.apk" ]; then
-             OLD_APK="$TEST_DIR/previous/app-release.apk"
-            elif [ -s "$TEST_DIR/previous/app-debug.apk" ]; then
-            OLD_APK="$TEST_DIR/previous/app-debug.apk"
-           else
-           echo "::error::PREVIOUS_RELEASE_APK_NOT_FOUND"
-           exit 1
-            fi
+                OLD_APK="$TEST_DIR/previous/app-release.apk"
+              elif [ -s "$TEST_DIR/previous/app-debug.apk" ]; then
+                OLD_APK="$TEST_DIR/previous/app-debug.apk"
+              else
+                echo "::error::PREVIOUS_RELEASE_APK_NOT_FOUND"
+                exit 1
+              fi
               test -s "$OLD_APK"
 
               "$APKSIGNER" verify "$OLD_APK"
