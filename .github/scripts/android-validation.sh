@@ -93,6 +93,8 @@ fi
 PREVIOUS_TAG=""
 
 if [ "$IS_RELEASE_RUN" = "true" ]; then
+  echo "Resolving mandatory upgrade baseline..."
+
   PREVIOUS_TAG="$(
     gh release list \
       --repo "$GITHUB_REPOSITORY" \
@@ -100,6 +102,14 @@ if [ "$IS_RELEASE_RUN" = "true" ]; then
       --json tagName \
       --jq '.[0].tagName // empty'
   )"
+
+  if [ -z "$PREVIOUS_TAG" ]; then
+    echo "::error::RELEASE_UPGRADE_BASELINE_MISSING"
+    echo "A release cannot pass without a previous published APK."
+    exit 1
+  fi
+
+  echo "Upgrade baseline: $PREVIOUS_TAG"
 fi
 
 if [ -n "$PREVIOUS_TAG" ]; then
