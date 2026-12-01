@@ -129,27 +129,21 @@ class AppDatabaseInstrumentationTest {
 
             assertEquals(13, upgradedDatabase.version)
 
-            val preservedMessage = upgradedDatabase.rawQuery(
-                """
-                SELECT id, conversationId, content
-                FROM messages
-                WHERE id = ?
-                LIMIT 1
-                """.trimIndent(),
-                arrayOf(messageId)
-            ).use { cursor ->
-                assertTrue(cursor.moveToFirst())
+            // Verify migrated data through MONOLITH's real message reader.
+            val restoredMessages =
+                database.getMessagesForConversation(conversationId)
 
-                Triple(
-                    cursor.getString(0),
-                    cursor.getString(1),
-                    cursor.getString(2)
-                )
-            }
+            assertEquals(1, restoredMessages.size)
 
-            assertEquals(messageId, preservedMessage.first)
-            assertEquals(conversationId, preservedMessage.second)
-            assertEquals(messageContent, preservedMessage.third)
+            val preservedMessage = restoredMessages.single()
+
+            assertEquals(messageId, preservedMessage.id)
+            assertEquals(conversationId, preservedMessage.conversationId)
+            assertEquals("legacy-user", preservedMessage.senderId)
+            assertEquals("user", preservedMessage.role)
+            assertEquals(messageContent, preservedMessage.content)
+
+            assertTrue(preservedMessage.timestamp > 0)
 
             val deletionTableExists = upgradedDatabase.rawQuery(
                 """
