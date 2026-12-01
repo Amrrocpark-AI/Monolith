@@ -332,8 +332,7 @@ jobs:
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect
 
           script: |
-            set -Eeuo pipefail
-
+            bash "$GITHUB_WORKSPACE/.github/scripts/android-validation.sh"
             mkdir -p "$TEST_DIR"
 
             {
