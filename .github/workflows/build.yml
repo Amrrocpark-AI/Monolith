@@ -571,25 +571,23 @@ jobs:
               -n com.monolith/.SplashActivity \
               | tee "$TEST_DIR/candidate-launch.txt"
 
-            sleep 10
+            sleep 10            PID="$(adb shell pidof com.monolith | tr -d '\r' || true)"
 
-           PID="$(adb shell pidof com.monolith | tr -d '\r' || true)"
+            if [ -z "$PID" ]; then
+              echo "::error::APPLICATION_PROCESS_NOT_RUNNING"
+              exit 1
+            fi
 
-           if [ -z "$PID" ]; then
-           echo "::error::APPLICATION_PROCESS_NOT_RUNNING"
-           exit 1
-           fi
+            adb shell dumpsys activity activities \
+              > "$TEST_DIR/foreground-activity.txt"
 
-           adb shell dumpsys activity activities \
-           > "$TEST_DIR/foreground-activity.txt"
-
-           if ! grep -E \
-           'mResumedActivity|topResumedActivity' \
-           "$TEST_DIR/foreground-activity.txt" \
-           | grep -q 'com.monolith/'; then
-           echo "::error::APPLICATION_NOT_IN_FOREGROUND"
-           cat "$TEST_DIR/foreground-activity.txt"
-           exit 1
+            if ! grep -E \
+              'mResumedActivity|topResumedActivity' \
+              "$TEST_DIR/foreground-activity.txt" \
+              | grep -q 'com.monolith/'; then
+              echo "::error::APPLICATION_NOT_IN_FOREGROUND"
+              cat "$TEST_DIR/foreground-activity.txt"
+              exit 1
             fi
 
                 adb logcat -d -b all > "$TEST_DIR/success-logcat.txt"
