@@ -661,10 +661,10 @@ jobs:
 
           BUNDLE="$RUNNER_TEMP/monolith-artifact"
           mkdir -p "$BUNDLE/evidence"
-
+          
           if [ -s "$APK_PATH" ]; then
-            cp "$APK_PATH" "$BUNDLE/app-debug.apk"
-            sha256sum "$BUNDLE/app-debug.apk" \
+            cp "$APK_PATH" "$BUNDLE/$APK_FILE_NAME"
+            sha256sum "$BUNDLE/$APK_FILE_NAME" \
               > "$BUNDLE/SHA256SUMS.txt"
           fi
 
