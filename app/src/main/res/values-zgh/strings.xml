@@ -2,4 +2,7 @@
     <string name="app_name">ⵎⵓⵏⵓⵍⵉⵜ</string>
     <string name="app_subtitle">ⴰⵏⴳⵔⴰⵡ ⴰⵎⴰⵜⴰⵢ ⵏ ⵓⵙⵡⵓⴷⵓ ⵏ ⵓⴳⴱⵓⵔ</string>
     <string name="btn_start">ⵙⵙⵏⵜⵉ ⴰⵎⵓⴷⵍ ⴰⴷⵖⴰⵔⴰⵏ</string>
+    <string name="chat_hint">ⴰⵔⴰ ⵉⵙⴰⵍ...</string>
+    <string name="btn_send">ⴰⵣⵏ</string>
+    <string name="accessibility_service_description">ⴰⵙⵙⵔⵎⵙ ⵏ ⵜⵏⵓⵔⴰ ⴰⴷ ⵉⵜⵜⴰⵊⵊⴰ ⵎⵓⵏⵓⵍⵉⵜ ⴰⴷ ⵉⵙⵙⵎⵔⵙ ⴰⵙⵏⵓⵙⵙⵔ ⵏ ⵓⵙⵙⵉⴷⴼ ⵏ ⵓⵙⵡⵓⵔⵉ ⵉ ⵓⵙⵏⵖⵍ ⵏ ⵜⵡⴰⵍⴰ ⵏ ⵓⴳⴷⵉⵍ.</string>
 </resources>
