@@ -347,6 +347,8 @@ jobs:
 
             collect_failure() {
               STATUS=$?
+              trap - EXIT
+
               if [ "$STATUS" -ne 0 ]; then
                 echo "=== ANDROID VALIDATION FAILURE ==="
                 echo "Exit code: $STATUS"
@@ -360,12 +362,13 @@ jobs:
                 adb shell getprop \
                   > "$TEST_DIR/failure-device-properties.txt" 2>&1 || true
 
-              echo "Failure evidence captured."
+                echo "Failure evidence captured."
               fi
-              return "$STATUS"
+
+              exit "$STATUS"
             }
 
-            trap collect_failure ERR
+            trap collect_failure EXIT
 
             echo "=== MONOLITH ANDROID VALIDATION ==="
 
