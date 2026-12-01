@@ -771,7 +771,7 @@ jobs:
           fi
 
           gh release create "$TAG" \
-            release-assets/app-debug.apk \
+            release-assets/app-release.apk \
             release-assets/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" \
             --title "MONOLITH $TAG" \
