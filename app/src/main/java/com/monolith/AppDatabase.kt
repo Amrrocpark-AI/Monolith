@@ -1964,7 +1964,9 @@ private fun ensureWallpaperTables(db: SQLiteDatabase) {
             isEdited = cursor.getInt(cursor.getColumnIndexOrThrow("isEdited")) == 1,
             originalContent = cursor.getString(cursor.getColumnIndexOrThrow("originalContent")),
             editReason = cursor.getString(cursor.getColumnIndexOrThrow("editReason")),
-            editedTimestamp = cursor.getLong(cursor.getColumnIndexOrThrow("editedTimestamp"))
+            editedTimestamp = cursor.getColumnIndexOrThrow("editedTimestamp").let { index ->
+                if (cursor.isNull(index)) null else cursor.getLong(index)
+                        }
         )
     }
 
