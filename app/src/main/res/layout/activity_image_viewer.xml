@@ -88,8 +88,7 @@
             android:layout_weight="1"
             android:src="@android:drawable/ic_menu_rotate"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:tint="#FFFFFF" />
-
+            app:tint="#FFFFFF" />
         <!-- زر التسمية الذي كان مفقوداً -->
         <ImageButton
             android:id="@+id/btnRename"
