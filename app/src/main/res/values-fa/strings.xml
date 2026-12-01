@@ -2,4 +2,7 @@
     <string name="app_name">مونولیت</string>
     <string name="app_subtitle">سیستم جامع مدیریت محتوا</string>
     <string name="btn_start">اجرای مدل محلی</string>
+    <string name="chat_hint">پیام خود را بنویسید...</string>
+    <string name="btn_send">ارسال</string>
+    <string name="accessibility_service_description">فعال‌سازی این سرویس به مونولیت اجازه می‌دهد از دکمه کاهش صدا برای گرفتن تصویر صفحه استفاده کند.</string>
 </resources>
