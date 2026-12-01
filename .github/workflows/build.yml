@@ -356,8 +356,15 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect
           script: |
-            bash "$GITHUB_WORKSPACE/.github/scripts/android-validation.sh"
+            set -euo pipefail
 
+            echo "Running MONOLITH database instrumentation tests..."
+
+            gradle --no-daemon --stacktrace connectedDebugAndroidTest
+
+            echo "Database instrumentation tests passed."
+
+            bash "$GITHUB_WORKSPACE/.github/scripts/android-validation.sh"
       - name: Verify APK unchanged since validation
         shell: bash
         env:
