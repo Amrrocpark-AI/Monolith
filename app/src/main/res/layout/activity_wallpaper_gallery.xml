@@ -30,7 +30,7 @@
             android:layout_height="42dp"
             android:padding="10dp"
             android:src="@drawable/ic_search"
-            android:tint="#FFFFFF"
+            app:tint="#FFFFFF"
             android:contentDescription="Search" />
 
         <ImageView
@@ -39,7 +39,7 @@
             android:layout_height="42dp"
             android:padding="10dp"
             android:src="@drawable/ic_settings"
-            android:tint="#FFFFFF"
+            app:tint="#FFFFFF"
             android:contentDescription="Settings" />
 
         </LinearLayout>
