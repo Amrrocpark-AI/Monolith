@@ -726,7 +726,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          APK="release-assets/app-debug.apk"
+          APK="release-assets/app-release.apk"
 
           if [ ! -s "$APK" ]; then
             echo "::error::PUBLISH_APK_MISSING"
