@@ -105,8 +105,7 @@
             android:layout_weight="1"
             android:src="@android:drawable/ic_menu_manage"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:tint="#FFFFFF" />
-
+            app:tint="#FFFFFF" />
         <ImageButton
             android:id="@+id/btnDownload"
             android:layout_width="48dp"
@@ -114,7 +113,7 @@
             android:layout_weight="1"
             android:src="@android:drawable/ic_menu_save"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:tint="#FFFFFF" />
+            app:tint="#FFFFFF" />
 
         <ImageButton
             android:id="@+id/btnInfo"
@@ -123,7 +122,7 @@
             android:layout_weight="1"
             android:src="@android:drawable/ic_menu_info_details"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:tint="#FFFFFF" />
+            app:tint="#FFFFFF" />
     </LinearLayout>
 
     <ProgressBar
