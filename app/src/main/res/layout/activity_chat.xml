@@ -101,7 +101,7 @@
             android:src="@drawable/monolith_ic_more"
             android:contentDescription="Settings"
             android:padding="12dp"
-            android:tint="@color/monolith_accent"
+            app:tint="@color/monolith_accent"
             android:scaleType="centerInside" />
 
     </LinearLayout>
