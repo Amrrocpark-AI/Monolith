@@ -494,7 +494,7 @@
                 android:src="@drawable/monolith_ic_mic"
                 android:contentDescription="Voice input"
                 android:padding="12dp"
-                android:tint="@color/monolith_accent"
+                app:tint="@color/monolith_accent"
                 android:scaleType="centerInside" />
 
             <ImageButton
