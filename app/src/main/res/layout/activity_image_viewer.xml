@@ -28,7 +28,7 @@
             android:layout_height="48dp"
             android:src="@drawable/ic_back"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:tint="#FFFFFF" />
+            app:tint="#FFFFFF" />
 
         <View
             android:layout_width="0dp"
