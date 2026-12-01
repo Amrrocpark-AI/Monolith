@@ -1,7 +1,8 @@
 <resources>
     <string name="app_name">Monolith</string>
     <string name="app_subtitle">Le Système Ultime de Gestion de Contenu</string>
-    <string name="btn_start">Démarrer le Modèle Local</string>
-    <string name="chat_hint">Tapez un message...</string>
+    <string name="btn_start">Démarrer le modèle local</string>
+    <string name="chat_hint">Écrivez votre message...</string>
     <string name="btn_send">Envoyer</string>
+    <string name="accessibility_service_description">L’activation de ce service permet à Monolith d’utiliser le bouton de réduction du volume pour prendre une capture d’écran.</string>
 </resources>
