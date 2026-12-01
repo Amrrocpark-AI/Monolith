@@ -34,7 +34,8 @@ jobs:
       id-token: write
 
     env:
-      APK_PATH: app/build/outputs/apk/debug/app-debug.apk
+      APK_PATH: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && 'app/build/outputs/apk/release/app-release.apk' || 'app/build/outputs/apk/debug/app-debug.apk' }}
+      APK_FILE_NAME: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && 'app-release.apk' || 'app-debug.apk' }}
       TEST_DIR: ${{ github.workspace }}/.monolith-validation
       IS_RELEASE_RUN: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
 
