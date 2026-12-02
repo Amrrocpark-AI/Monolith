@@ -6831,12 +6831,14 @@ function resetConversationCanvasState() {
         }
 
           if (dragState.type === 'card') {
+            if (dragState.longPressTriggered) return;
+
             const moveDist = Math.hypot(
               e.clientX - dragState.startX,
               e.clientY - dragState.startY
-            );   
-            if (moveDist <= 8) return;
+            );
 
+            if (moveDist <= 8) return;
             if (dragState.longPressTimer) {
               clearTimeout(dragState.longPressTimer);
               dragState.longPressTimer = null;
