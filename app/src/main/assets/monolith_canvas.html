@@ -7140,6 +7140,10 @@ function resetConversationCanvasState() {
         ) return;
 
         if (dragState.type !== 'plug') {
+          if (dragState.type === 'card') {
+            dragState.moved = true;
+          }
+
           handlePointerUp(e);
           return;
         }
