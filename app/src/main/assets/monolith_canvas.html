@@ -6157,9 +6157,13 @@ function resetConversationCanvasState() {
         });
       }
 
-      if (previewDissolveBtn) {
+            if (previewDissolveBtn) {
         previewDissolveBtn.addEventListener('click', () => {
           if (!pixelDissolveConfig.enabled) return;
+
+          if (document.getElementById('dissolve-preview-countdown')) {
+            return;
+          }
 
           const sampleCard = cards.find(card => {
             const element = document.getElementById(card.id);
@@ -6176,18 +6180,94 @@ function resetConversationCanvasState() {
 
           if (!cardElement) return;
 
-          cardElement.classList.add('dissolving-out');
+          inspectorOverlay.classList.remove('active');
 
-          playCardPixelDissolve(
-            sampleCard,
-            cardElement,
-            () => {
-              cardElement.classList.remove('dissolving-out');
-            }
+          const countdown = document.createElement('div');
+          countdown.id = 'dissolve-preview-countdown';
+
+          countdown.style.cssText = `
+            position: fixed;
+            inset: 0;
+            z-index: 2600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            background: rgba(3, 7, 18, 0.22);
+            backdrop-filter: blur(3px);
+          `;
+
+          countdown.innerHTML = `
+            <div style="
+              min-width: 190px;
+              padding: 22px 28px;
+              text-align: center;
+              border: 1px solid rgba(56,189,248,.65);
+              border-radius: 22px;
+              background: linear-gradient(145deg,#111c32,#080d19);
+              box-shadow: 0 0 35px rgba(56,189,248,.22);
+              color: #e2f7ff;
+            ">
+              <div style="
+                font-size: 12px;
+                letter-spacing: 2px;
+                color: #38bdf8;
+                margin-bottom: 12px;
+              ">MONOLITH · FX PREVIEW</div>
+
+              <div id="dissolve-preview-number" style="
+                font-size: 58px;
+                font-weight: 800;
+                line-height: 1.2;
+                color: #38bdf8;
+                text-shadow: 0 0 22px rgba(56,189,248,.7);
+                font-variant-numeric: tabular-nums;
+              ">3</div>
+
+              <div style="
+                margin-top: 10px;
+                font-size: 13px;
+                color: #94a3b8;
+              ">استعد لمعاينة تأثير الاختفاء</div>
+            </div>
+          `;
+
+          document.body.appendChild(countdown);
+
+          const numberEl = document.getElementById(
+            'dissolve-preview-number'
           );
-        });
-      }
 
+          let remainingSeconds = 3;
+
+          const countdownTimer = setInterval(() => {
+            remainingSeconds--;
+
+            if (remainingSeconds > 0) {
+              numberEl.textContent = String(remainingSeconds);
+              return;
+            }
+
+            clearInterval(countdownTimer);
+            countdown.remove();
+
+            const liveCardElement =
+              document.getElementById(sampleCard.id);
+
+            if (!liveCardElement) return;
+
+            liveCardElement.classList.add('dissolving-out');
+
+            playCardPixelDissolve(
+              sampleCard,
+              liveCardElement,
+              () => {
+                liveCardElement.classList.remove('dissolving-out');
+              }
+            );
+          }, 1000);
+        });
+            }
       syncDissolveControls();
 
       if (globalSettingsBtn) {
