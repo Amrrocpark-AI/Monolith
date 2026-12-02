@@ -2236,9 +2236,7 @@ private fun sendMessage(overrideText: String? = null) {
             )
         }
 
-        else -> {
-            showToast("تم حفظ الرسالة. لا يوجد محرك رد مفعّل حالياً.")
-        }
+        else -> Unit
     }
 }
 
