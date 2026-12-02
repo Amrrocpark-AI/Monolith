@@ -4077,11 +4077,9 @@ let activeConversationId = null;
               origY: card.y
             };
 
-            unitEl.classList.add('dragging');
-
             if (workspace.setPointerCapture) {
-              workspace.setPointerCapture(e.pointerId);
-            }
+           workspace.setPointerCapture(e.pointerId);
+      }
           });
 
            unitEl.insertBefore(cardEl, unitEl.firstChild);
