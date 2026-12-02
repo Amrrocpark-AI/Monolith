@@ -4050,24 +4050,38 @@ let activeConversationId = null;
              unitEl.appendChild(belowStrip);
             }
           
-          cardEl.addEventListener('pointerdown', (e) => {
-            if (e.target.closest('.palette-trigger-btn') || e.target.closest('.msg-text')) return;
+             cardEl.addEventListener('pointerdown', (e) => {
+            if (
+              e.target.closest('.palette-trigger-btn') ||
+              e.target.closest('.msg-text') ||
+              e.target.closest('.below-card-actions') ||
+              e.target.closest('.card-selection-bookmark')
+            ) return;
+
             e.preventDefault();
             closePlugPopover();
+
             dragState = {
               type: 'card',
               cardId: card.id,
               cardEl,
+              unitEl,
+              pointerId: e.pointerId,
               startX: e.clientX,
               startY: e.clientY,
               origX: card.x,
               origY: card.y
             };
-            cardEl.classList.add('dragging');
-            if (workspace.setPointerCapture) workspace.setPointerCapture(e.pointerId);
+
+            unitEl.classList.add('dragging');
+
+            if (workspace.setPointerCapture) {
+              workspace.setPointerCapture(e.pointerId);
+            }
           });
 
-                    cardsContainer.appendChild(cardEl);
+          unitEl.appendChild(cardEl);
+          cardsContainer.appendChild(unitEl);
         });
 
         cardsContainer.style.height = `${Math.max(
