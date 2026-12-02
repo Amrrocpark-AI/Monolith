@@ -6819,11 +6819,11 @@ function resetConversationCanvasState() {
             card.x = dragState.origX + (e.clientX - dragState.startX);
             card.y = dragState.origY + (e.clientY - dragState.startY);
 
-            if (dragState.cardEl) {
-              dragState.cardEl.style.left = `${card.x}px`;
-              dragState.cardEl.style.top = `${card.y}px`;
+            if (dragState.unitEl) {
+              dragState.unitEl.style.left = `${card.x}px`;
+              dragState.unitEl.style.top = `${card.y}px`;
 
-              applyDragSnapGuides(card, dragState.cardEl);
+              applyDragSnapGuides(card, dragState.unitEl);
             }
 
             renderSocketsAndLeds();
