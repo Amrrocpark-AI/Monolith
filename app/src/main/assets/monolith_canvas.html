@@ -4064,23 +4064,39 @@ let activeConversationId = null;
             ) return;
             e.preventDefault();
             closePlugPopover();
+             dragState = {
+               type: 'card',
+               cardId: card.id,
+               cardEl,
+               unitEl,
+               pointerId: e.pointerId,
+               startX: e.clientX,
+               startY: e.clientY,
+               origX: card.x,
+               origY: card.y,
+               moved: false,
+               longPressTriggered: false,
+               longPressTimer: null
+             };
 
-            dragState = {
-              type: 'card',
-              cardId: card.id,
-              cardEl,
-              unitEl,
-              pointerId: e.pointerId,
-              startX: e.clientX,
-              startY: e.clientY,
-              origX: card.x,
-              origY: card.y
-            };
+             if (hasMessageId) {
+               dragState.longPressTimer = setTimeout(() => {
+                 if (
+                   !dragState ||
+                   dragState.type !== 'card' ||
+                   dragState.cardId !== card.id ||
+                   dragState.moved
+                 ) return;
 
-            if (workspace.setPointerCapture) {
-           workspace.setPointerCapture(e.pointerId);
-      }
-          });
+                 dragState.longPressTriggered = true;
+                 messageSelection.select([messageId]);
+                 renderCards();
+               }, 900);
+             }
+
+             if (workspace.setPointerCapture) {
+               workspace.setPointerCapture(e.pointerId);
+             }
 
            unitEl.insertBefore(cardEl, unitEl.firstChild);
           cardsContainer.appendChild(unitEl);
