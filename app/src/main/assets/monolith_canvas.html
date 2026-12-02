@@ -6817,23 +6817,32 @@ function resetConversationCanvasState() {
         }
 
           if (dragState.type === 'card') {
-          const card = cards.find(c => c.id === dragState.cardId);
+            const moveDist = Math.hypot(
+              e.clientX - dragState.startX,
+              e.clientY - dragState.startY
+            );
 
-          if (card) {
-            card.x = dragState.origX + (e.clientX - dragState.startX);
-            card.y = dragState.origY + (e.clientY - dragState.startY);
+            if (moveDist <= 8) return;
 
-            if (dragState.unitEl) {
-              dragState.unitEl.style.left = `${card.x}px`;
-              dragState.unitEl.style.top = `${card.y}px`;
+            dragState.moved = true;
 
-              applyDragSnapGuides(card, dragState.unitEl);
+            const card = cards.find(c => c.id === dragState.cardId);
+
+            if (card) {
+              card.x = dragState.origX + (e.clientX - dragState.startX);
+              card.y = dragState.origY + (e.clientY - dragState.startY);
+
+              if (dragState.unitEl) {
+                dragState.unitEl.style.left = `${card.x}px`;
+                dragState.unitEl.style.top = `${card.y}px`;
+
+                applyDragSnapGuides(card, dragState.unitEl);
+              }
+
+              renderSocketsAndLeds();
+              renderCablesAndPlugs();
             }
-
-            renderSocketsAndLeds();
-            renderCablesAndPlugs();
-          }
-        } else if (dragState.type === 'plug') {
+          } else if (dragState.type === 'plug') {
           const moveDist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
           if (moveDist > 8 && !dragState.detachedOnMove) {
             dragState.detachedOnMove = true;
