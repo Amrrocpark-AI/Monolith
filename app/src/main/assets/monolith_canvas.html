@@ -7006,6 +7006,24 @@ function resetConversationCanvasState() {
             dragState.longPressTimer = null;
           }
 
+          if (
+            !dragState.moved &&
+            !dragState.longPressTriggered &&
+            messageSelection.selectedIds.size > 0
+          ) {
+            const clickedCard = cards.find(
+              card => card.id === dragState.cardId
+            );
+
+            const clickedMessageId = String(
+              clickedCard?.messageId ?? ''
+            ).trim();
+
+            if (clickedMessageId) {
+              messageSelection.toggle(clickedMessageId);
+            }
+          }
+
           if (dragState.unitEl) {
             dragState.unitEl.classList.remove('dragging');
           }
