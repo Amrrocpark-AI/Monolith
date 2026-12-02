@@ -6819,10 +6819,13 @@ function resetConversationCanvasState() {
               e.clientX - dragState.startX,
               e.clientY - dragState.startY
             );
-
             if (moveDist <= 8) return;
 
             dragState.moved = true;
+
+            if (dragState.unitEl) {
+              dragState.unitEl.classList.add('dragging');
+            }
 
             const card = cards.find(c => c.id === dragState.cardId);
 
