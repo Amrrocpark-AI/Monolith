@@ -3741,13 +3741,11 @@ let activeConversationId = null;
           const cardEl = document.createElement('div');
           cardEl.className = `msg-card ${cardClassMap[card.entityType] || 'card-self'}`;
 
-          const hasMessageId =
-            card.messageId !== undefined &&
-            card.messageId !== null;
+          const messageId = card.messageId == null
+            ? ''
+            : String(card.messageId).trim();
 
-          const messageId = hasMessageId
-            ? String(card.messageId)
-            : '';
+          const hasMessageId = messageId.length > 0;
 
           if (preservedDeleteIds.has(messageId)) return;
 
