@@ -4079,7 +4079,7 @@ let activeConversationId = null;
             }
           });
 
-          unitEl.appendChild(cardEl);
+           unitEl.insertBefore(cardEl, unitEl.firstChild);
           cardsContainer.appendChild(unitEl);
         });
 
