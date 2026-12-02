@@ -2963,10 +2963,11 @@ let activeConversationId = null;
         cards.forEach(otherCard => {
           if (otherCard.id === activeCard.id) return;
 
-          const otherEl = document.getElementById(otherCard.id);
+          const otherEl = document.querySelector(
+            `.card-unit[data-card-id="${otherCard.id}"]`
+          );
           const otherWidth = getCardWidth(otherCard.id);
           const otherHeight = otherEl?.offsetHeight || 175;
-
           if (snapX === null) {
             if (
               Math.abs(activeCard.x - otherCard.x) <= tolerance
