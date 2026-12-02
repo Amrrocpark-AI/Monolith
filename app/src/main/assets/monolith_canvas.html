@@ -3801,8 +3801,8 @@ let activeConversationId = null;
           if (dragState && dragState.type === 'card' && dragState.cardId === card.id) {
             cardEl.classList.add('dragging');
           }
-          cardEl.style.left = `${card.x}px`;
-          cardEl.style.top = `${card.y}px`;
+          cardEl.style.left = 'auto';
+          cardEl.style.top = 'auto';
           cardEl.style.background = getCardBackgroundCss(card);
 
           const dynLayer = document.createElement('div');
