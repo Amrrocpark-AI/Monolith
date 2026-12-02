@@ -6965,8 +6965,8 @@ function resetConversationCanvasState() {
           e.pointerId !== dragState.pointerId
         ) return;
         if (dragState.type === 'card') {
-          if (dragState.cardEl) {
-            dragState.cardEl.classList.remove('dragging');
+          if (dragState.unitEl) {
+            dragState.unitEl.classList.remove('dragging');
           }
 
           clearSnapGuides();
