@@ -6156,8 +6156,8 @@ function resetConversationCanvasState() {
           saveCanvasState();
         });
       }
-
-            if (previewDissolveBtn) {
+    
+      if (previewDissolveBtn) {
         previewDissolveBtn.addEventListener('click', () => {
           if (!pixelDissolveConfig.enabled) return;
 
@@ -6167,7 +6167,6 @@ function resetConversationCanvasState() {
 
           const sampleCard = cards.find(card => {
             const element = document.getElementById(card.id);
-
             return element &&
               element.getBoundingClientRect().width > 0 &&
               element.getBoundingClientRect().height > 0;
@@ -6175,9 +6174,7 @@ function resetConversationCanvasState() {
 
           if (!sampleCard) return;
 
-          const cardElement =
-            document.getElementById(sampleCard.id);
-
+          const cardElement = document.getElementById(sampleCard.id);
           if (!cardElement) return;
 
           inspectorOverlay.classList.remove('active');
@@ -6193,42 +6190,159 @@ function resetConversationCanvasState() {
             align-items: center;
             justify-content: center;
             pointer-events: none;
-            background: rgba(3, 7, 18, 0.22);
-            backdrop-filter: blur(3px);
+            background: radial-gradient(
+              circle at center,
+              rgba(8, 35, 58, .42),
+              rgba(2, 6, 18, .72)
+            );
+            backdrop-filter: blur(9px);
+            -webkit-backdrop-filter: blur(9px);
+            animation: monolithHudEnter .35s ease both;
           `;
 
           countdown.innerHTML = `
+            <style>
+              @keyframes monolithHudEnter {
+                from { opacity: 0; }
+                to { opacity: 1; }
+              }
+
+              @keyframes monolithNumberPulse {
+                0% { transform: scale(.72); opacity: .25; }
+                65% { transform: scale(1.12); opacity: 1; }
+                100% { transform: scale(1); opacity: 1; }
+              }
+
+              @keyframes monolithRingGlow {
+                0%, 100% {
+                  filter: drop-shadow(0 0 5px rgba(34,211,238,.35));
+                }
+                50% {
+                  filter: drop-shadow(0 0 15px rgba(34,211,238,.9));
+                }
+              }
+
+              #dissolve-preview-number {
+                animation: monolithNumberPulse .42s ease both;
+              }
+
+              #dissolve-preview-ring {
+                animation: monolithRingGlow 1.4s ease-in-out infinite;
+              }
+
+              @media (prefers-reduced-motion: reduce) {
+                #dissolve-preview-number,
+                #dissolve-preview-ring {
+                  animation: none;
+                }
+              }
+            </style>
+
             <div style="
-              min-width: 190px;
-              padding: 22px 28px;
+              width: min(310px, 84vw);
+              padding: 25px 24px 22px;
               text-align: center;
-              border: 1px solid rgba(56,189,248,.65);
-              border-radius: 22px;
-              background: linear-gradient(145deg,#111c32,#080d19);
-              box-shadow: 0 0 35px rgba(56,189,248,.22);
+              border: 1px solid rgba(56,189,248,.32);
+              border-radius: 26px;
+              background:
+                linear-gradient(145deg,
+                  rgba(18,35,59,.96),
+                  rgba(5,11,25,.97));
+              box-shadow:
+                0 25px 90px rgba(0,0,0,.55),
+                inset 0 1px rgba(255,255,255,.08),
+                0 0 45px rgba(14,165,233,.13);
               color: #e2f7ff;
             ">
               <div style="
-                font-size: 12px;
-                letter-spacing: 2px;
-                color: #38bdf8;
-                margin-bottom: 12px;
-              ">MONOLITH · FX PREVIEW</div>
-
-              <div id="dissolve-preview-number" style="
-                font-size: 58px;
+                font-size: 10px;
                 font-weight: 800;
-                line-height: 1.2;
-                color: #38bdf8;
-                text-shadow: 0 0 22px rgba(56,189,248,.7);
-                font-variant-numeric: tabular-nums;
-              ">3</div>
+                letter-spacing: 3px;
+                color: #67e8f9;
+                margin-bottom: 5px;
+              ">MONOLITH</div>
 
               <div style="
-                margin-top: 10px;
-                font-size: 13px;
+                font-size: 11px;
+                letter-spacing: 2px;
                 color: #94a3b8;
-              ">استعد لمعاينة تأثير الاختفاء</div>
+              ">PIXEL DISSOLVE · PREVIEW</div>
+
+              <div style="
+                position: relative;
+                width: 142px;
+                height: 142px;
+                margin: 22px auto 17px;
+                display: grid;
+                place-items: center;
+              ">
+                <svg
+                  id="dissolve-preview-ring"
+                  viewBox="0 0 120 120"
+                  width="142"
+                  height="142"
+                  style="position:absolute;inset:0;transform:rotate(-90deg)"
+                >
+                  <circle
+                    cx="60" cy="60" r="49"
+                    fill="none"
+                    stroke="rgba(148,163,184,.13)"
+                    stroke-width="3"
+                  />
+                  <circle
+                    id="dissolve-preview-progress"
+                    cx="60" cy="60" r="49"
+                    fill="none"
+                    stroke="#22d3ee"
+                    stroke-width="3.5"
+                    stroke-linecap="round"
+                    stroke-dasharray="307.88"
+                    stroke-dashoffset="0"
+                    style="transition:stroke-dashoffset .9s linear"
+                  />
+                </svg>
+
+                <div id="dissolve-preview-number" style="
+                  font-size: 68px;
+                  font-weight: 900;
+                  line-height: 1;
+                  color: #e0faff;
+                  text-shadow:
+                    0 0 12px rgba(34,211,238,.75),
+                    0 0 35px rgba(34,211,238,.35);
+                  font-variant-numeric: tabular-nums;
+                ">3</div>
+              </div>
+
+              <div style="
+                font-size: 13px;
+                font-weight: 700;
+                color: #bae6fd;
+              ">استعد لمعاينة التأثير</div>
+
+              <div style="
+                height: 3px;
+                margin-top: 19px;
+                overflow: hidden;
+                border-radius: 10px;
+                background: rgba(148,163,184,.15);
+              ">
+                <div id="dissolve-preview-bar" style="
+                  width: 0%;
+                  height: 100%;
+                  border-radius: inherit;
+                  background: linear-gradient(90deg,#0ea5e9,#67e8f9);
+                  box-shadow: 0 0 12px #22d3ee;
+                  transition: width .9s linear;
+                "></div>
+              </div>
+
+              <div style="
+                margin-top: 11px;
+                font-size: 9px;
+                letter-spacing: 2px;
+                color: #64748b;
+              ">PREPARING VISUAL SEQUENCE</div>
             </div>
           `;
 
@@ -6237,6 +6351,12 @@ function resetConversationCanvasState() {
           const numberEl = document.getElementById(
             'dissolve-preview-number'
           );
+          const progressEl = document.getElementById(
+            'dissolve-preview-progress'
+          );
+          const barEl = document.getElementById(
+            'dissolve-preview-bar'
+          );
 
           let remainingSeconds = 3;
 
@@ -6244,7 +6364,17 @@ function resetConversationCanvasState() {
             remainingSeconds--;
 
             if (remainingSeconds > 0) {
+              numberEl.style.animation = 'none';
+              void numberEl.offsetWidth;
+              numberEl.style.animation =
+                'monolithNumberPulse .42s ease both';
+
               numberEl.textContent = String(remainingSeconds);
+              progressEl.style.strokeDashoffset =
+                String(307.88 * (remainingSeconds / 3));
+              barEl.style.width =
+                `${((3 - remainingSeconds) / 3) * 100}%`;
+
               return;
             }
 
@@ -6267,7 +6397,8 @@ function resetConversationCanvasState() {
             );
           }, 1000);
         });
-            }
+    }
+        
       syncDissolveControls();
 
       if (globalSettingsBtn) {
