@@ -4901,13 +4901,17 @@ function resetConversationCanvasState() {
 
           cards.forEach(card => {
             const cardEl = document.getElementById(card.id);
-            if (!cardEl) return;
+            const unitEl = cardsContainer.querySelector(
+              `.card-unit[data-card-id="${CSS.escape(String(card.id))}"]`
+            );
+
+            if (!cardEl || !unitEl) return;
 
             const previous = previousCards.get(card.id);
 
             if (!previous || typeof previous.y !== 'number') {
               card.y = nextY;
-              cardEl.style.top = `${card.y}px`;
+              unitEl.style.top = `${card.y}px`;
             }
 
             nextY = Math.max(
@@ -4915,7 +4919,6 @@ function resetConversationCanvasState() {
               card.y + cardEl.offsetHeight + 20
             );
           });
-
           cardsContainer.style.height = `${Math.max(
             window.innerHeight,
             nextY + 20
