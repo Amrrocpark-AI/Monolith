@@ -3061,10 +3061,14 @@ let activeConversationId = null;
 
       cards.forEach(card => {
       const cardEl = document.getElementById(card.id);
-      const cardW = cardEl
-      ? Math.max(1, cardEl.offsetWidth)
-      : Math.min(320, Math.max(1, vw - 20));
-      const cardH = cardEl ? Math.max(1, cardEl.offsetHeight) : 160;
+      const unitEl = document.querySelector(
+        `.card-unit[data-card-id="${card.id}"]`
+      );
+      const measuredEl = unitEl || cardEl;
+      const cardW = measuredEl
+        ? Math.max(1, measuredEl.offsetWidth)
+        : Math.min(320, Math.max(1, vw - 20));
+      const cardH = measuredEl ? Math.max(1, measuredEl.offsetHeight) : 160;
 
       const maxX = Math.max(10, vw - cardW - 10);
       const maxY = Math.max(10, vh - cardH - 10);
