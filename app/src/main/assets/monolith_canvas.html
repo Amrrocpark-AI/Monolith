@@ -4053,8 +4053,8 @@ let activeConversationId = null;
              unitEl.appendChild(belowStrip);
             }
           
-             unitEl.addEventListener('pointerdown', (e) => {
-              if (
+          unitEl.addEventListener('pointerdown', (e) => {
+            if (
               e.target.closest(
                 '.palette-trigger-btn, .msg-text, .msg-attachments, ' +
                 '.below-card-actions, .card-selection-bookmark, ' +
@@ -4062,43 +4062,46 @@ let activeConversationId = null;
                 '[contenteditable="true"], [role="button"]'
               )
             ) return;
+
             e.preventDefault();
             closePlugPopover();
-             dragState = {
-               type: 'card',
-               cardId: card.id,
-               cardEl,
-               unitEl,
-               pointerId: e.pointerId,
-               startX: e.clientX,
-               startY: e.clientY,
-               origX: card.x,
-               origY: card.y,
-               moved: false,
-               longPressTriggered: false,
-               longPressTimer: null
-             };
 
-             if (hasMessageId) {
-               dragState.longPressTimer = setTimeout(() => {
-                 if (
-                   !dragState ||
-                   dragState.type !== 'card' ||
-                   dragState.cardId !== card.id ||
-                   dragState.moved
-                 ) return;
+            dragState = {
+              type: 'card',
+              cardId: card.id,
+              cardEl,
+              unitEl,
+              pointerId: e.pointerId,
+              startX: e.clientX,
+              startY: e.clientY,
+              origX: card.x,
+              origY: card.y,
+              moved: false,
+              longPressTriggered: false,
+              longPressTimer: null
+            };
 
-                 dragState.longPressTriggered = true;
-                 messageSelection.select([messageId]);
-                 renderCards();
-               }, 900);
-             }
+            if (hasMessageId) {
+              dragState.longPressTimer = setTimeout(() => {
+                if (
+                  !dragState ||
+                  dragState.type !== 'card' ||
+                  dragState.cardId !== card.id ||
+                  dragState.moved
+                ) return;
 
-             if (workspace.setPointerCapture) {
-               workspace.setPointerCapture(e.pointerId);
-             }
+                dragState.longPressTriggered = true;
+                messageSelection.select([messageId]);
+                renderCards();
+              }, 900);
+            }
 
-           unitEl.insertBefore(cardEl, unitEl.firstChild);
+            if (workspace.setPointerCapture) {
+              workspace.setPointerCapture(e.pointerId);
+            }
+          });
+
+          unitEl.insertBefore(cardEl, unitEl.firstChild);
           cardsContainer.appendChild(unitEl);
         });
 
