@@ -7001,6 +7001,11 @@ function resetConversationCanvasState() {
           e.pointerId !== dragState.pointerId
         ) return;
         if (dragState.type === 'card') {
+          if (dragState.longPressTimer) {
+            clearTimeout(dragState.longPressTimer);
+            dragState.longPressTimer = null;
+          }
+
           if (dragState.unitEl) {
             dragState.unitEl.classList.remove('dragging');
           }
