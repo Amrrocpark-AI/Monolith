@@ -82,9 +82,29 @@
       pointer-events: none;
     }
 
-     .msg-card {
+         .card-unit {
       position: absolute;
       width: min(320px, calc(100% - 20px));
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: auto;
+      touch-action: none;
+      will-change: left, top;
+      z-index: 20;
+    }
+
+    .card-unit.dragging {
+      z-index: 45;
+    }
+
+    .card-unit.dragging .msg-card {
+      cursor: grabbing;
+    }
+
+    .msg-card {
+      position: relative;
+      width: 100%;
       min-height: 155px;
       min-height: 155px;
       background: linear-gradient(160deg, var(--card-bg-start), var(--card-bg-end));
