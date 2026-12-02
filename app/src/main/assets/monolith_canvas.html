@@ -4056,11 +4056,13 @@ let activeConversationId = null;
             }
           
              unitEl.addEventListener('pointerdown', (e) => {
-            if (
-              e.target.closest('.palette-trigger-btn') ||
-              e.target.closest('.msg-text') ||
-              e.target.closest('.below-card-actions') ||
-              e.target.closest('.card-selection-bookmark')
+              if (
+              e.target.closest(
+                '.palette-trigger-btn, .msg-text, .msg-attachments, ' +
+                '.below-card-actions, .card-selection-bookmark, ' +
+                'button, input, textarea, select, a, ' +
+                '[contenteditable="true"], [role="button"]'
+              )
             ) return;
             e.preventDefault();
             closePlugPopover();
