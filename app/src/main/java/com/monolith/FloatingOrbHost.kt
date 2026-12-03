@@ -286,11 +286,18 @@ internal class FloatingOrbHost(
         windowManager.updateViewLayout(root, layoutParams)
 
         getVortexCenterOnScreen()?.let { center ->
+            val webViewLocation = IntArray(2)
+            webView.getLocationOnScreen(webViewLocation)
+
+            val localX = (center.first - webViewLocation[0]) / density
+            val localY = (center.second - webViewLocation[1]) / density
+
             webView.evaluateJavascript(
-                "window.setMonolithExternalVortexCenter?.(${center.first}, ${center.second});",
+                "window.setMonolithExternalVortexCenter?.($localX, $localY);",
                 null
             )
         }
+
 
         publishVortexState(shown = true)
     }
