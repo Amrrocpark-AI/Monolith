@@ -1211,11 +1211,11 @@
         isDraggingOrb = false;
         orb.classList.remove('dragging');
 
-        if (window.MonolithOrb) {
-            window.MonolithOrb.endNativeDrag();
-        }
-
         if (orbMovedDistance < 10) {
+            if (window.MonolithOrb) {
+                window.MonolithOrb.endNativeDrag();
+            }
+
             vortexDropZone.classList.remove('visible');
             spacetimeWarpLayer.classList.remove('active');
             orbInner.style.transform = `scale(1) rotate(0deg)`;
@@ -1234,7 +1234,18 @@
 
         if (geom.dist <= CAPTURE_RADIUS) {
             runSpiralAbsorption();
+
+            if (window.MonolithOrb) {
+                setTimeout(() => {
+                    window.MonolithOrb.endNativeDrag();
+                }, 1050);
+            }
+
             return;
+        }
+
+        if (window.MonolithOrb) {
+            window.MonolithOrb.endNativeDrag();
         }
 
         vortexDropZone.classList.remove('visible');
