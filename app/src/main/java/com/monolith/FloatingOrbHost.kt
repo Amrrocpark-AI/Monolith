@@ -134,20 +134,20 @@ internal class FloatingOrbHost(
     }
 
     fun expand() {
-        if (!attached || expanded) return
+    if (!attached || expanded) return
 
-        val metrics = appContext.resources.displayMetrics
-        val screenWidth = metrics.widthPixels
-        val screenHeight = metrics.heightPixels
+    val metrics = appContext.resources.displayMetrics
+    val availableWidth = (metrics.widthPixels - dp(32)).coerceAtLeast(dp(1))
+    val availableHeight = (metrics.heightPixels - dp(160)).coerceAtLeast(dp(1))
 
-        layoutParams.width = max(dp(280), screenWidth - dp(24))
-        layoutParams.height = max(dp(360), screenHeight - dp(120))
-        layoutParams.x = dp(12)
-        layoutParams.y = dp(60)
+    layoutParams.width = minOf(dp(440), availableWidth)
+    layoutParams.height = minOf(dp(420), availableHeight)
+    layoutParams.x = (metrics.widthPixels - layoutParams.width) / 2
+    layoutParams.y = (metrics.heightPixels - layoutParams.height) / 2
 
-        windowManager.updateViewLayout(root, layoutParams)
-        expanded = true
-    }
+    windowManager.updateViewLayout(root, layoutParams)
+    expanded = true
+}
 
     fun compact() {
         if (!attached || !expanded) return
