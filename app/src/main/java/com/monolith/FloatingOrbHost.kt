@@ -141,14 +141,14 @@ internal class FloatingOrbHost(
         compactStartX = layoutParams.x
         compactStartY = layoutParams.y
 
-        val metrics = appContext.resources.displayMetrics
-        val availableWidth = (metrics.widthPixels - dp(32)).coerceAtLeast(dp(1))
-        val availableHeight = (metrics.heightPixels - dp(160)).coerceAtLeast(dp(1))
+     val metrics = appContext.resources.displayMetrics
+     val availableWidth = metrics.widthPixels.coerceAtLeast(dp(1))
+     val availableHeight = (metrics.heightPixels - dp(160)).coerceAtLeast(dp(1))
 
-        layoutParams.width = minOf(dp(440), availableWidth)
-        layoutParams.height = minOf(dp(420), availableHeight)
-        layoutParams.x = (metrics.widthPixels - layoutParams.width) / 2
-        layoutParams.y = (metrics.heightPixels - layoutParams.height) / 2
+      layoutParams.width = minOf(dp(440), availableWidth)
+      layoutParams.height = minOf(dp(420), availableHeight)
+      layoutParams.x = (metrics.widthPixels - layoutParams.width) / 2
+      layoutParams.y = (metrics.heightPixels - layoutParams.height) / 2
 
         windowManager.updateViewLayout(root, layoutParams)
         expanded = true
