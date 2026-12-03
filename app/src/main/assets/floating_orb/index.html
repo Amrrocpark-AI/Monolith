@@ -1238,68 +1238,94 @@
         orb.style.transform = `translate(-50%, -50%)`;
     }
 
-    let isDraggingBlock = false;
-    let blockStartX = 0, blockStartY = 0;
-    let blockCurrentX = 0, blockCurrentY = 0;
+let isDraggingBlock = false;
+let blockCurrentX = 0, blockCurrentY = 0;
+let blockStartPointerX = 0, blockStartPointerY = 0;
+let blockStartTranslateX = 0, blockStartTranslateY = 0;
+let blockBaseLeft = 0, blockBaseRight = 0;
+let blockBaseTop = 0, blockBaseBottom = 0;
 
-    unifiedBlock.addEventListener('mousedown', startDragBlock);
-    document.addEventListener('mousemove', dragBlock);
-    document.addEventListener('mouseup', stopDragBlock);
-    unifiedBlock.addEventListener('touchstart', startDragBlock, {passive: false});
-    document.addEventListener('touchmove', dragBlock, {passive: false});
-    document.addEventListener('touchend', stopDragBlock);
+unifiedBlock.addEventListener('mousedown', startDragBlock);
+document.addEventListener('mousemove', dragBlock);
+document.addEventListener('mouseup', stopDragBlock);
+unifiedBlock.addEventListener('touchstart', startDragBlock, {passive: false});
+document.addEventListener('touchmove', dragBlock, {passive: false});
+document.addEventListener('touchend', stopDragBlock);
 
-    function startDragBlock(e) {
-        if (e.target.closest('.customize-btn')) return;
+function startDragBlock(e) {
+    if (e.target.closest('.customize-btn')) return;
 
-        if (e.target.closest('.nav-item')) {
-            unifiedBlock.dataset.pendingNavItem = 'true';
-            unifiedBlock.dataset.navDownX = e.type === 'touchstart' ? e.touches[0].clientX : e.clientX;
-            unifiedBlock.dataset.navDownY = e.type === 'touchstart' ? e.touches[0].clientY : e.clientY;
-        } else {
-            unifiedBlock.dataset.pendingNavItem = 'false';
-        }
+    const pointer = e.type === 'touchstart' ? e.touches[0] : e;
 
-        isDraggingBlock = true;
-        unifiedBlock.classList.remove('spring-anim');
-        unifiedBlock.classList.add('dragging');
-
-        if (e.type === 'touchstart') {
-            blockStartX = e.touches[0].clientX - blockCurrentX;
-            blockStartY = e.touches[0].clientY - blockCurrentY;
-        } else {
-            blockStartX = e.clientX - blockCurrentX;
-            blockStartY = e.clientY - blockCurrentY;
-        }
-        if (e.cancelable) e.preventDefault();
+    if (e.target.closest('.nav-item')) {
+        unifiedBlock.dataset.pendingNavItem = 'true';
+        unifiedBlock.dataset.navDownX = pointer.clientX;
+        unifiedBlock.dataset.navDownY = pointer.clientY;
+    } else {
+        unifiedBlock.dataset.pendingNavItem = 'false';
     }
 
-    function dragBlock(e) {
-        if (!isDraggingBlock) return;
-        if (e.cancelable) e.preventDefault();
+    isDraggingBlock = true;
+    unifiedBlock.classList.remove('spring-anim');
+    unifiedBlock.classList.add('dragging');
 
-        let clientX = e.type === 'touchmove' ? e.touches[0].clientX : e.clientX;
-        let clientY = e.type === 'touchmove' ? e.touches[0].clientY : e.clientY;
+    blockStartPointerX = pointer.clientX;
+    blockStartPointerY = pointer.clientY;
+    blockStartTranslateX = blockCurrentX;
+    blockStartTranslateY = blockCurrentY;
 
-        if (unifiedBlock.dataset.pendingNavItem === 'true') {
-            const moveDist = Math.hypot(
-                clientX - Number(unifiedBlock.dataset.navDownX || clientX),
-                clientY - Number(unifiedBlock.dataset.navDownY || clientY)
-            );
-            if (moveDist > 8) {
-                unifiedBlock.dataset.suppressedClick = 'true';
-            }
+    const rect = unifiedBlock.getBoundingClientRect();
+
+    blockBaseLeft = rect.left - blockCurrentX;
+    blockBaseRight = rect.right - blockCurrentX;
+    blockBaseTop = rect.top - blockCurrentY;
+    blockBaseBottom = rect.bottom - blockCurrentY;
+
+    if (e.cancelable) e.preventDefault();
+}
+
+function dragBlock(e) {
+    if (!isDraggingBlock) return;
+    if (e.cancelable) e.preventDefault();
+
+    const pointer = e.type === 'touchmove' ? e.touches[0] : e;
+    const clientX = pointer.clientX;
+    const clientY = pointer.clientY;
+
+    if (unifiedBlock.dataset.pendingNavItem === 'true') {
+        const moveDist = Math.hypot(
+            clientX - Number(unifiedBlock.dataset.navDownX || clientX),
+            clientY - Number(unifiedBlock.dataset.navDownY || clientY)
+        );
+
+        if (moveDist > 8) {
+            unifiedBlock.dataset.suppressedClick = 'true';
         }
-
-        const maxX = Math.max(80, (appContainer.clientWidth || window.innerWidth) * 0.42);
-        const maxY = Math.max(120, (appContainer.clientHeight || window.innerHeight) * 0.42);
-
-        blockCurrentX = Math.max(-maxX, Math.min(maxX, clientX - blockStartX));
-        blockCurrentY = Math.max(-maxY, Math.min(maxY, clientY - blockStartY));
-
-        unifiedBlock.style.transform = `translate(${blockCurrentX.toFixed(1)}px, ${blockCurrentY.toFixed(1)}px)`;
     }
 
+    const appRect = appContainer.getBoundingClientRect();
+
+    const minX = appRect.left - blockBaseLeft;
+    const maxX = appRect.right - blockBaseRight;
+    const minY = appRect.top - blockBaseTop;
+    const maxY = appRect.bottom - blockBaseBottom;
+
+    const requestedX =
+        blockStartTranslateX + clientX - blockStartPointerX;
+    const requestedY =
+        blockStartTranslateY + clientY - blockStartPointerY;
+
+    blockCurrentX = minX <= maxX
+        ? Math.max(minX, Math.min(maxX, requestedX))
+        : (minX + maxX) / 2;
+
+    blockCurrentY = minY <= maxY
+        ? Math.max(minY, Math.min(maxY, requestedY))
+        : (minY + maxY) / 2;
+
+    unifiedBlock.style.transform =
+        `translate(${blockCurrentX.toFixed(1)}px, ${blockCurrentY.toFixed(1)}px)`;
+}
     function stopDragBlock(e) {
         if (!isDraggingBlock) return;
         isDraggingBlock = false;
