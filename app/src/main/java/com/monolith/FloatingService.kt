@@ -604,6 +604,11 @@ class FloatingService : Service() {
         }
         floatingOrbHost = null
 
+        floatingVortexHost?.let {
+            runCatching { it.destroy() }
+        }
+        floatingVortexHost = null
+
         super.onDestroy()
         FloatingWallpaperWindow.close()
 
