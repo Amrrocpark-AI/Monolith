@@ -192,10 +192,6 @@ private fun endDrag() {
     dragging = false
 }
 
-    private fun endDrag() {
-        dragging = false
-    }
-
     fun destroy() {
         if (attached) {
             windowManager.removeView(root)
