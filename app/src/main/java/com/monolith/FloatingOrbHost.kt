@@ -115,7 +115,8 @@ internal class FloatingOrbHost(
     private var dragStartY = 0f
     private var windowStartX = 0
     private var windowStartY = 0
-
+    private var compactStartX = dp(24)
+    private var compactStartY = dp(180)
     init {
         webView.addJavascriptInterface(bridge, "MonolithOrb")
         root.addView(
