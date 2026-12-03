@@ -1078,8 +1078,8 @@
         shockwaveProgress = 0.01;
 
         const { dx, dy } = getVortexCenterInOrbSpace();
-        const finalX = currentX + dx;
-        const finalY = currentY + dy;
+        const finalX = externalVortexCenter ? dx : currentX + dx;
+        const finalY = externalVortexCenter ? dy : currentY + dy;
 
         orb.style.transition = 'transform 0.42s cubic-bezier(0.55, 0.06, 0.68, 0.19)';
         orb.style.transform = `translate(calc(-50% + ${finalX.toFixed(1)}px), calc(-50% + ${finalY.toFixed(1)}px))`;
