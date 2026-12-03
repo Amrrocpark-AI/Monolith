@@ -159,24 +159,38 @@ internal class FloatingOrbHost(
         expanded = false
     }
 
-    private fun beginDrag(x: Float, y: Float) {
-        if (!attached || expanded) return
+private fun beginDrag(x: Float, y: Float) {
+    if (!attached || expanded) return
 
-        dragging = true
-        dragStartX = x
-        dragStartY = y
-        windowStartX = layoutParams.x
-        windowStartY = layoutParams.y
-    }
+    dragging = true
+    dragStartX = x
+    dragStartY = y
+    windowStartX = layoutParams.x
+    windowStartY = layoutParams.y
+}
 
-    private fun moveDrag(x: Float, y: Float) {
-        if (!dragging || !attached || expanded) return
+private fun moveDrag(x: Float, y: Float) {
+    if (!dragging || !attached || expanded) return
 
-        layoutParams.x = windowStartX + (x - dragStartX).toInt()
-        layoutParams.y = windowStartY + (y - dragStartY).toInt()
+    val metrics = appContext.resources.displayMetrics
 
-        windowManager.updateViewLayout(root, layoutParams)
-    }
+    val maxX = (metrics.widthPixels - layoutParams.width).coerceAtLeast(0)
+    val maxY = (metrics.heightPixels - layoutParams.height).coerceAtLeast(0)
+
+    layoutParams.x = (
+        windowStartX + ((x - dragStartX) * density).toInt()
+    ).coerceIn(0, maxX)
+
+    layoutParams.y = (
+        windowStartY + ((y - dragStartY) * density).toInt()
+    ).coerceIn(0, maxY)
+
+    windowManager.updateViewLayout(root, layoutParams)
+}
+
+private fun endDrag() {
+    dragging = false
+}
 
     private fun endDrag() {
         dragging = false
