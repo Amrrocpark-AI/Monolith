@@ -572,6 +572,11 @@ class FloatingService : Service() {
     }
 
     override fun onDestroy() {
+        floatingOrbHost?.let {
+            runCatching { it.destroy() }
+        }
+        floatingOrbHost = null
+
         super.onDestroy()
         FloatingWallpaperWindow.close()
 
