@@ -86,6 +86,9 @@ class FloatingService : Service() {
 
             floatingOrbHost = FloatingOrbHost(
                 context = this,
+                getVortexCenterOnScreen = {
+                    floatingVortexHost?.getCenterOnScreen()
+                },
                 onVortexUpdate = { x, y, shown, dragging, absorbing, mode ->
                     floatingVortexHost?.updateOrbState(
                         x,
