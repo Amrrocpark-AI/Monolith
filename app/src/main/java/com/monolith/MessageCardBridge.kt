@@ -269,43 +269,70 @@ class MessageCardBridge(
         ) return
 
         webView.post {
+            var completed = false
+
             val finishWithoutAnimation = {
-                val payload = JSONObject().apply {
-                    put("requestId", safeRequestId)
-                    put("conversationId", safeConversationId)
-                }.toString()
+                if (!completed) {
+                    completed = true
 
-                actionHandler(
-                    "delete_animation_finished",
-                    safeMessageId,
-                    payload
-                )
+                    val payload = JSONObject().apply {
+                        put("requestId", safeRequestId)
+                        put("conversationId", safeConversationId)
+                    }.toString()
+
+                    actionHandler(
+                        "delete_animation_finished",
+                        safeMessageId,
+                        payload
+                    )
+                }
             }
 
-            if (
-                !pageReady ||
-                !hasValidPendingDisplay ||
-                pendingConversationId != safeConversationId
-            ) {
-                finishWithoutAnimation()
-                return@post
-            }
+            fun attemptAnimation(attempt: Int) {
+                if (completed) return
 
-            val javascript =
-                "window.MonolithCards && " +
-                "typeof window.MonolithCards.playDeleteAnimation === 'function' " +
-                "? window.MonolithCards.playDeleteAnimation(" +
-                "${JSONObject.quote(safeMessageId)}," +
-                "${JSONObject.quote(safeRequestId)}," +
-                "${JSONObject.quote(safeConversationId)}) : false;"
+                val displayReady =
+                    pageReady &&
+                    hasValidPendingDisplay &&
+                    pendingConversationId == safeConversationId
 
-            webView.evaluateJavascript(javascript) { result ->
-                if (result != "true") {
-                    webView.post {
+                if (!displayReady) {
+                    if (attempt >= 12) {
                         finishWithoutAnimation()
+                    } else {
+                        webView.postDelayed(
+                            { attemptAnimation(attempt + 1) },
+                            50
+                        )
+                    }
+                    return
+                }
+
+                val javascript =
+                    "window.MonolithCards && " +
+                    "typeof window.MonolithCards.playDeleteAnimation === 'function' " +
+                    "? window.MonolithCards.playDeleteAnimation(" +
+                    "${JSONObject.quote(safeMessageId)}," +
+                    "${JSONObject.quote(safeRequestId)}," +
+                    "${JSONObject.quote(safeConversationId)}) : false;"
+
+                webView.evaluateJavascript(javascript) { result ->
+                    if (completed) return@evaluateJavascript
+
+                    if (result?.trim('"') == "true") {
+                        completed = true
+                    } else if (attempt >= 12) {
+                        finishWithoutAnimation()
+                    } else {
+                        webView.postDelayed(
+                            { attemptAnimation(attempt + 1) },
+                            50
+                        )
                     }
                 }
             }
+
+            attemptAnimation(0)
         }
     }
     fun deleteConversationState(conversationId: String) {
