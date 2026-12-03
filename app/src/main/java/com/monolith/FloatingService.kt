@@ -112,15 +112,6 @@ class FloatingService : Service() {
         }
     }
 
-            audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-
-            prefs.edit().putBoolean("bubble_enabled", true).apply()
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
     private fun startForegroundService() {
         val channelId = "floating_bubble_channel"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
