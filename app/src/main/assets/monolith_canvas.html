@@ -4722,10 +4722,8 @@ function resetConversationCanvasState() {
                 String(message.id)
         );
 
-        if (!cardUnit) return false;
-
-        this.pendingDeleteMessageIds =
-            this.pendingDeleteMessageIds || new Set();
+         this.pendingDeleteMessageIds =
+        this.pendingDeleteMessageIds || new Set();
 
         const pendingKey =
             `${safeConversationId}::${safeMessageId}`;
