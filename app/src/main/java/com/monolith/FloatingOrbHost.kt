@@ -18,7 +18,15 @@ import kotlin.math.abs
 internal class FloatingOrbHost(
     context: Context,
     private val onExpand: () -> Unit = {},
-    private val onCompact: () -> Unit = {}
+    private val onCompact: () -> Unit = {},
+    private val onVortexUpdate: (
+        Float,
+        Float,
+        Boolean,
+        Boolean,
+        Boolean,
+        String
+    ) -> Unit = { _, _, _, _, _, _ -> }
 ) {
     private val appContext = context.applicationContext
     private val windowManager =
@@ -86,6 +94,24 @@ internal class FloatingOrbHost(
             override fun onDragEnded() {
                 endDrag()
             }
+
+            override fun onVortexStateChanged(
+                screenX: Float,
+                screenY: Float,
+                shown: Boolean,
+                dragging: Boolean,
+                absorbing: Boolean,
+                mode: String
+            ) {
+                onVortexUpdate(
+                    screenX,
+                    screenY,
+                    shown,
+                    dragging,
+                    absorbing,
+                    mode
+                )
+            }
         }
     )
 
@@ -112,14 +138,18 @@ internal class FloatingOrbHost(
     private var expanded = false
     private var dragging = false
     private var dragMoved = false
+
     private var dragStartX = 0f
     private var dragStartY = 0f
     private var windowStartX = 0
     private var windowStartY = 0
+
     private var compactStartX = dp(24)
     private var compactStartY = dp(180)
+
     init {
         webView.addJavascriptInterface(bridge, "MonolithOrb")
+
         root.addView(
             webView,
             FrameLayout.LayoutParams(
@@ -131,10 +161,39 @@ internal class FloatingOrbHost(
 
     fun show() {
         if (attached) return
+
         windowManager.addView(root, layoutParams)
         attached = true
+        publishVortexState(shown = false)
     }
 
+    private fun publishVortexState(
+        shown: Boolean = dragging,
+        absorbing: Boolean = false
+    ) {
+        if (!attached) return
+
+        val location = IntArray(2)
+        root.getLocationOnScreen(location)
+
+        val actualWidth = root.width.takeIf { it > 0 }
+            ?: layoutParams.width
+
+        val actualHeight = root.height.takeIf { it > 0 }
+            ?: layoutParams.height
+
+        val screenCenterX = location[0] + actualWidth / 2f
+        val screenCenterY = location[1] + actualHeight / 2f
+
+        onVortexUpdate(
+            screenCenterX,
+            screenCenterY,
+            shown,
+            dragging,
+            absorbing,
+            "xyz"
+        )
+    }
 
     fun expand() {
         if (!attached || expanded) return
@@ -151,15 +210,18 @@ internal class FloatingOrbHost(
 
         layoutParams.x = ((metrics.widthPixels - layoutParams.width) / 2)
             .coerceAtLeast(0)
+
         layoutParams.y = ((metrics.heightPixels - layoutParams.height) / 2)
             .coerceAtLeast(0)
 
         windowManager.updateViewLayout(root, layoutParams)
         expanded = true
+        publishVortexState(shown = false)
     }
 
     private fun getOverlayScreenBounds(): android.graphics.Rect {
         val metrics = appContext.resources.displayMetrics
+
         return android.graphics.Rect(
             0,
             0,
@@ -168,64 +230,77 @@ internal class FloatingOrbHost(
         )
     }
 
+    fun compact() {
+        if (!attached || !expanded) return
 
-fun compact() {
-    if (!attached || !expanded) return
+        layoutParams.width = dp(80)
+        layoutParams.height = dp(80)
 
-    layoutParams.width = dp(80)
-    layoutParams.height = dp(80)
+        val bounds = getOverlayScreenBounds()
+        val maxX = (bounds.right - layoutParams.width).coerceAtLeast(0)
+        val maxY = (bounds.bottom - layoutParams.height).coerceAtLeast(0)
 
-    val bounds = getOverlayScreenBounds()
-    val maxX = (bounds.right - layoutParams.width).coerceAtLeast(0)
-    val maxY = (bounds.bottom - layoutParams.height).coerceAtLeast(0)
+        layoutParams.x = compactStartX.coerceIn(0, maxX)
+        layoutParams.y = compactStartY.coerceIn(0, maxY)
 
-    layoutParams.x = compactStartX.coerceIn(0, maxX)
-    layoutParams.y = compactStartY.coerceIn(0, maxY)
-
-    windowManager.updateViewLayout(root, layoutParams)
-    expanded = false
-}
-
-private fun beginDrag(x: Float, y: Float) {
-    if (!attached) return
-
-    dragging = true
-    dragMoved = false
-    dragStartX = x
-    dragStartY = y
-    windowStartX = layoutParams.x
-    windowStartY = layoutParams.y
-}
-
-private fun moveDrag(x: Float, y: Float) {
-    if (!dragging || !attached) return
-
-    val deltaX = ((x - dragStartX) * density).toInt()
-    val deltaY = ((y - dragStartY) * density).toInt()
-
-    if (!dragMoved && abs(deltaX) <= 10 && abs(deltaY) <= 10) {
-        return
+        windowManager.updateViewLayout(root, layoutParams)
+        expanded = false
+        publishVortexState(shown = false)
     }
 
-    dragMoved = true
+    private fun beginDrag(x: Float, y: Float) {
+        if (!attached) return
 
-    val bounds = getOverlayScreenBounds()
-    val maxX = (bounds.right - layoutParams.width).coerceAtLeast(0)
-    val maxY = (bounds.bottom - layoutParams.height).coerceAtLeast(0)
+        dragging = true
+        dragMoved = false
 
-    layoutParams.x = (windowStartX + deltaX).coerceIn(0, maxX)
-    layoutParams.y = (windowStartY + deltaY).coerceIn(0, maxY)
+        dragStartX = x
+        dragStartY = y
 
-    windowManager.updateViewLayout(root, layoutParams)
-}
+        windowStartX = layoutParams.x
+        windowStartY = layoutParams.y
+
+        publishVortexState(shown = true)
+    }
+
+    private fun moveDrag(x: Float, y: Float) {
+        if (!dragging || !attached) return
+
+        val deltaX = ((x - dragStartX) * density).toInt()
+        val deltaY = ((y - dragStartY) * density).toInt()
+
+        if (!dragMoved && abs(deltaX) <= 10 && abs(deltaY) <= 10) {
+            return
+        }
+
+        dragMoved = true
+
+        val bounds = getOverlayScreenBounds()
+        val maxX = (bounds.right - layoutParams.width).coerceAtLeast(0)
+        val maxY = (bounds.bottom - layoutParams.height).coerceAtLeast(0)
+
+        layoutParams.x = (windowStartX + deltaX).coerceIn(0, maxX)
+        layoutParams.y = (windowStartY + deltaY).coerceIn(0, maxY)
+
+        windowManager.updateViewLayout(root, layoutParams)
+
+        publishVortexState(shown = true)
+    }
 
     private fun endDrag() {
+        if (!attached) return
+
         dragging = false
         dragMoved = false
+
+        publishVortexState(shown = false)
     }
 
     fun destroy() {
         if (attached) {
+            dragging = false
+            publishVortexState(shown = false)
+
             windowManager.removeView(root)
             attached = false
         }
