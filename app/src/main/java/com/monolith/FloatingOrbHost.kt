@@ -154,55 +154,67 @@ internal class FloatingOrbHost(
         expanded = true
     }
 
-    fun compact() {
-        if (!attached || !expanded) return
+private fun getVisibleOverlayBounds(): android.graphics.Rect {
+    val bounds = android.graphics.Rect()
+    root.getWindowVisibleDisplayFrame(bounds)
 
+    if (bounds.isEmpty) {
         val metrics = appContext.resources.displayMetrics
-
-        layoutParams.width = dp(80)
-        layoutParams.height = dp(80)
-
-        val maxX = (metrics.widthPixels - layoutParams.width).coerceAtLeast(0)
-        val maxY = (metrics.heightPixels - layoutParams.height).coerceAtLeast(0)
-
-        layoutParams.x = compactStartX.coerceIn(0, maxX)
-        layoutParams.y = compactStartY.coerceIn(0, maxY)
-
-        windowManager.updateViewLayout(root, layoutParams)
-        expanded = false
-    }
-    private fun beginDrag(x: Float, y: Float) {
-        if (!attached || expanded) return
-
-        dragging = true
-        dragMoved = false
-        dragStartX = x
-        dragStartY = y
-        windowStartX = layoutParams.x
-        windowStartY = layoutParams.y
+        bounds.set(0, 0, metrics.widthPixels, metrics.heightPixels)
     }
 
-    private fun moveDrag(x: Float, y: Float) {
-        if (!dragging || !attached || expanded) return
+    return bounds
+}
 
-        val deltaX = ((x - dragStartX) * density).toInt()
-        val deltaY = ((y - dragStartY) * density).toInt()
+fun compact() {
+    if (!attached || !expanded) return
 
-        if (!dragMoved && abs(deltaX) <= 10 && abs(deltaY) <= 10) {
-            return
-        }
+    layoutParams.width = dp(80)
+    layoutParams.height = dp(80)
 
-        dragMoved = true
+    val bounds = getVisibleOverlayBounds()
+    val maxX = (bounds.right - layoutParams.width).coerceAtLeast(bounds.left)
+    val maxY = (bounds.bottom - layoutParams.height).coerceAtLeast(bounds.top)
 
-        val metrics = appContext.resources.displayMetrics
-        val maxX = (metrics.widthPixels - layoutParams.width).coerceAtLeast(0)
-        val maxY = (metrics.heightPixels - layoutParams.height).coerceAtLeast(0)
+    layoutParams.x = compactStartX.coerceIn(bounds.left, maxX)
+    layoutParams.y = compactStartY.coerceIn(bounds.top, maxY)
 
-        layoutParams.x = (windowStartX + deltaX).coerceIn(0, maxX)
-        layoutParams.y = (windowStartY + deltaY).coerceIn(0, maxY)
+    windowManager.updateViewLayout(root, layoutParams)
+    expanded = false
+}
 
-        windowManager.updateViewLayout(root, layoutParams)
+private fun beginDrag(x: Float, y: Float) {
+    if (!attached || expanded) return
+
+    dragging = true
+    dragMoved = false
+    dragStartX = x
+    dragStartY = y
+    windowStartX = layoutParams.x
+    windowStartY = layoutParams.y
+}
+
+private fun moveDrag(x: Float, y: Float) {
+    if (!dragging || !attached || expanded) return
+
+    val deltaX = ((x - dragStartX) * density).toInt()
+    val deltaY = ((y - dragStartY) * density).toInt()
+
+    if (!dragMoved && abs(deltaX) <= 10 && abs(deltaY) <= 10) {
+        return
     }
+
+    dragMoved = true
+
+    val bounds = getVisibleOverlayBounds()
+    val maxX = (bounds.right - layoutParams.width).coerceAtLeast(bounds.left)
+    val maxY = (bounds.bottom - layoutParams.height).coerceAtLeast(bounds.top)
+
+    layoutParams.x = (windowStartX + deltaX).coerceIn(bounds.left, maxX)
+    layoutParams.y = (windowStartY + deltaY).coerceIn(bounds.top, maxY)
+
+    windowManager.updateViewLayout(root, layoutParams)
+}
 
     private fun endDrag() {
         dragging = false
