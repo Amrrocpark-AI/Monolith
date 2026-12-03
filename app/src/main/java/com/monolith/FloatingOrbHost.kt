@@ -135,34 +135,39 @@ internal class FloatingOrbHost(
         attached = true
     }
 
+
     fun expand() {
         if (!attached || expanded) return
 
         compactStartX = layoutParams.x
         compactStartY = layoutParams.y
 
-     val metrics = appContext.resources.displayMetrics
-     val availableWidth = metrics.widthPixels.coerceAtLeast(dp(1))
-     val availableHeight = (metrics.heightPixels - dp(160)).coerceAtLeast(dp(1))
+        val metrics = appContext.resources.displayMetrics
+        val availableWidth = metrics.widthPixels.coerceAtLeast(dp(1))
+        val availableHeight = metrics.heightPixels.coerceAtLeast(dp(1))
 
-      layoutParams.width = minOf(dp(440), availableWidth)
-      layoutParams.height = minOf(dp(420), availableHeight)
-      layoutParams.x = (metrics.widthPixels - layoutParams.width) / 2
-      layoutParams.y = (metrics.heightPixels - layoutParams.height) / 2
+        layoutParams.width = minOf(dp(500), availableWidth)
+        layoutParams.height = minOf(dp(500), availableHeight)
+
+        layoutParams.x = ((metrics.widthPixels - layoutParams.width) / 2)
+            .coerceAtLeast(0)
+        layoutParams.y = ((metrics.heightPixels - layoutParams.height) / 2)
+            .coerceAtLeast(0)
 
         windowManager.updateViewLayout(root, layoutParams)
         expanded = true
     }
 
-private fun getOverlayScreenBounds(): android.graphics.Rect {
-    val metrics = appContext.resources.displayMetrics
-    return android.graphics.Rect(
-        0,
-        0,
-        metrics.widthPixels,
-        metrics.heightPixels
-    )
-}
+    private fun getOverlayScreenBounds(): android.graphics.Rect {
+        val metrics = appContext.resources.displayMetrics
+        return android.graphics.Rect(
+            0,
+            0,
+            metrics.widthPixels,
+            metrics.heightPixels
+        )
+    }
+
 
 fun compact() {
     if (!attached || !expanded) return
