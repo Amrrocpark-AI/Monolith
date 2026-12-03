@@ -4755,8 +4755,9 @@ function resetConversationCanvasState() {
             return true;
         }
 
-        cardUnit.classList.add('dissolving-out');
-
+        if (cardUnit) {
+          cardUnit.classList.add('dissolving-out');
+                }
         try {
             const animationStarted = playCardPixelDissolve(
                 message,
