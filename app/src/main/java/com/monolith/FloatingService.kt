@@ -35,10 +35,12 @@ import kotlin.math.abs
 
 class FloatingService : Service() {
 
+
     private lateinit var windowManager: WindowManager
     private lateinit var floatingBubbleView: View
     private var floatingHubView: View? = null
     private var floatingOrbHost: FloatingOrbHost? = null
+    private var floatingVortexHost: FloatingVortexHost? = null
     private lateinit var bubbleLayoutParams: WindowManager.LayoutParams
     private var hubLayoutParams: WindowManager.LayoutParams? = null 
 
@@ -78,10 +80,35 @@ class FloatingService : Service() {
             startForegroundService()
             setupFloatingBubble()
 
-            floatingOrbHost = FloatingOrbHost(this).also {
+            floatingVortexHost = FloatingVortexHost(this).also {
                 it.show()
             }
-            
+
+            floatingOrbHost = FloatingOrbHost(
+                context = this,
+                onVortexUpdate = { x, y, shown, dragging, absorbing, mode ->
+                    floatingVortexHost?.updateOrbState(
+                        x,
+                        y,
+                        shown,
+                        dragging,
+                        absorbing,
+                        mode
+                    )
+                }
+            ).also {
+                it.show()
+            }
+
+            audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+
+            prefs.edit().putBoolean("bubble_enabled", true).apply()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
             audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
 
