@@ -111,6 +111,7 @@ internal class FloatingOrbHost(
     private var attached = false
     private var expanded = false
     private var dragging = false
+    private var dragMoved = false
     private var dragStartX = 0f
     private var dragStartY = 0f
     private var windowStartX = 0
