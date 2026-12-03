@@ -1216,11 +1216,6 @@
     }
 
 let isDraggingBlock = false;
-let blockCurrentX = 0, blockCurrentY = 0;
-let blockStartPointerX = 0, blockStartPointerY = 0;
-let blockStartTranslateX = 0, blockStartTranslateY = 0;
-let blockBaseLeft = 0, blockBaseRight = 0;
-let blockBaseTop = 0, blockBaseBottom = 0;
 
 unifiedBlock.addEventListener('mousedown', startDragBlock);
 document.addEventListener('mousemove', dragBlock);
@@ -1246,17 +1241,9 @@ function startDragBlock(e) {
     unifiedBlock.classList.remove('spring-anim');
     unifiedBlock.classList.add('dragging');
 
-    blockStartPointerX = pointer.clientX;
-    blockStartPointerY = pointer.clientY;
-    blockStartTranslateX = blockCurrentX;
-    blockStartTranslateY = blockCurrentY;
-
-    const rect = unifiedBlock.getBoundingClientRect();
-
-    blockBaseLeft = rect.left - blockCurrentX;
-    blockBaseRight = rect.right - blockCurrentX;
-    blockBaseTop = rect.top - blockCurrentY;
-    blockBaseBottom = rect.bottom - blockCurrentY;
+    if (window.MonolithOrb) {
+        window.MonolithOrb.beginNativeDrag(pointer.screenX, pointer.screenY);
+    }
 
     if (e.cancelable) e.preventDefault();
 }
@@ -1266,13 +1253,11 @@ function dragBlock(e) {
     if (e.cancelable) e.preventDefault();
 
     const pointer = e.type === 'touchmove' ? e.touches[0] : e;
-    const clientX = pointer.clientX;
-    const clientY = pointer.clientY;
 
     if (unifiedBlock.dataset.pendingNavItem === 'true') {
         const moveDist = Math.hypot(
-            clientX - Number(unifiedBlock.dataset.navDownX || clientX),
-            clientY - Number(unifiedBlock.dataset.navDownY || clientY)
+            pointer.clientX - Number(unifiedBlock.dataset.navDownX || pointer.clientX),
+            pointer.clientY - Number(unifiedBlock.dataset.navDownY || pointer.clientY)
         );
 
         if (moveDist > 8) {
@@ -1280,31 +1265,30 @@ function dragBlock(e) {
         }
     }
 
-    blockCurrentX =
-        blockStartTranslateX + clientX - blockStartPointerX;
-
-    blockCurrentY =
-        blockStartTranslateY + clientY - blockStartPointerY;
-
-    unifiedBlock.style.transform =
-        `translate(${blockCurrentX.toFixed(1)}px, ${blockCurrentY.toFixed(1)}px)`;
+    if (window.MonolithOrb) {
+        window.MonolithOrb.moveNativeDrag(pointer.screenX, pointer.screenY);
     }
-    function stopDragBlock(e) {
-        if (!isDraggingBlock) return;
-        isDraggingBlock = false;
-        unifiedBlock.classList.remove('dragging');
-        setTimeout(() => {
-            unifiedBlock.dataset.pendingNavItem = 'false';
-            unifiedBlock.dataset.suppressedClick = 'false';
-        }, 50);
-        if (fxState.lightSweepSpring) {
-            unifiedBlock.classList.add('spring-anim');
-            unifiedBlock.style.transform = `translate(${blockCurrentX.toFixed(1)}px, ${blockCurrentY.toFixed(1)}px)`;
-            triggerLightSweep(mainNavbar);
-            setTimeout(() => unifiedBlock.classList.remove('spring-anim'), 560);
-        }
+}
+
+function stopDragBlock(e) {
+    if (!isDraggingBlock) return;
+    isDraggingBlock = false;
+
+    if (window.MonolithOrb) {
+        window.MonolithOrb.endNativeDrag();
     }
 
+    unifiedBlock.classList.remove('dragging');
+
+    setTimeout(() => {
+        unifiedBlock.dataset.pendingNavItem = 'false';
+        unifiedBlock.dataset.suppressedClick = 'false';
+    }, 50);
+
+    if (fxState.lightSweepSpring) {
+        triggerLightSweep(mainNavbar);
+    }
+}
     document.querySelectorAll('.nav-item').forEach((navEl) => {
         navEl.addEventListener('click', (ev) => {
             if (unifiedBlock.dataset.suppressedClick === 'true') {
