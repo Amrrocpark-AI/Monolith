@@ -208,7 +208,6 @@ internal class FloatingOrbHost(
         dragging = false
         dragMoved = false
     }
-}
 
     fun destroy() {
         if (attached) {
