@@ -182,7 +182,7 @@ fun compact() {
 }
 
 private fun beginDrag(x: Float, y: Float) {
-    if (!attached || expanded) return
+    if (!attached) return
 
     dragging = true
     dragMoved = false
@@ -193,7 +193,7 @@ private fun beginDrag(x: Float, y: Float) {
 }
 
 private fun moveDrag(x: Float, y: Float) {
-    if (!dragging || !attached || expanded) return
+    if (!dragging || !attached) return
 
     val deltaX = ((x - dragStartX) * density).toInt()
     val deltaY = ((y - dragStartY) * density).toInt()
