@@ -76,7 +76,11 @@ class FloatingService : Service() {
             appDatabase = AppDatabase(applicationContext)
 
             startForegroundService()
-            setupFloatingBubble() 
+            setupFloatingBubble()
+
+            floatingOrbHost = FloatingOrbHost(this).also {
+                it.show()
+            }
             
             audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
