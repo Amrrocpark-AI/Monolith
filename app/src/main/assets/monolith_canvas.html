@@ -3699,17 +3699,21 @@ let activeConversationId = null;
 
         return found.cssBg;
             }
-      function renderCards() {
+      function renderCards() {     
         const dissolvingElements = Array.from(
-          cardsContainer.querySelectorAll('.msg-card.dissolving-out')
+          cardsContainer.querySelectorAll('.card-unit.dissolving-out')
         );
 
         const preservedDeleteElements = [];
         const preservedDeleteIds = new Set();
 
         dissolvingElements.forEach(element => {
-          const messageId = element.id.startsWith('message-')
-            ? element.id.slice(8)
+          const cardId = String(
+            element.getAttribute('data-card-id') || ''
+          );
+
+          const messageId = cardId.startsWith('message-')
+            ? cardId.slice(8)
             : '';
 
           if (
