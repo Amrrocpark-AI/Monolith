@@ -36,9 +36,9 @@ import kotlin.math.abs
 class FloatingService : Service() {
 
     private lateinit var windowManager: WindowManager
-    private lateinit var floatingBubbleView: View 
-    private var floatingHubView: View? = null 
-    
+    private lateinit var floatingBubbleView: View
+    private var floatingHubView: View? = null
+    private var floatingOrbHost: FloatingOrbHost? = null
     private lateinit var bubbleLayoutParams: WindowManager.LayoutParams
     private var hubLayoutParams: WindowManager.LayoutParams? = null 
 
