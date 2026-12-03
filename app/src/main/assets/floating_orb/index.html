@@ -952,6 +952,10 @@
         syncOrbVisibilityWithMainUI();
         unifiedBlock.classList.remove('spring-anim');
         unifiedBlock.style.transform = `translate(0px, 0px)`;
+
+        if (window.MonolithOrb) {
+            window.MonolithOrb.requestCompact();
+        }
     }
 
     function resetOrbToCenter(withSpring) {
