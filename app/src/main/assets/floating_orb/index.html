@@ -1531,16 +1531,32 @@
         ctx.clearRect(0, 0, w, h);
     }
 
+    let animationFrameId = 0;
+
+    function scheduleAnimationFrame() {
+        if (animationFrameId !== 0 || document.hidden) return;
+        animationFrameId = requestAnimationFrame(animateFrame);
+    }
+
     function animateFrame(now) {
+        animationFrameId = 0;
+
         const timeSec = now * 0.001;
-        const isZoneActive = vortexDropZone.classList.contains('visible') || isAbsorbing || shockwaveProgress > 0;
+        const isZoneActive =
+            vortexDropZone.classList.contains('visible') ||
+            isAbsorbing ||
+            shockwaveProgress > 0;
 
         let targetIntensity = 0;
+
         if (isAbsorbing) {
             targetIntensity = 1;
         } else if (isDraggingOrb) {
             const geom = getVortexCenterInOrbSpace();
-            targetIntensity = Math.max(0.28, Math.min(1, 1 - geom.dist / PULL_RADIUS + 0.25));
+            targetIntensity = Math.max(
+                0.28,
+                Math.min(1, 1 - geom.dist / PULL_RADIUS + 0.25)
+            );
         } else if (vortexDropZone.classList.contains('visible')) {
             targetIntensity = 0.75;
         }
@@ -1554,6 +1570,7 @@
 
         const vW = vortexDropZone.clientWidth || 250;
         const vH = vortexDropZone.clientHeight || 185;
+
         vCtx.clearRect(0, 0, vW, vH);
 
         if (isZoneActive || vortexIntensity > 0.02) {
@@ -1570,6 +1587,7 @@
 
         const appRect = appContainer.getBoundingClientRect();
         const zoneRect = vortexDropZone.getBoundingClientRect();
+
         const vx = zoneRect.left + zoneRect.width * 0.5 - appRect.left;
         const vy = zoneRect.top + zoneRect.height * 0.56 - appRect.top;
         const ox = appRect.width * 0.5 + currentX;
@@ -1586,10 +1604,43 @@
             fxState.spacetimeDistortion ? vortexIntensity : 0
         );
 
-        requestAnimationFrame(animateFrame);
+        const needsNextFrame =
+            !document.hidden &&
+            (
+                isZoneActive ||
+                isDraggingOrb ||
+                isAbsorbing ||
+                shockwaveProgress > 0 ||
+                vortexIntensity > 0.02
+            );
+
+        if (needsNextFrame) {
+            animationFrameId = requestAnimationFrame(animateFrame);
+        } else {
+            vCtx.clearRect(0, 0, vW, vH);
+            sCtx.clearRect(0, 0, appRect.width, appRect.height);
+        }
     }
 
-    requestAnimationFrame(animateFrame);
+    document.addEventListener('pointerdown', scheduleAnimationFrame, { passive: true });
+    document.addEventListener('touchstart', scheduleAnimationFrame, { passive: true });
+    document.addEventListener('click', scheduleAnimationFrame, true);
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            if (animationFrameId !== 0) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = 0;
+            }
+        } else if (
+            vortexDropZone.classList.contains('visible') ||
+            isDraggingOrb ||
+            isAbsorbing ||
+            shockwaveProgress > 0
+        ) {
+            scheduleAnimationFrame();
+        }
+    });
 </script>
 
 </body>
