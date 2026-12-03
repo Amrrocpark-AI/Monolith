@@ -997,20 +997,46 @@
         triggerLightSweep(mainNavbar);
     }
 
+
+    let externalVortexCenter = null;
+
+    window.setMonolithExternalVortexCenter = function(screenX, screenY) {
+        if (!Number.isFinite(screenX) || !Number.isFinite(screenY)) {
+            externalVortexCenter = null;
+            return;
+        }
+
+        externalVortexCenter = { x: screenX, y: screenY };
+    };
+
     function getVortexCenterInOrbSpace() {
         const appRect = appContainer.getBoundingClientRect();
         const orbCenterX = appRect.left + appRect.width * 0.5 + currentX;
         const orbCenterY = appRect.top + appRect.height * 0.5 + currentY;
 
-        const zoneRect = vortexDropZone.getBoundingClientRect();
-        const vortexX = zoneRect.left + zoneRect.width * 0.5;
-        const vortexY = zoneRect.top + zoneRect.height * 0.56;
+        let vortexX;
+        let vortexY;
+
+        if (externalVortexCenter) {
+            vortexX = externalVortexCenter.x;
+            vortexY = externalVortexCenter.y;
+        } else {
+            const zoneRect = vortexDropZone.getBoundingClientRect();
+            vortexX = zoneRect.left + zoneRect.width * 0.5;
+            vortexY = zoneRect.top + zoneRect.height * 0.56;
+        }
 
         const dx = vortexX - orbCenterX;
         const dy = vortexY - orbCenterY;
         const dist = Math.hypot(dx, dy);
 
-        return { dx, dy, dist, vortexX: vortexX - appRect.left, vortexY: vortexY - appRect.top };
+        return {
+            dx,
+            dy,
+            dist,
+            vortexX: vortexX - appRect.left,
+            vortexY: vortexY - appRect.top
+        };
     }
 
     function applyEdgeBounceIfNeeded() {
