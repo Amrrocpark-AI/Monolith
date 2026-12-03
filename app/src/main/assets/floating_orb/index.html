@@ -1280,29 +1280,15 @@ function dragBlock(e) {
         }
     }
 
-    const appRect = appContainer.getBoundingClientRect();
-
-    const minX = appRect.left - blockBaseLeft;
-    const maxX = appRect.right - blockBaseRight;
-    const minY = appRect.top - blockBaseTop;
-    const maxY = appRect.bottom - blockBaseBottom;
-
-    const requestedX =
+    blockCurrentX =
         blockStartTranslateX + clientX - blockStartPointerX;
-    const requestedY =
+
+    blockCurrentY =
         blockStartTranslateY + clientY - blockStartPointerY;
-
-    blockCurrentX = minX <= maxX
-        ? Math.max(minX, Math.min(maxX, requestedX))
-        : (minX + maxX) / 2;
-
-    blockCurrentY = minY <= maxY
-        ? Math.max(minY, Math.min(maxY, requestedY))
-        : (minY + maxY) / 2;
 
     unifiedBlock.style.transform =
         `translate(${blockCurrentX.toFixed(1)}px, ${blockCurrentY.toFixed(1)}px)`;
-}
+    }
     function stopDragBlock(e) {
         if (!isDraggingBlock) return;
         isDraggingBlock = false;
