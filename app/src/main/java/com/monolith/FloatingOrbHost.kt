@@ -13,7 +13,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import kotlin.math.max
+import kotlin.math.abs
 
 internal class FloatingOrbHost(
     context: Context,
