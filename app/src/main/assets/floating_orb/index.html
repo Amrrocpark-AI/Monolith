@@ -1114,27 +1114,36 @@
     document.addEventListener('touchmove', dragOrb, {passive: false});
     document.addEventListener('touchend', stopDragOrb);
 
+
     function startDragOrb(e) {
         if (appContainer.classList.contains('main-ui-open') || isAbsorbing) return;
+
         clearTimeout(previewTimer);
         isDraggingOrb = true;
         orbMovedDistance = 0;
+
         orb.style.transition = '';
         orb.classList.remove('spring-bounce');
         orb.classList.add('dragging');
+
         resizeCanvases();
         vortexDropZone.classList.add('visible');
+
         if (fxState.spacetimeDistortion) {
             spacetimeWarpLayer.classList.add('active');
         }
-        
-        if (e.type === 'touchstart') {
-            orbStartX = e.touches[0].clientX - currentX;
-            orbStartY = e.touches[0].clientY - currentY;
-        } else {
-            orbStartX = e.clientX - currentX;
-            orbStartY = e.clientY - currentY;
+
+        const pointer = e.type === 'touchstart'
+            ? e.touches[0]
+            : e;
+
+        orbStartX = pointer.screenX;
+        orbStartY = pointer.screenY;
+
+        if (window.MonolithOrb) {
+            window.MonolithOrb.beginNativeDrag(orbStartX, orbStartY);
         }
+
         if (e.cancelable) e.preventDefault();
     }
 
@@ -1142,15 +1151,24 @@
         if (!isDraggingOrb || isAbsorbing) return;
         if (e.cancelable) e.preventDefault();
 
-        let clientX = e.type === 'touchmove' ? e.touches[0].clientX : e.clientX;
-        let clientY = e.type === 'touchmove' ? e.touches[0].clientY : e.clientY;
+        const pointer = e.type === 'touchmove'
+            ? e.touches[0]
+            : e;
 
-        const dx = (clientX - orbStartX) - currentX;
-        const dy = (clientY - orbStartY) - currentY;
+        const clientX = pointer.screenX;
+        const clientY = pointer.screenY;
+
+        const dx = clientX - orbStartX - currentX;
+        const dy = clientY - orbStartY - currentY;
+
         orbMovedDistance += Math.abs(dx) + Math.abs(dy);
 
         currentX = clientX - orbStartX;
         currentY = clientY - orbStartY;
+
+        if (window.MonolithOrb) {
+            window.MonolithOrb.moveNativeDrag(clientX, clientY);
+        }
 
         const tiltX = Math.max(-18, Math.min(18, dx * 0.8));
         const tiltY = Math.max(-18, Math.min(18, -dy * 0.8));
@@ -1158,8 +1176,6 @@
         const geom = getVortexCenterInOrbSpace();
         const proximity = Math.max(0, Math.min(1, 1 - geom.dist / PULL_RADIUS));
 
-        let renderX = currentX;
-        let renderY = currentY;
         let pullScale = 1;
         let tidalStretchY = 1;
         let spinDeg = 0;
@@ -1167,23 +1183,30 @@
 
         if (proximity > 0) {
             const pullFactor = Math.pow(proximity, 1.45) * 0.42;
-            renderX = currentX + geom.dx * pullFactor;
-            renderY = currentY + geom.dy * pullFactor;
             pullScale = Math.max(0.36, 1 - proximity * 0.56);
             tidalStretchY = 1 + proximity * 0.28;
             spinDeg = proximity * 240 * (geom.dx >= 0 ? 1 : -1);
             orbOpacity = Math.max(0.35, 1 - proximity * 0.55);
         }
 
-        orb.style.transform = `translate(calc(-50% + ${renderX.toFixed(1)}px), calc(-50% + ${renderY.toFixed(1)}px)) rotateX(${tiltY.toFixed(1)}deg) rotateY(${tiltX.toFixed(1)}deg)`;
-        orbInner.style.transform = `scale(${(pullScale * 0.94).toFixed(3)}, ${(pullScale * tidalStretchY).toFixed(3)}) rotate(${spinDeg.toFixed(1)}deg)`;
+        orb.style.transform =
+            `translate(-50%, -50%) rotateX(${tiltY.toFixed(1)}deg) rotateY(${tiltX.toFixed(1)}deg)`;
+
+        orbInner.style.transform =
+            `scale(${(pullScale * 0.94).toFixed(3)}, ${(pullScale * tidalStretchY).toFixed(3)}) rotate(${spinDeg.toFixed(1)}deg)`;
+
         orbInner.style.opacity = orbOpacity.toFixed(2);
     }
 
     function stopDragOrb(e) {
         if (!isDraggingOrb) return;
+
         isDraggingOrb = false;
         orb.classList.remove('dragging');
+
+        if (window.MonolithOrb) {
+            window.MonolithOrb.endNativeDrag();
+        }
 
         if (orbMovedDistance < 10) {
             vortexDropZone.classList.remove('visible');
@@ -1201,6 +1224,7 @@
         }
 
         const geom = getVortexCenterInOrbSpace();
+
         if (geom.dist <= CAPTURE_RADIUS) {
             runSpiralAbsorption();
             return;
@@ -1209,11 +1233,9 @@
         vortexDropZone.classList.remove('visible');
         spacetimeWarpLayer.classList.remove('active');
 
-        if (!applyEdgeBounceIfNeeded()) {
-            orbInner.style.transform = `scale(1) rotate(0deg)`;
-            orbInner.style.opacity = '1';
-            orb.style.transform = `translate(calc(-50% + ${currentX.toFixed(1)}px), calc(-50% + ${currentY.toFixed(1)}px))`;
-        }
+        orbInner.style.transform = `scale(1) rotate(0deg)`;
+        orbInner.style.opacity = '1';
+        orb.style.transform = `translate(-50%, -50%)`;
     }
 
     let isDraggingBlock = false;
