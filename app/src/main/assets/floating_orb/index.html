@@ -1009,10 +1009,14 @@
         externalVortexCenter = { x: screenX, y: screenY };
     };
 
+
     function getVortexCenterInOrbSpace() {
         const appRect = appContainer.getBoundingClientRect();
-        const orbCenterX = appRect.left + appRect.width * 0.5 + currentX;
-        const orbCenterY = appRect.top + appRect.height * 0.5 + currentY;
+
+        const orbCenterX = appRect.left + appRect.width * 0.5
+            + (externalVortexCenter ? 0 : currentX);
+        const orbCenterY = appRect.top + appRect.height * 0.5
+            + (externalVortexCenter ? 0 : currentY);
 
         let vortexX;
         let vortexY;
