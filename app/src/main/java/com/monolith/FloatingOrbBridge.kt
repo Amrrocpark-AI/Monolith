@@ -13,6 +13,15 @@ internal class FloatingOrbBridge(
         fun onDragStarted(x: Float, y: Float)
         fun onDragMoved(x: Float, y: Float)
         fun onDragEnded()
+
+        fun onVortexStateChanged(
+            screenX: Float,
+            screenY: Float,
+            shown: Boolean,
+            dragging: Boolean,
+            absorbing: Boolean,
+            mode: String
+        ) {}
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -45,6 +54,27 @@ internal class FloatingOrbBridge(
     fun endNativeDrag() {
         mainHandler.post {
             listener.onDragEnded()
+        }
+    }
+
+    @JavascriptInterface
+    fun updateVortexState(
+        screenX: Float,
+        screenY: Float,
+        shown: Boolean,
+        dragging: Boolean,
+        absorbing: Boolean,
+        mode: String
+    ) {
+        mainHandler.post {
+            listener.onVortexStateChanged(
+                screenX,
+                screenY,
+                shown,
+                dragging,
+                absorbing,
+                if (mode == "galactic") "galactic" else "xyz"
+            )
         }
     }
 }
