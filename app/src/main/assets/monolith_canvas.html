@@ -4688,7 +4688,6 @@ function resetConversationCanvasState() {
 
         return true;
     },
-
     playDeleteAnimation(messageId, requestId, conversationId) {
         const safeMessageId = String(messageId || '').trim();
         const safeRequestId = String(requestId || '').trim();
@@ -4707,11 +4706,17 @@ function resetConversationCanvasState() {
             card => String(card.messageId) === safeMessageId
         );
 
-        const cardElement = document.getElementById(
-            `message-${safeMessageId}`
+        if (!message) return false;
+
+        const cardUnit = Array.from(
+            cardsContainer.querySelectorAll('.card-unit')
+        ).find(
+            unit =>
+                String(unit.getAttribute('data-card-id')) ===
+                String(message.id)
         );
 
-        if (!message || !cardElement) return false;
+        if (!cardUnit) return false;
 
         this.pendingDeleteMessageIds =
             this.pendingDeleteMessageIds || new Set();
@@ -4743,18 +4748,23 @@ function resetConversationCanvasState() {
 
         if (!pixelDissolveConfig.enabled) {
             finish();
-            return false;
+            return true;
         }
 
-        cardElement.classList.add('dissolving-out');
+        cardUnit.classList.add('dissolving-out');
 
         try {
-            playCardPixelDissolve(message, cardElement, finish);
-            return true;
+            const animationStarted = playCardPixelDissolve(
+                message,
+                cardUnit,
+                finish
+            );
+
+            return animationStarted === true || completed;
         } catch (error) {
             console.error('Delete animation request failed:', error);
             finish();
-            return false;
+            return true;
         }
     },
     setMessages(messages, conversationId) {
