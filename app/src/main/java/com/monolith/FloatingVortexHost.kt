@@ -131,7 +131,7 @@ internal class FloatingVortexHost(context: Context) {
     }
 
     /**
-     * Returns the actual center of the independent vortex window
+     * Returns the actual vortex capture point
      * in absolute screen pixels.
      */
     fun getCenterOnScreen(): Pair<Float, Float> {
@@ -146,7 +146,7 @@ internal class FloatingVortexHost(context: Context) {
 
         return Pair(
             location[0] + actualWidth / 2f,
-            location[1] + actualHeight / 2f
+            location[1] + actualHeight * 0.56f
         )
     }
 
