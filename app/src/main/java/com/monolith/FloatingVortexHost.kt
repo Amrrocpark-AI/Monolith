@@ -108,6 +108,9 @@ internal class FloatingVortexHost(context: Context) {
     /**
      * Coordinates are absolute screen pixels, matching MotionEvent.rawX/rawY.
      */
+    /**
+     * Coordinates are absolute screen pixels, matching MotionEvent.rawX/rawY.
+     */
     fun updateOrbState(
         orbScreenX: Float,
         orbScreenY: Float,
@@ -125,6 +128,26 @@ internal class FloatingVortexHost(context: Context) {
             mode = if (mode == "galactic") "galactic" else "xyz"
         )
         dispatchPendingState()
+    }
+
+    /**
+     * Returns the actual center of the independent vortex window
+     * in absolute screen pixels.
+     */
+    fun getCenterOnScreen(): Pair<Float, Float> {
+        val location = IntArray(2)
+        root.getLocationOnScreen(location)
+
+        val actualWidth = root.width.takeIf { it > 0 }
+            ?: layoutParams.width
+
+        val actualHeight = root.height.takeIf { it > 0 }
+            ?: layoutParams.height
+
+        return Pair(
+            location[0] + actualWidth / 2f,
+            location[1] + actualHeight / 2f
+        )
     }
 
     private fun dispatchPendingState() {
