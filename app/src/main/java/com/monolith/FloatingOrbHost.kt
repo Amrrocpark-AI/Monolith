@@ -135,26 +135,37 @@ internal class FloatingOrbHost(
     }
 
     fun expand() {
-    if (!attached || expanded) return
+        if (!attached || expanded) return
 
-    val metrics = appContext.resources.displayMetrics
-    val availableWidth = (metrics.widthPixels - dp(32)).coerceAtLeast(dp(1))
-    val availableHeight = (metrics.heightPixels - dp(160)).coerceAtLeast(dp(1))
+        compactStartX = layoutParams.x
+        compactStartY = layoutParams.y
 
-    layoutParams.width = minOf(dp(440), availableWidth)
-    layoutParams.height = minOf(dp(420), availableHeight)
-    layoutParams.x = (metrics.widthPixels - layoutParams.width) / 2
-    layoutParams.y = (metrics.heightPixels - layoutParams.height) / 2
+        val metrics = appContext.resources.displayMetrics
+        val availableWidth = (metrics.widthPixels - dp(32)).coerceAtLeast(dp(1))
+        val availableHeight = (metrics.heightPixels - dp(160)).coerceAtLeast(dp(1))
 
-    windowManager.updateViewLayout(root, layoutParams)
-    expanded = true
-}
+        layoutParams.width = minOf(dp(440), availableWidth)
+        layoutParams.height = minOf(dp(420), availableHeight)
+        layoutParams.x = (metrics.widthPixels - layoutParams.width) / 2
+        layoutParams.y = (metrics.heightPixels - layoutParams.height) / 2
+
+        windowManager.updateViewLayout(root, layoutParams)
+        expanded = true
+    }
 
     fun compact() {
         if (!attached || !expanded) return
 
+        val metrics = appContext.resources.displayMetrics
+
         layoutParams.width = dp(80)
         layoutParams.height = dp(80)
+
+        val maxX = (metrics.widthPixels - layoutParams.width).coerceAtLeast(0)
+        val maxY = (metrics.heightPixels - layoutParams.height).coerceAtLeast(0)
+
+        layoutParams.x = compactStartX.coerceIn(0, maxX)
+        layoutParams.y = compactStartY.coerceIn(0, maxY)
 
         windowManager.updateViewLayout(root, layoutParams)
         expanded = false
