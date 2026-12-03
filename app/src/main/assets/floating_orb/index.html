@@ -1186,6 +1186,11 @@
             spacetimeWarpLayer.classList.remove('active');
             orbInner.style.transform = `scale(1) rotate(0deg)`;
             orbInner.style.opacity = '1';
+
+            if (window.MonolithOrb) {
+                window.MonolithOrb.requestExpand();
+            }
+
             appContainer.classList.add('main-ui-open');
             syncOrbVisibilityWithMainUI();
             return;
