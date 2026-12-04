@@ -105,14 +105,20 @@ internal class FloatingOrbHost(
                 stream: String,
                 requestId: String
             ) {
-                onVolumeStateRequested(stream, requestId)
+                this@FloatingOrbHost.onVolumeStateRequested.invoke(
+                    stream,
+                    requestId
+                )
             }
 
             override fun onVolumeLevelChanged(
                 stream: String,
                 percent: Int
             ) {
-                onVolumeLevelChanged(stream, percent)
+                this@FloatingOrbHost.onVolumeLevelChanged.invoke(
+                    stream,
+                    percent
+                )
             }
 
             override fun onVortexStateChanged(
