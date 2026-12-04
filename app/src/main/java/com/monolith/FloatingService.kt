@@ -437,6 +437,44 @@ class FloatingService : Service() {
             streamSelectorView?.let { windowManager.addView(it, params) }
         } catch (e: Exception) { e.printStackTrace() }
     }
+    private fun resolveAudioStream(stream: String): Int? {
+        return when (stream) {
+            "media" -> AudioManager.STREAM_MUSIC
+            "ring" -> AudioManager.STREAM_RING
+            "alarm" -> AudioManager.STREAM_ALARM
+            else -> null
+        }
+    }
+
+    private fun publishVolumeState(streamKey: String, requestId: String) {
+        val stream = resolveAudioStream(streamKey) ?: return
+        val maxVolume = audioManager.getStreamMaxVolume(stream)
+        val currentVolume = audioManager.getStreamVolume(stream)
+        val percent = if (maxVolume > 0) {
+            (currentVolume * 100) / maxVolume
+        } else {
+            0
+        }
+
+        floatingOrbHost?.sendVolumeState(
+            requestId,
+            streamKey,
+            percent,
+            maxVolume,
+            currentVolume
+        )
+    }
+
+    private fun updateVolumeLevel(streamKey: String, percent: Int) {
+        val stream = resolveAudioStream(streamKey) ?: return
+        val maxVolume = audioManager.getStreamMaxVolume(stream)
+        if (maxVolume <= 0) return
+
+        val targetVolume = (percent.coerceIn(0, 100) * maxVolume) / 100
+        audioManager.setStreamVolume(stream, targetVolume, 0)
+        vibratePhone(20)
+        publishVolumeState(streamKey, "")
+    }
 
     private fun toggleResizePanel() {
         if (resizePanelView != null) {
