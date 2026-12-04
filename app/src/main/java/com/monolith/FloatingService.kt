@@ -87,8 +87,11 @@ class FloatingService : Service() {
             audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
 
-            floatingOrbHost = FloatingOrbHost(
+                        floatingOrbHost = FloatingOrbHost(
                 context = this,
+                onVolumePanelRequested = {
+                    toggleVolumePanel()
+                },
                 onVolumeStateRequested = { stream, requestId ->
                     publishVolumeState(stream, requestId)
                 },
