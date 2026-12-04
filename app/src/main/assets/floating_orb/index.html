@@ -1318,7 +1318,6 @@ function startDragBlock(e) {
 
 function dragBlock(e) {
     if (!isDraggingBlock) return;
-    if (e.cancelable) e.preventDefault();
 
     const pointer = e.type === 'touchmove' ? e.touches[0] : e;
 
@@ -1340,10 +1339,12 @@ function dragBlock(e) {
             pointer.clientY - Number(unifiedBlock.dataset.navDownY || pointer.clientY)
         );
 
-        if (moveDist > 8) {
-            unifiedBlock.dataset.suppressedClick = 'true';
-        }
+        if (moveDist <= 8) return;
+
+        unifiedBlock.dataset.suppressedClick = 'true';
     }
+
+    if (e.cancelable) e.preventDefault();
 
     if (window.MonolithOrb) {
         window.MonolithOrb.moveNativeDrag(pointer.screenX, pointer.screenY);
