@@ -19,6 +19,7 @@ internal class FloatingOrbHost(
     context: Context,
     private val onExpand: () -> Unit = {},
     private val onCompact: () -> Unit = {},
+    private val onVolumePanelRequested: () -> Unit = {},
     private val getVortexCenterOnScreen: () -> Pair<Float, Float>? = { null },
     private val onVortexUpdate: (
         Float,
