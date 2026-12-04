@@ -187,6 +187,30 @@ internal class FloatingOrbHost(
         publishVortexState(shown = false)
     }
 
+    fun sendVolumeState(
+        requestId: String,
+        stream: String,
+        percent: Int,
+        max: Int,
+        current: Int
+    ) {
+        val payload = org.json.JSONObject()
+            .put("requestId", requestId)
+            .put("stream", stream)
+            .put("percent", percent.coerceIn(0, 100))
+            .put("max", max.coerceAtLeast(0))
+            .put("current", current.coerceAtLeast(0))
+            .toString()
+
+        webView.post {
+            if (!attached) return@post
+
+            webView.evaluateJavascript(
+                "window.onMonolithVolumeState?.($payload);",
+                null
+            )
+        }
+    }
     private fun publishVortexState(
         shown: Boolean = dragging,
         absorbing: Boolean = false
