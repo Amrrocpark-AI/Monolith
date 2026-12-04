@@ -360,7 +360,7 @@ jobs:
 
             mkdir -p "$TEST_DIR"
 
-            echo "Running MONOLITH database instrumentation tests..."              
+            echo "Running MONOLITH database instrumentation tests..."
             gradle --no-daemon --stacktrace connectedDebugAndroidTest \
               > "$TEST_DIR/android-instrumentation.log" 2>&1
             TEST_STATUS=$?
