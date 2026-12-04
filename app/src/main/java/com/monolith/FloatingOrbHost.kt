@@ -97,9 +97,22 @@ internal class FloatingOrbHost(
             override fun onDragEnded() {
                 endDrag()
             }
-
             override fun onVolumePanelRequested() {
                 onVolumePanelRequested()
+            }
+
+            override fun onVolumeStateRequested(
+                stream: String,
+                requestId: String
+            ) {
+                onVolumeStateRequested(stream, requestId)
+            }
+
+            override fun onVolumeLevelChanged(
+                stream: String,
+                percent: Int
+            ) {
+                onVolumeLevelChanged(stream, percent)
             }
 
             override fun onVortexStateChanged(
