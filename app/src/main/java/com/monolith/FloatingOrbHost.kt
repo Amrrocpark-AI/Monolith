@@ -98,7 +98,7 @@ internal class FloatingOrbHost(
                 endDrag()
             }
             override fun onVolumePanelRequested() {
-                onVolumePanelRequested()
+                this@FloatingOrbHost.onVolumePanelRequested.invoke()
             }
 
             override fun onVolumeStateRequested(
