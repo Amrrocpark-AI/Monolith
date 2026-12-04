@@ -84,8 +84,17 @@ class FloatingService : Service() {
                 it.show()
             }
 
+            audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+
             floatingOrbHost = FloatingOrbHost(
                 context = this,
+                onVolumeStateRequested = { stream, requestId ->
+                    publishVolumeState(stream, requestId)
+                },
+                onVolumeLevelChanged = { stream, percent ->
+                    updateVolumeLevel(stream, percent)
+                },
                 getVortexCenterOnScreen = {
                     floatingVortexHost?.getCenterOnScreen()
                 },
@@ -102,9 +111,6 @@ class FloatingService : Service() {
             ).also {
                 it.show()
             }
-
-            audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
 
             prefs.edit().putBoolean("bubble_enabled", true).apply()
         } catch (e: Exception) {
