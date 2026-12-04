@@ -1257,6 +1257,9 @@
     }
 
 let isDraggingBlock = false;
+let stageLongPressTimer = null;
+let stagePressStartX = 0;
+let stagePressStartY = 0;
 
 unifiedBlock.addEventListener('mousedown', startDragBlock);
 document.addEventListener('mousemove', dragBlock);
@@ -1264,6 +1267,7 @@ document.addEventListener('mouseup', stopDragBlock);
 unifiedBlock.addEventListener('touchstart', startDragBlock, {passive: false});
 document.addEventListener('touchmove', dragBlock, {passive: false});
 document.addEventListener('touchend', stopDragBlock);
+document.addEventListener('touchcancel', stopDragBlock);
 
 function startDragBlock(e) {
     if (e.target.closest('.customize-btn')) return;
@@ -1276,6 +1280,27 @@ function startDragBlock(e) {
         unifiedBlock.dataset.navDownY = pointer.clientY;
     } else {
         unifiedBlock.dataset.pendingNavItem = 'false';
+    }
+
+    if (e.target.closest('.stage') &&
+        appContainer.classList.contains('main-ui-open')) {
+
+        clearTimeout(stageLongPressTimer);
+
+        stagePressStartX = pointer.clientX;
+        stagePressStartY = pointer.clientY;
+
+        stageLongPressTimer = setTimeout(() => {
+            stageLongPressTimer = null;
+            isDraggingBlock = false;
+
+            if (window.MonolithOrb) {
+                window.MonolithOrb.endNativeDrag();
+            }
+
+            unifiedBlock.classList.remove('dragging');
+            backToOrb();
+        }, 500);
     }
 
     isDraggingBlock = true;
@@ -1295,6 +1320,18 @@ function dragBlock(e) {
 
     const pointer = e.type === 'touchmove' ? e.touches[0] : e;
 
+    if (stageLongPressTimer !== null) {
+        const stageMove = Math.hypot(
+            pointer.clientX - stagePressStartX,
+            pointer.clientY - stagePressStartY
+        );
+
+        if (stageMove > 8) {
+            clearTimeout(stageLongPressTimer);
+            stageLongPressTimer = null;
+        }
+    }
+
     if (unifiedBlock.dataset.pendingNavItem === 'true') {
         const moveDist = Math.hypot(
             pointer.clientX - Number(unifiedBlock.dataset.navDownX || pointer.clientX),
@@ -1312,6 +1349,9 @@ function dragBlock(e) {
 }
 
 function stopDragBlock(e) {
+    clearTimeout(stageLongPressTimer);
+    stageLongPressTimer = null;
+
     if (!isDraggingBlock) return;
     isDraggingBlock = false;
 
