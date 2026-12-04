@@ -46,6 +46,21 @@ trap collect_failure EXIT
 
 echo "=== MONOLITH ANDROID VALIDATION ==="
 
+echo "Running MONOLITH database instrumentation tests..."
+
+if gradle --no-daemon --stacktrace connectedDebugAndroidTest \
+  > "$TEST_DIR/android-instrumentation.log" 2>&1; then
+  cat "$TEST_DIR/android-instrumentation.log"
+  echo "Database instrumentation tests passed."
+else
+  TEST_STATUS=$?
+  cat "$TEST_DIR/android-instrumentation.log"
+  echo "ANDROID_INSTRUMENTATION_STATUS=FAIL"
+  echo "ANDROID_INSTRUMENTATION_EXIT_CODE=$TEST_STATUS"
+  echo "::error::ANDROID_INSTRUMENTATION_TESTS_FAILED"
+  exit "$TEST_STATUS"
+fi
+
 adb wait-for-device
 
 BOOT_STATUS="$(adb shell getprop sys.boot_completed | tr -d '\r')"
