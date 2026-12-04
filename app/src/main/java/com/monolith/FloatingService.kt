@@ -159,13 +159,23 @@ class FloatingService : Service() {
         bubbleLayoutParams.y = 300
 
         val imgBubble = floatingBubbleView.findViewById<ImageView>(R.id.imgBubble)
-        
         imgBubble.setOnTouchListener(object : View.OnTouchListener {
             private var initialX = 0
             private var initialY = 0
             private var initialTouchX = 0f
             private var initialTouchY = 0f
             private var isDragging = false
+            private var longPressTriggered = false
+
+            private val touchHandler = Handler(Looper.getMainLooper())
+
+            private val longPressAction = Runnable {
+                if (!isDragging && floatingHubView != null) {
+                    longPressTriggered = true
+                    hideHub()
+                    floatingOrbHost?.compact()
+                }
+            }
 
             override fun onTouch(v: View?, event: MotionEvent?): Boolean {
                 when (event?.action) {
@@ -175,23 +185,37 @@ class FloatingService : Service() {
                         initialTouchX = event.rawX
                         initialTouchY = event.rawY
                         isDragging = false
+                        longPressTriggered = false
+
+                        touchHandler.postDelayed(longPressAction, 500)
                         return true
                     }
+
                     MotionEvent.ACTION_MOVE -> {
                         val deltaX = event.rawX - initialTouchX
                         val deltaY = event.rawY - initialTouchY
+
                         if (abs(deltaX) > 10 || abs(deltaY) > 10) {
+                            touchHandler.removeCallbacks(longPressAction)
                             isDragging = true
+
                             bubbleLayoutParams.x = initialX + deltaX.toInt()
                             bubbleLayoutParams.y = initialY + deltaY.toInt()
-                            windowManager.updateViewLayout(floatingBubbleView, bubbleLayoutParams)
+
+                            windowManager.updateViewLayout(
+                                floatingBubbleView,
+                                bubbleLayoutParams
+                            )
                             updatePanelsPosition()
-                            hideHub() 
+                            hideHub()
                         }
                         return true
                     }
+
                     MotionEvent.ACTION_UP -> {
-                        if (!isDragging) {
+                        touchHandler.removeCallbacks(longPressAction)
+
+                        if (!isDragging && !longPressTriggered) {
                             if (floatingHubView != null) {
                                 hideHub()
                             } else {
@@ -200,11 +224,15 @@ class FloatingService : Service() {
                         }
                         return true
                     }
+
+                    MotionEvent.ACTION_CANCEL -> {
+                        touchHandler.removeCallbacks(longPressAction)
+                        return true
+                    }
                 }
                 return false
             }
         })
-
         windowManager.addView(floatingBubbleView, bubbleLayoutParams)
     }
 
