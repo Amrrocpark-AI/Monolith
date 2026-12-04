@@ -478,7 +478,6 @@ class FloatingService : Service() {
 
         val targetVolume = (percent.coerceIn(0, 100) * maxVolume) / 100
         audioManager.setStreamVolume(stream, targetVolume, 0)
-        vibratePhone(20)
         publishVolumeState(streamKey, "")
     }
 
