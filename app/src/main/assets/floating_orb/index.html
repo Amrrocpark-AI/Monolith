@@ -1311,7 +1311,9 @@ function startDragBlock(e) {
         window.MonolithOrb.beginNativeDrag(pointer.screenX, pointer.screenY);
     }
 
-    if (e.cancelable) e.preventDefault();
+        if (e.cancelable && unifiedBlock.dataset.pendingNavItem !== 'true') {
+        e.preventDefault();
+        }
 }
 
 function dragBlock(e) {
