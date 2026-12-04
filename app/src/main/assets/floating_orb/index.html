@@ -713,8 +713,6 @@
                         </svg>
                         <span>Code</span>
                     </div>
-                    
-                    <!-- Schedule is the active item by default in the board -->
                     <div class="nav-item active" onclick="setActiveNav(this, 2)">
                         <svg viewBox="0 0 24 24">
                             <rect x="3.5" y="5" width="17" height="15" rx="2.5"/>
@@ -726,7 +724,6 @@
                         </svg>
                         <span>Schedule</span>
                     </div>
-                    
                     <div class="nav-item" onclick="setActiveNav(this, 3)">
                         <svg viewBox="0 0 24 24">
                             <path d="M4 5.5h16a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H9l-4.5 3v-3H4a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2z"/>
@@ -734,6 +731,14 @@
                             <path d="M7.5 14h6"/>
                         </svg>
                         <span>Message</span>
+                    </div>
+                    <div class="nav-item" onclick="openMonolithVolumePanel()">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M3 9v6h4l5 4V5L7 9H3z"/>
+                            <path d="M16 9a5 5 0 0 1 0 6"/>
+                            <path d="M18.5 6.5a9 9 0 0 1 0 11"/>
+                        </svg>
+                        <span>Volume</span>
                     </div>
                 </div>
 
@@ -749,6 +754,103 @@
                     <span>Customize</span>
                 </div>
             </div>
+
+            <div id="monolithVolumePanel" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(2,6,23,.68);backdrop-filter:blur(9px);align-items:center;justify-content:center;padding:18px;box-sizing:border-box;" onclick="if(event.target===this)closeMonolithVolumePanel()">
+                <div style="width:100%;max-width:330px;padding:22px;border:1px solid rgba(168,85,247,.42);border-radius:24px;background:linear-gradient(145deg,#15132a,#080b18 75%);box-shadow:0 20px 65px rgba(0,0,0,.55),0 0 28px rgba(139,92,246,.13);color:#f8fafc;font-family:Inter,sans-serif;box-sizing:border-box;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;">
+                        <div>
+                            <div style="font-size:15px;font-weight:800;letter-spacing:1.5px;">VOLUME CONTROL</div>
+                            <div style="font-size:10px;color:#94a3b8;margin-top:5px;">MONOLITH AUDIO SYSTEM</div>
+                        </div>
+                        <button onclick="closeMonolithVolumePanel()" style="width:34px;height:34px;border-radius:11px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-size:21px;">×</button>
+                    </div>
+
+                    <div style="display:flex;gap:7px;margin-bottom:25px;">
+                        <button id="volumeStreamMedia" onclick="selectMonolithVolumeStream('media')" style="flex:1;padding:11px 4px;border-radius:12px;border:1px solid #a78bfa;background:rgba(139,92,246,.22);color:#e9d5ff;font-size:11px;font-weight:700;">MEDIA</button>
+                        <button id="volumeStreamRing" onclick="selectMonolithVolumeStream('ring')" style="flex:1;padding:11px 4px;border-radius:12px;border:1px solid #334155;background:#111827;color:#94a3b8;font-size:11px;font-weight:700;">RING</button>
+                        <button id="volumeStreamAlarm" onclick="selectMonolithVolumeStream('alarm')" style="flex:1;padding:11px 4px;border-radius:12px;border:1px solid #334155;background:#111827;color:#94a3b8;font-size:11px;font-weight:700;">ALARM</button>
+                    </div>
+
+                    <div style="display:flex;align-items:center;justify-content:center;gap:13px;margin-bottom:20px;">
+                        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#c4b5fd" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 9v6h4l5 4V5L7 9H3z"/>
+                            <path d="M16 9a5 5 0 0 1 0 6"/>
+                            <path d="M18.5 6.5a9 9 0 0 1 0 11"/>
+                        </svg>
+                        <div id="monolithVolumePercent" style="font-size:38px;font-weight:800;letter-spacing:-2px;color:#f5f3ff;">--%</div>
+                    </div>
+
+                    <input id="monolithVolumeSlider" type="range" min="0" max="100" value="0" oninput="changeMonolithVolume(this.value)" style="width:100%;accent-color:#a78bfa;cursor:pointer;margin:0 0 12px;"/>
+                    <div style="display:flex;justify-content:space-between;color:#64748b;font-size:10px;">
+                        <span>0%</span><span>100%</span>
+                    </div>
+                    <div id="monolithVolumeStatus" style="margin-top:18px;text-align:center;color:#94a3b8;font-size:10px;">Connecting to audio system...</div>
+                </div>
+            </div>
+
+            <script>
+                let monolithVolumeStream = 'media';
+                let monolithVolumeRequestId = 0;
+
+                window.openMonolithVolumePanel = function() {
+                    const panel = document.getElementById('monolithVolumePanel');
+                    if (!panel) return;
+                    panel.style.display = 'flex';
+                    selectMonolithVolumeStream(monolithVolumeStream);
+                };
+
+                window.closeMonolithVolumePanel = function() {
+                    const panel = document.getElementById('monolithVolumePanel');
+                    if (panel) panel.style.display = 'none';
+                };
+
+                window.selectMonolithVolumeStream = function(stream) {
+                    if (!['media', 'ring', 'alarm'].includes(stream)) return;
+                    monolithVolumeStream = stream;
+
+                    ['media', 'ring', 'alarm'].forEach(key => {
+                        const button = document.getElementById('volumeStream' + key.charAt(0).toUpperCase() + key.slice(1));
+                        if (!button) return;
+                        const selected = key === stream;
+                        button.style.borderColor = selected ? '#a78bfa' : '#334155';
+                        button.style.background = selected ? 'rgba(139,92,246,.22)' : '#111827';
+                        button.style.color = selected ? '#e9d5ff' : '#94a3b8';
+                    });
+
+                    const status = document.getElementById('monolithVolumeStatus');
+                    if (status) status.textContent = 'Reading audio level...';
+
+                    const requestId = String(++monolithVolumeRequestId);
+                    if (window.MonolithOrb) {
+                        window.MonolithOrb.requestVolumeState(stream, requestId);
+                    } else if (status) {
+                        status.textContent = 'Audio bridge unavailable';
+                    }
+                };
+
+                window.changeMonolithVolume = function(value) {
+                    const percent = Math.max(0, Math.min(100, Number(value) || 0));
+                    const label = document.getElementById('monolithVolumePercent');
+                    if (label) label.textContent = percent + '%';
+
+                    if (window.MonolithOrb) {
+                        window.MonolithOrb.setVolumeLevel(monolithVolumeStream, percent);
+                    }
+                };
+
+                window.onMonolithVolumeState = function(state) {
+                    if (!state || state.stream !== monolithVolumeStream) return;
+                    if (state.requestId && state.requestId !== String(monolithVolumeRequestId)) return;
+
+                    const slider = document.getElementById('monolithVolumeSlider');
+                    const label = document.getElementById('monolithVolumePercent');
+                    const status = document.getElementById('monolithVolumeStatus');
+
+                    if (slider) slider.value = state.percent;
+                    if (label) label.textContent = state.percent + '%';
+                    if (status) status.textContent = 'Audio level synchronized';
+                };
+            </script>
 
         </div>
     </div>
