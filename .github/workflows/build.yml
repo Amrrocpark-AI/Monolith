@@ -361,11 +361,8 @@ jobs:
             mkdir -p "$TEST_DIR"
 
             echo "Running MONOLITH database instrumentation tests..."
-            if gradle --no-daemon --stacktrace connectedDebugAndroidTest > "$TEST_DIR/android-instrumentation.log" 2>&1; then
-              TEST_STATUS=0
-            else
-              TEST_STATUS=$?
-            fi
+             gradle --no-daemon --stacktrace connectedDebugAndroidTest > "$TEST_DIR/android-instrumentation.log" 2>&1
+            TEST_STATUS=$?
 
             cat "$TEST_DIR/android-instrumentation.log"
 
