@@ -1,3 +1,4 @@
+
 package com.monolith
 
 import android.os.Handler
@@ -13,6 +14,7 @@ internal class FloatingOrbBridge(
         fun onDragStarted(x: Float, y: Float)
         fun onDragMoved(x: Float, y: Float)
         fun onDragEnded()
+        fun onVolumePanelRequested() {}
 
         fun onVortexStateChanged(
             screenX: Float,
@@ -54,6 +56,13 @@ internal class FloatingOrbBridge(
     fun endNativeDrag() {
         mainHandler.post {
             listener.onDragEnded()
+        }
+    }
+
+    @JavascriptInterface
+    fun requestVolumePanel() {
+        mainHandler.post {
+            listener.onVolumePanelRequested()
         }
     }
 
