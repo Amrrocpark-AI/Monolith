@@ -311,20 +311,22 @@ internal class FloatingOrbHost(
         windowStartX = layoutParams.x
         windowStartY = layoutParams.y
 
-        getVortexCenterOnScreen()?.let { center ->
-            val webViewLocation = IntArray(2)
-            webView.getLocationOnScreen(webViewLocation)
+        if (!expanded) {
+            getVortexCenterOnScreen()?.let { center ->
+                val webViewLocation = IntArray(2)
+                webView.getLocationOnScreen(webViewLocation)
 
-            val localX = (center.first - webViewLocation[0]) / density
-            val localY = (center.second - webViewLocation[1]) / density
+                val localX = (center.first - webViewLocation[0]) / density
+                val localY = (center.second - webViewLocation[1]) / density
 
-            webView.evaluateJavascript(
-                "window.setMonolithExternalVortexCenter?.($localX, $localY);",
-                null
-            )
+                webView.evaluateJavascript(
+                    "window.setMonolithExternalVortexCenter?.($localX, $localY);",
+                    null
+                )
+            }
+
+            publishVortexState(shown = true)
         }
-
-        publishVortexState(shown = true)
     }
 
     private fun moveDrag(x: Float, y: Float) {
