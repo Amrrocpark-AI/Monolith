@@ -1624,17 +1624,8 @@ function stopDragBlock(e) {
 
         vCtx.clearRect(0, 0, vW, vH);
 
-        if (isZoneActive || vortexIntensity > 0.02) {
-            drawGalacticBlackHole(
-                vCtx,
-                vW * 0.5,
-                vH * 0.56,
-                Math.min(vW, vH) * 0.48,
-                timeSec,
-                vortexIntensity,
-                fxState.vortexMode
-            );
-        }
+        // Duplicate vortex rendering removed.
+        // The independent vortex.html remains the sole vortex renderer.
 
         const appRect = appContainer.getBoundingClientRect();
         const zoneRect = vortexDropZone.getBoundingClientRect();
