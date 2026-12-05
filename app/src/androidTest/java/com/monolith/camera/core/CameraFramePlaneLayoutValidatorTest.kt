@@ -94,7 +94,8 @@ class CameraFramePlaneLayoutValidatorTest {
         assertFalse(result.isValid)
     }
 
-        @Test
+
+    @Test
     fun rejectsUnknownPixelFormat() {
         val result = validate(
             width = 2,
@@ -143,6 +144,30 @@ class CameraFramePlaneLayoutValidatorTest {
                     pixelStride = 4
                 )
             )
+        )
+
+        assertFalse(result.isValid)
+    }
+
+    @Test
+    fun acceptsValidRgb888FrameWithRowPadding() {
+        val result = validate(
+            width = 2,
+            height = 2,
+            format = CameraPixelFormat.RGB_888,
+            planes = listOf(plane(16, 8, 3))
+        )
+
+        assertTrue(result.isValid)
+    }
+
+    @Test
+    fun rejectsRgb888FrameWithInsufficientPixelStride() {
+        val result = validate(
+            width = 2,
+            height = 2,
+            format = CameraPixelFormat.RGB_888,
+            planes = listOf(plane(16, 8, 2))
         )
 
         assertFalse(result.isValid)
