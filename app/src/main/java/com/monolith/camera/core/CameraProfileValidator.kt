@@ -116,25 +116,31 @@ object CameraProfileValidator {
         )
 
         // Video frame rate
+        val frameRateListSupport =
+            hardware.videoFrameRateSupport(profile.videoFrameRate)
+
+        val frameRateRangeSupport = rangeSupport(
+            ranges.videoFrameRate,
+            ranges.videoFrameRateDiscovered,
+            profile.videoFrameRate
+        )
+
+        val frameRateSupport = when {
+            frameRateListSupport == false ||
+                frameRateRangeSupport == false -> false
+
+            frameRateListSupport == true -> true
+
+            else -> null
+        }
+
         recordCapability(
-            hardware.videoFrameRateSupport(profile.videoFrameRate),
+            frameRateSupport,
             "Requested video frame rate is not supported.",
-            "Video frame rate support has not been verified.",
+            "Video frame rate support has not been fully verified.",
             errors,
             warnings
         )
-
-        // Additional video frame-rate range constraint
-        if (ranges.videoFrameRateDiscovered) {
-            val range = ranges.videoFrameRate
-
-            if (
-                range == null ||
-                profile.videoFrameRate !in range
-            ) {
-                errors += "Requested video frame rate is outside the hardware range."
-            }
-        }
 
         // Photo resolution
         profile.photoResolution?.let { resolution ->
