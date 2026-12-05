@@ -1097,6 +1097,14 @@
             console.warn('Customize icon preferences could not be restored.', error);
         }
 
+        const slider = document.getElementById('customizeIconSize');
+        const sizeLabel = document.getElementById('customizeIconSizeValue');
+        const colorPicker = document.getElementById('customizeIconColor');
+
+        if (slider) slider.value = customizeIconSettings.size;
+        if (sizeLabel) sizeLabel.textContent = `${customizeIconSettings.size}px`;
+        if (colorPicker) colorPicker.value = customizeIconSettings.color;
+
         applyCustomizeIconSettings();
     }
 
