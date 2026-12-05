@@ -257,57 +257,77 @@
 
         .nav-item svg { width: 22px; height: 22px; margin-bottom: 4px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: all 0.28s; }
 
-        /* Customize Button */
+        /* MONOLITH — Independent Customization Control */
         .customize-btn {
-            flex-shrink: 0;
-            width: 72px;
-            height: 72px;
-            border-radius: 50%;
-            background: radial-gradient(circle at 50% 45%, rgba(139, 92, 246, 0.34) 0%, rgba(20, 24, 38, 0.96) 72%);
+            --customize-icon-size: 38px;
+            --customize-icon-color: #e9d5ff;
+            --customize-icon-glow: rgba(192, 132, 252, 0.55);
+
+            flex: 0 0 56px;
+            width: 56px;
+            height: 56px;
+            min-width: 56px;
             display: flex;
-            flex-direction: column;
-            justify-content: center;
             align-items: center;
-            border: 1.5px solid rgba(167, 139, 250, 0.45);
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7), 0 0 18px rgba(139, 92, 246, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.12);
-            color: #e2e8f0;
-            font-size: 9.5px;
-            cursor: pointer;
-            z-index: 3;
-            transition: all 0.3s;
-            outline: none !important;
+            justify-content: center;
+
             position: relative;
+            z-index: 3;
             margin-right: -8px;
-        }
-        
-        /* Ring around customize */
-        .customize-btn::before {
-            content: '';
-            position: absolute;
-            inset: 2px;
-            border-radius: 50%;
-            border: 1px solid rgba(192, 132, 252, 0.22);
-            pointer-events: none;
+            padding: 0;
+
+            background: transparent !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            outline: none !important;
+
+            color: var(--customize-icon-color);
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
         }
 
-        .customize-btn.active { 
-            border-color: #c084fc; 
-            box-shadow: 0 0 22px rgba(168, 85, 247, 0.55); 
-            color: #f3e8ff; 
+        .customize-btn::before,
+        .customize-btn::after {
+            display: none !important;
+            content: none !important;
         }
-        
-        .customize-btn svg { width: 22px; height: 22px; margin-bottom: 2px; fill: none; stroke: #e9d5ff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(192, 132, 252, 0.65)); }
 
-        /* Connector line */
-        .connector-line {
-            position: absolute;
-            right: -10px; top: 50%;
-            width: 12px; height: 22px;
-            background: linear-gradient(180deg, rgba(24, 27, 42, 0.95) 0%, rgba(14, 17, 28, 0.98) 100%);
-            box-shadow: none;
-            transform: translateY(-50%);
-            z-index: 1;
+        .customize-btn svg {
+            display: block;
+            width: var(--customize-icon-size);
+            height: var(--customize-icon-size);
+            margin: 0;
+            fill: currentColor;
+            stroke: currentColor;
+            filter: drop-shadow(0 0 5px var(--customize-icon-glow));
             pointer-events: none;
+            transition:
+                width 0.2s ease,
+                height 0.2s ease,
+                color 0.2s ease,
+                filter 0.2s ease,
+                transform 0.2s ease;
+        }
+
+        .customize-btn:active svg {
+            transform: scale(0.92);
+        }
+
+        .customize-btn.active svg {
+            filter: drop-shadow(0 0 8px var(--customize-icon-glow));
+        }
+
+        .customize-btn span,
+        .customize-btn .connector-line {
+            display: none !important;
+        }
+
+        .customize-btn:focus-visible {
+            outline: 2px solid var(--customize-icon-color) !important;
+            outline-offset: 2px;
+            border-radius: 8px !important;
         }
 
         /* ========================================= */
