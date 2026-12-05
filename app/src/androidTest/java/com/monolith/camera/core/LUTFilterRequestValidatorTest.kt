@@ -91,6 +91,7 @@ class LUTFilterRequestValidatorTest {
         )
     }
 
+
     @Test
     fun collectsErrorsFromAllRequestParts() {
         val result = LUTFilterRequestValidator.validate(
@@ -103,6 +104,56 @@ class LUTFilterRequestValidatorTest {
         assertTrue(result.errors.any { it.startsWith("Frame:") })
         assertTrue(result.errors.any { it.startsWith("LUT:") })
         assertTrue(result.errors.any { it.startsWith("Intensity:") })
+    }
+
+    @Test
+    fun acceptsRequestWithNonZeroBufferPositionWhenRemainingIsSufficient() {
+        val result = LUTFilterRequestValidator.validate(
+            frame = createFrameWithBufferPosition(4),
+            lut = createValidLut(),
+            intensity = 0.5f
+        )
+
+        assertTrue(result.isValid)
+    }
+
+    @Test
+    fun rejectsRequestWithInsufficientRemainingBufferDespiteCapacity() {
+        val result = LUTFilterRequestValidator.validate(
+            frame = createFrameWithBufferPosition(5),
+            lut = createValidLut(),
+            intensity = 0.5f
+        )
+
+        assertFalse(result.isValid)
+        assertTrue(
+            result.errors.any {
+                it.startsWith("Frame layout:")
+            }
+        )
+    }
+
+    private fun createFrameWithBufferPosition(
+        position: Int
+    ): CameraFrame {
+        val buffer = ByteBuffer.allocate(20)
+        buffer.position(position)
+
+        return TestCameraFrame(
+            width = 2,
+            height = 2,
+            timestampNanos = 1L,
+            rotationDegrees = 0,
+            pixelFormat = CameraPixelFormat.RGBA_8888,
+            planes = listOf(
+                CameraFramePlane(
+                    buffer = buffer.asReadOnlyBuffer(),
+                    rowStride = 8,
+                    pixelStride = 4
+                )
+            ),
+            cropRegion = null
+        )
     }
 
     private fun createValidFrame(
