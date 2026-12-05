@@ -197,6 +197,7 @@ class CameraFramePlaneLayoutValidatorTest {
 
         assertFalse(result.isValid)
     }
+    @Test
     fun rejectsYuvFrameWithInsufficientChromaRowStride() {
         val result = validate(
             width = 4,
