@@ -38,7 +38,15 @@ interface CameraFrame : AutoCloseable {
  * Describes one read-only image plane.
  *
  * The buffer must be exposed as a read-only view.
- * rowStride and pixelStride describe its memory layout.
+ * Its current position marks the beginning of the
+ * accessible image data, and its limit marks the end.
+ *
+ * rowStride and pixelStride describe the memory layout.
+ * Consumers must use remaining() rather than capacity()
+ * when validating accessible image data.
+ *
+ * The buffer position and limit must remain stable
+ * while the frame is being consumed.
  */
 data class CameraFramePlane(
     val buffer: ByteBuffer,
