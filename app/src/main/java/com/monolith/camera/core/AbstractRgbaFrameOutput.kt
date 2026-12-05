@@ -29,7 +29,7 @@ abstract class AbstractRgbaFrameOutput(
     private var closed = false
 
     private var backingBuffer: ByteBuffer? =
-        ownedBuffer.slice().asReadOnlyBuffer()
+        createBackingBuffer(width, height, rowStride, ownedBuffer)
 
     private val outputWidth = width
     private val outputHeight = height
@@ -97,6 +97,53 @@ abstract class AbstractRgbaFrameOutput(
 
         if (shouldRelease) {
             releaseResources()
+        }
+    }
+
+    private companion object {
+
+        fun createBackingBuffer(
+            width: Int,
+            height: Int,
+            rowStride: Int,
+            ownedBuffer: ByteBuffer
+        ): ByteBuffer {
+
+            require(width > 0) {
+                "Output width must be positive."
+            }
+
+            require(height > 0) {
+                "Output height must be positive."
+            }
+
+            require(rowStride > 0) {
+                "Output row stride must be positive."
+            }
+
+            val minimumRowBytes = width.toLong() * 4L
+
+            require(rowStride.toLong() >= minimumRowBytes) {
+                "Output row stride is smaller than the RGBA row size."
+            }
+
+            val requiredBytes =
+                (height.toLong() - 1L) * rowStride.toLong() +
+                    minimumRowBytes
+
+            require(requiredBytes <= Int.MAX_VALUE.toLong()) {
+                "Output image exceeds the supported buffer size."
+            }
+
+            val source = ownedBuffer.slice()
+
+            require(source.remaining().toLong() >= requiredBytes) {
+                "Output buffer does not contain enough RGBA data."
+            }
+
+            source.limit(requiredBytes.toInt())
+
+            return source.asReadOnlyBuffer()
         }
     }
 }
