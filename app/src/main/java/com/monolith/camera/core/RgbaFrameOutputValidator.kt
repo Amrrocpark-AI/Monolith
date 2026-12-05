@@ -53,7 +53,11 @@ object RgbaFrameOutputValidator {
             rowStride > 0 &&
             rowStride.toLong() >= width.toLong() * BYTES_PER_PIXEL
         ) {
-            val requiredBytes = rowStride.toLong() * height.toLong()
+            val minimumRowBytes = width.toLong() * BYTES_PER_PIXEL
+
+            val requiredBytes =
+                (height.toLong() - 1L) * rowStride.toLong() +
+                    minimumRowBytes
 
             if (buffer.remaining().toLong() < requiredBytes) {
                 errors += "Output buffer does not contain enough RGBA data."
