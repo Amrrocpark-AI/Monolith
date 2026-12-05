@@ -23,51 +23,78 @@ object CameraProfileValidator {
         // Zoom
         if (settings.zoomRatio > hardware.camera.maxDigitalZoom) {
             errors += "Requested zoom exceeds the camera maximum."
-        } else if (ranges.zoomRatio == null) {
-            warnings += "Zoom range has not been verified."
-        } else if (settings.zoomRatio !in ranges.zoomRatio) {
-            errors += "Requested zoom is outside the supported range."
+        } else if (settings.zoomRatio > 1f) {
+            recordCapability(
+                rangeSupport(
+                    ranges.zoomRatio,
+                    ranges.zoomRatioDiscovered,
+                    settings.zoomRatio
+                ),
+                "Requested zoom is outside the supported range.",
+                "Zoom range has not been verified.",
+                errors,
+                warnings
+            )
         }
 
         // Exposure compensation
-        if (ranges.exposureCompensation == null) {
-            if (settings.exposureCompensation != 0) {
-                warnings += "Exposure compensation support is unknown."
-            }
-        } else if (
-            settings.exposureCompensation !in ranges.exposureCompensation
-        ) {
-            errors += "Exposure compensation is outside the supported range."
+        if (settings.exposureCompensation != 0) {
+            recordCapability(
+                rangeSupport(
+                    ranges.exposureCompensation,
+                    ranges.exposureCompensationDiscovered,
+                    settings.exposureCompensation
+                ),
+                "Exposure compensation is outside the supported range.",
+                "Exposure compensation support has not been verified.",
+                errors,
+                warnings
+            )
         }
 
         // ISO
         settings.iso?.let { iso ->
-            val range = ranges.iso
-            if (range == null) {
-                warnings += "ISO range has not been verified."
-            } else if (iso !in range) {
-                errors += "Requested ISO is outside the supported range."
-            }
+            recordCapability(
+                rangeSupport(
+                    ranges.iso,
+                    ranges.isoDiscovered,
+                    iso
+                ),
+                "Requested ISO is outside the supported range.",
+                "ISO range has not been verified.",
+                errors,
+                warnings
+            )
         }
 
         // Exposure time
         settings.exposureTimeNs?.let { exposure ->
-            val range = ranges.exposureTimeNs
-            if (range == null) {
-                warnings += "Exposure time range has not been verified."
-            } else if (exposure !in range) {
-                errors += "Exposure time is outside the supported range."
-            }
+            recordCapability(
+                rangeSupport(
+                    ranges.exposureTimeNs,
+                    ranges.exposureTimeDiscovered,
+                    exposure
+                ),
+                "Exposure time is outside the supported range.",
+                "Exposure time range has not been verified.",
+                errors,
+                warnings
+            )
         }
 
         // Manual focus distance
         settings.focusDistanceDiopters?.let { distance ->
-            val range = ranges.focusDistanceDiopters
-            if (range == null) {
-                warnings += "Manual focus range has not been verified."
-            } else if (distance !in range) {
-                errors += "Focus distance is outside the supported range."
-            }
+            recordCapability(
+                rangeSupport(
+                    ranges.focusDistanceDiopters,
+                    ranges.focusDistanceDiscovered,
+                    distance
+                ),
+                "Focus distance is outside the supported range.",
+                "Manual focus range has not been verified.",
+                errors,
+                warnings
+            )
         }
 
         // Photo format
@@ -97,6 +124,18 @@ object CameraProfileValidator {
             warnings
         )
 
+        // Additional video frame-rate range constraint
+        if (ranges.videoFrameRateDiscovered) {
+            val range = ranges.videoFrameRate
+
+            if (
+                range == null ||
+                profile.videoFrameRate !in range
+            ) {
+                errors += "Requested video frame rate is outside the hardware range."
+            }
+        }
+
         // Photo resolution
         profile.photoResolution?.let { resolution ->
             recordCapability(
@@ -124,6 +163,18 @@ object CameraProfileValidator {
             errors = errors,
             warnings = warnings
         )
+    }
+
+    private fun <T : Any> rangeSupport(
+        range: ClosedRange<T>?,
+        discovered: Boolean,
+        value: T
+    ): Boolean? where T : Comparable<T> {
+        return when {
+            range != null -> value in range
+            discovered -> false
+            else -> null
+        }
     }
 
     private fun recordCapability(
