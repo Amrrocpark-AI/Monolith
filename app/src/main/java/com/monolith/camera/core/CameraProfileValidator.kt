@@ -165,11 +165,35 @@ object CameraProfileValidator {
         )
     }
 
-    private fun <T : Any> rangeSupport(
-        range: ClosedRange<T>?,
+    private fun rangeSupport(
+        range: CameraIntRange?,
         discovered: Boolean,
-        value: T
-    ): Boolean? where T : Comparable<T> {
+        value: Int
+    ): Boolean? {
+        return when {
+            range != null -> value in range
+            discovered -> false
+            else -> null
+        }
+    }
+
+    private fun rangeSupport(
+        range: CameraLongRange?,
+        discovered: Boolean,
+        value: Long
+    ): Boolean? {
+        return when {
+            range != null -> value in range
+            discovered -> false
+            else -> null
+        }
+    }
+
+    private fun rangeSupport(
+        range: CameraFloatRange?,
+        discovered: Boolean,
+        value: Float
+    ): Boolean? {
         return when {
             range != null -> value in range
             discovered -> false
