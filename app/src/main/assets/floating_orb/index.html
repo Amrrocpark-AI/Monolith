@@ -1942,8 +1942,10 @@ mainNavbar.addEventListener('touchcancel', () => {
     toolbarTouchActive = false;
 });
 
-function startDragBlock(e) {
-    if (e.target.closest('.customize-btn')) return;
+ function startDragBlock(e) {
+    // Settings menu owns its own drag handling.
+    // Never let its controls initiate floating-block dragging.
+    if (e.target.closest('.customize-btn, #themeMenu')) return;
 
     const pointer = e.type === 'touchstart' ? e.touches[0] : e;
 
