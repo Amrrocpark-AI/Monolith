@@ -143,7 +143,7 @@ abstract class AbstractRgbaFrameOutput(
 
             source.limit(requiredBytes.toInt())
 
-            return source.asReadOnlyBuffer()
+            return source.slice().asReadOnlyBuffer()
         }
     }
 }
