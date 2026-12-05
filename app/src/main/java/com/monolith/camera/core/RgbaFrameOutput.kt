@@ -32,6 +32,10 @@ import java.nio.ByteBuffer
  * - rowStride is measured in bytes.
  * - Each row contains at least width * 4 valid pixel bytes.
  * - Padding between rows is permitted.
+ *
+ * Alpha contract:
+ * - alphaMode must explicitly describe the alpha representation.
+ * - Consumers must not assume a default alpha representation.
  */
 interface RgbaFrameOutput : AutoCloseable {
 
@@ -40,6 +44,8 @@ interface RgbaFrameOutput : AutoCloseable {
     val height: Int
 
     val rowStride: Int
+
+    val alphaMode: RgbaAlphaMode
 
     val rgbaBuffer: ByteBuffer
 
