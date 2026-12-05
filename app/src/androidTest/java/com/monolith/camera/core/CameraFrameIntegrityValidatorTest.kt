@@ -53,6 +53,30 @@ class CameraFrameIntegrityValidatorTest {
     }
 
     @Test
+    fun rejectsWritablePlaneBuffer() {
+        val validFrame = createFrame()
+
+        val writableFrame = object : CameraFrame by validFrame {
+            override val planes = listOf(
+                CameraFramePlane(
+                    buffer = ByteBuffer.allocate(16),
+                    rowStride = 8,
+                    pixelStride = 4
+                )
+            )
+        }
+
+        val result =
+            CameraFrameIntegrityValidator.validate(writableFrame)
+
+        assertFalse(result.isValid)
+        assertTrue(
+            result.errors.any {
+                it.contains("buffer must be read-only")
+            }
+        )
+    }
+    @Test
     fun collectsMetadataAndLayoutErrorsTogether() {
         val result = CameraFrameIntegrityValidator.validate(
             createFrame(
