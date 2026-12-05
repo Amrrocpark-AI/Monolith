@@ -877,6 +877,42 @@
             <span class="option-badge">GLOW</span>
         </div>
 
+                <div class="menu-divider"></div>
+
+        <!-- MONOLITH Customize Icon Controls -->
+        <div class="menu-label">Customize Icon</div>
+
+        <div style="padding: 10px 14px; color: #e9d5ff;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:9px;">
+                <label for="customizeIconSize">Icon Size</label>
+                <span id="customizeIconSizeValue">38px</span>
+            </div>
+
+            <input
+                id="customizeIconSize"
+                type="range"
+                min="24"
+                max="52"
+                step="1"
+                value="38"
+                oninput="setCustomizeIconSize(this.value)"
+                style="width:100%; accent-color:#c084fc; cursor:pointer;"
+            />
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
+                <label for="customizeIconColor">Icon Color</label>
+
+                <input
+                    id="customizeIconColor"
+                    type="color"
+                    value="#e9d5ff"
+                    aria-label="Customize icon color"
+                    onchange="setCustomizeIconColor(this.value)"
+                    style="width:42px; height:32px; padding:2px; border:0; background:transparent; cursor:pointer;"
+                />
+            </div>
+        </div>
+
         <div class="menu-divider"></div>
         <div class="menu-label">Orb Shape (شكل الأيقونة)</div>
         <div class="theme-option active" id="optShapeCore" onclick="setOrbShape('core')">
