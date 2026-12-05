@@ -94,6 +94,37 @@ class CameraFramePlaneLayoutValidatorTest {
         assertFalse(result.isValid)
     }
 
+    @Test
+    fun acceptsYuvFrameWithChromaPixelStrideTwo() {
+        val result = validate(
+            width = 4,
+            height = 4,
+            format = CameraPixelFormat.YUV_420_888,
+            planes = listOf(
+                plane(16, 4, 1),
+                plane(8, 4, 2),
+                plane(8, 4, 2)
+            )
+        )
+
+        assertTrue(result.isValid)
+    }
+
+    @Test
+    fun rejectsYuvFrameWithInsufficientChromaRowStride() {
+        val result = validate(
+            width = 4,
+            height = 4,
+            format = CameraPixelFormat.YUV_420_888,
+            planes = listOf(
+                plane(16, 4, 1),
+                plane(8, 2, 2),
+                plane(8, 4, 2)
+            )
+        )
+
+        assertFalse(result.isValid)
+    }
 
     @Test
     fun rejectsUnknownPixelFormat() {
