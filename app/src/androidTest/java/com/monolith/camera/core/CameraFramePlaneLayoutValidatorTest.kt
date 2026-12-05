@@ -64,6 +64,30 @@ class CameraFramePlaneLayoutValidatorTest {
     }
 
     @Test
+    fun rejectsZeroFrameWidth() {
+        val result = validate(
+            width = 0,
+            height = 2,
+            format = CameraPixelFormat.RGBA_8888,
+            planes = listOf(plane(16, 8, 4))
+        )
+
+        assertFalse(result.isValid)
+    }
+
+    @Test
+    fun rejectsNegativeFrameHeight() {
+        val result = validate(
+            width = 2,
+            height = -1,
+            format = CameraPixelFormat.RGBA_8888,
+            planes = listOf(plane(16, 8, 4))
+        )
+
+        assertFalse(result.isValid)
+    }
+
+    @Test
     fun acceptsOddSizedYuvFrame() {
         val result = validate(
             width = 3,
