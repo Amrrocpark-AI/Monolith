@@ -3,6 +3,7 @@ package com.monolith.camera.core
 import java.nio.ByteBuffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -125,6 +126,27 @@ class RgbaFrameOutputValidatorTest {
         assertEquals(2, buffer.position())
     }
 
+    @Test
+    fun bufferGetterReturnsIndependentViews() {
+        val output = createOutput(
+            width = 2,
+            height = 2,
+            rowStride = 8,
+            buffer = ByteBuffer.allocate(16).asReadOnlyBuffer()
+        )
+
+        val firstView = output.rgbaBuffer
+        val secondView = output.rgbaBuffer
+
+        assertNotSame(firstView, secondView)
+        assertTrue(firstView.isReadOnly)
+        assertTrue(secondView.isReadOnly)
+
+        firstView.position(4)
+
+        assertEquals(0, secondView.position())
+    }
+
     private fun createOutput(
         width: Int,
         height: Int,
@@ -136,7 +158,9 @@ class RgbaFrameOutputValidatorTest {
             override val height = height
             override val rowStride = rowStride
             override val alphaMode = RgbaAlphaMode.STRAIGHT
-            override val rgbaBuffer = buffer
+
+            override val rgbaBuffer: ByteBuffer
+                get() = buffer.duplicate()
 
             override fun close() = Unit
         }
