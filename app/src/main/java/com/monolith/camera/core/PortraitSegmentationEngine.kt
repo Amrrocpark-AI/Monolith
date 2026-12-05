@@ -128,10 +128,16 @@ data class PortraitSegmentationResult(
  * Each pixel is represented by one unsigned alpha byte:
  * 0 means background and 255 means foreground.
  *
+ * frameTimestampNanos identifies the exact camera frame
+ * from which this mask was generated. Consumers must reject
+ * masks whose timestamp does not match the frame being processed.
+ *
  * Buffer contents are valid only until close() is called.
  * The caller owns this resource and must close it exactly once.
  */
 interface PortraitSegmentationMask : AutoCloseable {
+
+    val frameTimestampNanos: Long
 
     val width: Int
 
