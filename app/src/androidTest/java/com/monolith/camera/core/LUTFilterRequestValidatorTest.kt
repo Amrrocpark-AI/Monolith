@@ -101,9 +101,30 @@ class LUTFilterRequestValidatorTest {
         )
 
         assertFalse(result.isValid)
-        assertTrue(result.errors.any { it.startsWith("Frame:") })
-        assertTrue(result.errors.any { it.startsWith("LUT:") })
-        assertTrue(result.errors.any { it.startsWith("Intensity:") })
+
+        assertTrue(
+            result.errors.any {
+                it.startsWith("Frame:")
+            }
+        )
+
+        assertTrue(
+            result.errors.any {
+                it.startsWith("Frame layout:")
+            }
+        )
+
+        assertTrue(
+            result.errors.any {
+                it.startsWith("LUT:")
+            }
+        )
+
+        assertTrue(
+            result.errors.any {
+                it.startsWith("Intensity:")
+            }
+        )
     }
 
     @Test
