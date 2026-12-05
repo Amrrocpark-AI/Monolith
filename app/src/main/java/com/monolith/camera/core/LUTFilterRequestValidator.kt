@@ -21,22 +21,22 @@ object LUTFilterRequestValidator {
 
         val errors = mutableListOf<String>()
 
-        val frameResult = CameraFrameValidator.validate(frame)
+        val frameIntegrityResult =
+            CameraFrameIntegrityValidator.validate(frame)
 
-        val planeLayoutResult =
-            CameraFramePlaneLayoutValidator.validate(frame)
-
-        val lutResult = ColorLut3DValidator.validate(lut)
+        val lutResult =
+            ColorLut3DValidator.validate(lut)
 
         val intensityResult =
             LUTFilterIntensityValidator.validate(intensity)
 
-        errors += frameResult.errors.map {
-            "Frame: $it"
-        }
-
-        errors += planeLayoutResult.errors.map {
-            "Frame layout: $it"
+        errors += frameIntegrityResult.errors.map { error ->
+            if (error.startsWith("Frame metadata:")) {
+                error.removePrefix("Frame metadata:")
+                    .let { "Frame:$it" }
+            } else {
+                error
+            }
         }
 
         errors += lutResult.errors.map {
