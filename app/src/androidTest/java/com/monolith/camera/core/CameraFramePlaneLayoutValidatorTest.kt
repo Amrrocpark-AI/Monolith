@@ -127,6 +127,22 @@ class CameraFramePlaneLayoutValidatorTest {
     }
 
     @Test
+    fun rejectsYuvFrameWithInsufficientChromaBuffer() {
+        val result = validate(
+            width = 4,
+            height = 4,
+            format = CameraPixelFormat.YUV_420_888,
+            planes = listOf(
+                plane(16, 4, 1),
+                plane(6, 4, 2),
+                plane(8, 4, 2)
+            )
+        )
+
+        assertFalse(result.isValid)
+    }
+
+    @Test
     fun rejectsUnknownPixelFormat() {
         val result = validate(
             width = 2,
