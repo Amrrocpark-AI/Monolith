@@ -173,6 +173,30 @@ class CameraFramePlaneLayoutValidatorTest {
         assertFalse(result.isValid)
     }
 
+    @Test
+    fun rejectsRgb888FrameWithInsufficientRowStride() {
+        val result = validate(
+            width = 2,
+            height = 2,
+            format = CameraPixelFormat.RGB_888,
+            planes = listOf(plane(16, 5, 3))
+        )
+
+        assertFalse(result.isValid)
+    }
+
+    @Test
+    fun rejectsRgb888FrameWithInsufficientBuffer() {
+        val result = validate(
+            width = 2,
+            height = 2,
+            format = CameraPixelFormat.RGB_888,
+            planes = listOf(plane(13, 8, 3))
+        )
+
+        assertFalse(result.isValid)
+    }
+
     private fun validate(
         width: Int,
         height: Int,
