@@ -94,13 +94,55 @@ class CameraFramePlaneLayoutValidatorTest {
         assertFalse(result.isValid)
     }
 
-    @Test
+        @Test
     fun rejectsUnknownPixelFormat() {
         val result = validate(
             width = 2,
             height = 2,
             format = CameraPixelFormat.UNKNOWN,
             planes = listOf(plane(16, 8, 4))
+        )
+
+        assertFalse(result.isValid)
+    }
+
+    @Test
+    fun acceptsBufferWithNonZeroPositionWhenRemainingIsSufficient() {
+        val buffer = ByteBuffer.allocate(20)
+        buffer.position(4)
+
+        val result = validate(
+            width = 2,
+            height = 2,
+            format = CameraPixelFormat.RGBA_8888,
+            planes = listOf(
+                CameraFramePlane(
+                    buffer = buffer.asReadOnlyBuffer(),
+                    rowStride = 8,
+                    pixelStride = 4
+                )
+            )
+        )
+
+        assertTrue(result.isValid)
+    }
+
+    @Test
+    fun rejectsBufferWhenRemainingIsInsufficientDespiteCapacity() {
+        val buffer = ByteBuffer.allocate(20)
+        buffer.position(5)
+
+        val result = validate(
+            width = 2,
+            height = 2,
+            format = CameraPixelFormat.RGBA_8888,
+            planes = listOf(
+                CameraFramePlane(
+                    buffer = buffer.asReadOnlyBuffer(),
+                    rowStride = 8,
+                    pixelStride = 4
+                )
+            )
         )
 
         assertFalse(result.isValid)
