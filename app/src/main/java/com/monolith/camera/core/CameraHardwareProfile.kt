@@ -63,15 +63,40 @@ data class CameraHardwareProfile(
         }
     }
 
-    fun supportsPhotoFormat(format: PhotoFormat): Boolean {
-        return format in supportedPhotoFormats
-    }
+fun supportsPhotoFormat(format: PhotoFormat): Boolean {
+    return photoFormatSupport(format) == true
+}
 
-    fun supportsVideoCodec(codec: VideoCodec): Boolean {
-        return codec in supportedVideoCodecs
-    }
+fun supportsVideoCodec(codec: VideoCodec): Boolean {
+    return videoCodecSupport(codec) == true
+}
 
-    fun supportsVideoFrameRate(frameRate: Int): Boolean {
-        return frameRate in supportedVideoFrameRates
-    }
+fun supportsVideoFrameRate(frameRate: Int): Boolean {
+    return videoFrameRateSupport(frameRate) == true
+}
+
+fun photoFormatSupport(format: PhotoFormat): Boolean? {
+    return if (!photoFormatsDiscovered) null
+    else format in supportedPhotoFormats
+}
+
+fun videoCodecSupport(codec: VideoCodec): Boolean? {
+    return if (!videoCodecsDiscovered) null
+    else codec in supportedVideoCodecs
+}
+
+fun videoFrameRateSupport(frameRate: Int): Boolean? {
+    return if (!videoFrameRatesDiscovered) null
+    else frameRate in supportedVideoFrameRates
+}
+
+fun photoResolutionSupport(resolution: CameraResolution): Boolean? {
+    return if (!photoResolutionsDiscovered) null
+    else resolution in supportedPhotoResolutions
+}
+
+fun videoResolutionSupport(resolution: CameraResolution): Boolean? {
+    return if (!videoResolutionsDiscovered) null
+    else resolution in supportedVideoResolutions
+}
 }
