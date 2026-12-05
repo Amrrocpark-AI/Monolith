@@ -149,7 +149,54 @@ class CameraFramePlaneLayoutValidatorTest {
 
         assertTrue(result.isValid)
     }
+
     @Test
+    fun rejectsYuvFrameWhenYPlanePixelStrideIsNotOne() {
+        val result = validate(
+            width = 4,
+            height = 4,
+            format = CameraPixelFormat.YUV_420_888,
+            planes = listOf(
+                plane(32, 8, 2),
+                plane(8, 4, 2),
+                plane(8, 4, 2)
+            )
+        )
+
+        assertFalse(result.isValid)
+    }
+
+    @Test
+    fun rejectsYuvFrameWhenChromaRowStridesDoNotMatch() {
+        val result = validate(
+            width = 4,
+            height = 4,
+            format = CameraPixelFormat.YUV_420_888,
+            planes = listOf(
+                plane(16, 4, 1),
+                plane(8, 4, 2),
+                plane(12, 6, 2)
+            )
+        )
+
+        assertFalse(result.isValid)
+    }
+
+    @Test
+    fun rejectsYuvFrameWhenChromaPixelStridesDoNotMatch() {
+        val result = validate(
+            width = 4,
+            height = 4,
+            format = CameraPixelFormat.YUV_420_888,
+            planes = listOf(
+                plane(16, 4, 1),
+                plane(8, 4, 2),
+                plane(8, 4, 1)
+            )
+        )
+
+        assertFalse(result.isValid)
+    }
     fun rejectsYuvFrameWithInsufficientChromaRowStride() {
         val result = validate(
             width = 4,
