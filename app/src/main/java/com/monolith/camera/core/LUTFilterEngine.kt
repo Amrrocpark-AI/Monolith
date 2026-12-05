@@ -173,18 +173,7 @@ data class LUTFilterResult(
 /**
  * Processed RGBA image produced by LUT filtering.
  *
- * The buffer must be read-only.
- * Its contents remain valid only until close().
+ * Retains the feature-specific output type while
+ * sharing the common RGBA resource contract.
  */
-interface LUTFilterOutput : AutoCloseable {
-
-    val width: Int
-
-    val height: Int
-
-    val rowStride: Int
-
-    val rgbaBuffer: ByteBuffer
-
-    override fun close()
-}
+interface LUTFilterOutput : RgbaFrameOutput
