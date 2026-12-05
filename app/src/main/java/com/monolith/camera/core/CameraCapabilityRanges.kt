@@ -3,7 +3,10 @@ package com.monolith.camera.core
 /**
  * Hardware-reported limits for camera controls.
  *
- * Null means the hardware range is unknown or unsupported.
+ * A null range has two possible meanings:
+ * - discovered = false: capability has not been inspected yet.
+ * - discovered = true: capability was inspected but no usable range exists.
+ *
  * The engine must never invent missing capability values.
  */
 data class CameraCapabilityRanges(
@@ -12,7 +15,14 @@ data class CameraCapabilityRanges(
     val iso: CameraIntRange? = null,
     val exposureTimeNs: CameraLongRange? = null,
     val focusDistanceDiopters: CameraFloatRange? = null,
-    val videoFrameRate: CameraIntRange? = null
+    val videoFrameRate: CameraIntRange? = null,
+
+    val zoomRatioDiscovered: Boolean = false,
+    val exposureCompensationDiscovered: Boolean = false,
+    val isoDiscovered: Boolean = false,
+    val exposureTimeDiscovered: Boolean = false,
+    val focusDistanceDiscovered: Boolean = false,
+    val videoFrameRateDiscovered: Boolean = false
 )
 
 /**
