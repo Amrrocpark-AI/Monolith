@@ -11,9 +11,9 @@ data class CameraHardwareProfile(
     val ranges: CameraCapabilityRanges = CameraCapabilityRanges(),
     val supportedPhotoResolutions: Set<CameraResolution> = emptySet(),
     val supportedVideoResolutions: Set<CameraResolution> = emptySet(),
-    val supportedPhotoFormats: Set<PhotoFormat> = setOf(PhotoFormat.JPEG),
-    val supportedVideoCodecs: Set<VideoCodec> = setOf(VideoCodec.H264),
-    val supportedVideoFrameRates: Set<Int> = setOf(30)
+    val supportedPhotoFormats: Set<PhotoFormat> = emptySet(),
+    val supportedVideoCodecs: Set<VideoCodec> = emptySet(),
+    val supportedVideoFrameRates: Set<Int> = emptySet()
 ) {
     init {
         require(camera.cameraId.isNotBlank()) {
