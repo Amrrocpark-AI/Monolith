@@ -108,19 +108,9 @@ data class ColorGradingResult(
 }
 
 /**
- * Processed RGBA image.
+ * Processed RGBA image produced by color grading.
  *
- * Buffer contents remain valid only until close().
+ * Retains the feature-specific output type while
+ * sharing the common RGBA resource contract.
  */
-interface ColorGradingOutput : AutoCloseable {
-
-    val width: Int
-
-    val height: Int
-
-    val rowStride: Int
-
-    val rgbaBuffer: ByteBuffer
-
-    override fun close()
-}
+interface ColorGradingOutput : RgbaFrameOutput
