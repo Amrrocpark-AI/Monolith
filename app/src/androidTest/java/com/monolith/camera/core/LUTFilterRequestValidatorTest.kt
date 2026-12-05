@@ -41,6 +41,22 @@ class LUTFilterRequestValidatorTest {
     }
 
     @Test
+    fun rejectsFrameWithInsufficientPlaneBuffer() {
+        val result = LUTFilterRequestValidator.validate(
+            frame = createValidFrame(height = 3),
+            lut = createValidLut(),
+            intensity = 0.5f
+        )
+
+        assertFalse(result.isValid)
+        assertTrue(
+            result.errors.any {
+                it.startsWith("Frame layout:")
+            }
+        )
+    }
+
+    @Test
     fun rejectsInvalidLut() {
         val invalidLut = OwnedColorLut3D.create(
             edgeSize = 2,
@@ -90,11 +106,12 @@ class LUTFilterRequestValidatorTest {
     }
 
     private fun createValidFrame(
-        width: Int = 2
+        width: Int = 2,
+        height: Int = 2
     ): CameraFrame {
         return TestCameraFrame(
             width = width,
-            height = 2,
+            height = height,
             timestampNanos = 1L,
             rotationDegrees = 0,
             pixelFormat = CameraPixelFormat.RGBA_8888,
