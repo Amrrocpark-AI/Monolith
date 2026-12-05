@@ -1027,14 +1027,354 @@
         setTimeout(() => el.classList.remove('light-sweep'), 680);
     }
 
+    // MONOLITH Toolbar Manager — Versioned Local Configuration
+    const TOOLBAR_CONFIG_KEY = 'monolith_toolbar_config_v1';
+
+    let toolbarConfig = {
+        version: 1,
+        order: [],
+        hidden: []
+    };
+
+    function getToolbarItems() {
+        return Array.from(
+            mainNavbar.querySelectorAll('.nav-item[data-tool-id]')
+        );
+    }
+
+    function readToolbarConfig() {
+        try {
+            const saved = JSON.parse(
+                localStorage.getItem(TOOLBAR_CONFIG_KEY) || 'null'
+            );
+
+            if (!saved || saved.version !== 1) return;
+
+            toolbarConfig = {
+                version: 1,
+                order: Array.isArray(saved.order) ? saved.order : [],
+                hidden: Array.isArray(saved.hidden) ? saved.hidden : []
+            };
+        } catch (error) {
+            console.warn('Toolbar configuration could not be loaded.', error);
+        }
+    }
+
+    function saveToolbarConfig() {
+        try {
+            localStorage.setItem(
+                TOOLBAR_CONFIG_KEY,
+                JSON.stringify(toolbarConfig)
+            );
+        } catch (error) {
+            console.warn('Toolbar configuration could not be saved.', error);
+        }
+    }
+
+    function normalizeToolbarConfig() {
+        const items = getToolbarItems();
+        const availableIds = new Set(
+            items.map(item => item.dataset.toolId)
+        );
+
+        const orderedIds = [];
+        const seen = new Set();
+
+        toolbarConfig.order.forEach(id => {
+            if (availableIds.has(id) && !seen.has(id)) {
+                orderedIds.push(id);
+                seen.add(id);
+            }
+        });
+
+        items
+            .slice()
+            .sort((a, b) =>
+                Number(a.dataset.toolOrder || 0) -
+                Number(b.dataset.toolOrder || 0)
+            )
+            .forEach(item => {
+                const id = item.dataset.toolId;
+
+                if (!seen.has(id)) {
+                    orderedIds.push(id);
+                    seen.add(id);
+                }
+            });
+
+        toolbarConfig.order = orderedIds;
+        toolbarConfig.hidden = toolbarConfig.hidden.filter(
+            id => availableIds.has(id)
+        );
+
+        if (
+            orderedIds.length > 0 &&
+            orderedIds.every(id => toolbarConfig.hidden.includes(id))
+        ) {
+            toolbarConfig.hidden = toolbarConfig.hidden.filter(
+                id => id !== orderedIds[0]
+            );
+        }
+    }
+
+    function applyToolbarConfig() {
+        normalizeToolbarConfig();
+
+        const items = getToolbarItems();
+        const itemMap = new Map(
+            items.map(item => [item.dataset.toolId, item])
+        );
+
+        toolbarConfig.order.forEach((id, index) => {
+            const item = itemMap.get(id);
+            if (!item) return;
+
+            mainNavbar.appendChild(item);
+
+            item.dataset.toolOrder = String(index);
+            item.style.display = toolbarConfig.hidden.includes(id)
+                ? 'none'
+                : 'flex';
+        });
+
+        const visibleItems = getToolbarItems().filter(
+            item => !toolbarConfig.hidden.includes(item.dataset.toolId)
+        );
+
+        const activeItem = visibleItems.find(
+            item => item.classList.contains('active')
+        );
+
+        if (!activeItem && visibleItems.length > 0) {
+            getToolbarItems().forEach(
+                item => item.classList.remove('active')
+            );
+
+            visibleItems[0].classList.add('active');
+        }
+
+        saveToolbarConfig();
+    }
+
+    function moveToolbarItem(id, direction) {
+        const order = toolbarConfig.order.slice();
+        const currentIndex = order.indexOf(id);
+        const targetIndex = currentIndex + direction;
+
+        if (
+            currentIndex < 0 ||
+            targetIndex < 0 ||
+            targetIndex >= order.length
+        ) return;
+
+        [order[currentIndex], order[targetIndex]] =
+            [order[targetIndex], order[currentIndex]];
+
+        toolbarConfig.order = order;
+
+        applyToolbarConfig();
+        renderToolbarManager();
+    }
+
+    function renderToolbarManager() {
+        const container = document.getElementById('toolbarManagerList');
+        if (!container) return;
+
+        container.replaceChildren();
+
+        const items = getToolbarItems();
+
+        toolbarConfig.order.forEach((id, index) => {
+            const item = items.find(
+                element => element.dataset.toolId === id
+            );
+
+            if (!item) return;
+
+            const label = item.querySelector('span');
+            const isVisible = !toolbarConfig.hidden.includes(id);
+
+            const row = document.createElement('div');
+            row.className = 'toolbar-manager-row';
+
+            const nameLabel = document.createElement('label');
+            nameLabel.className = 'toolbar-manager-name';
+
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = isVisible;
+            checkbox.setAttribute(
+                'aria-label',
+                `Show ${id} tool`
+            );
+
+            const name = document.createElement('span');
+            name.textContent = label
+                ? label.textContent.trim()
+                : id;
+
+            checkbox.addEventListener('change', () => {
+                if (checkbox.checked) {
+                    toolbarConfig.hidden =
+                        toolbarConfig.hidden.filter(value => value !== id);
+                } else {
+                    const visibleCount = getToolbarItems().filter(
+                        element =>
+                            !toolbarConfig.hidden.includes(
+                                element.dataset.toolId
+                            )
+                    ).length;
+
+                    if (visibleCount <= 1) {
+                        checkbox.checked = true;
+                        return;
+                    }
+
+                    toolbarConfig.hidden.push(id);
+                }
+
+                applyToolbarConfig();
+                renderToolbarManager();
+            });
+
+            nameLabel.append(checkbox, name);
+
+            const controls = document.createElement('div');
+            controls.className = 'toolbar-manager-controls';
+
+            const up = document.createElement('button');
+            up.type = 'button';
+            up.textContent = '↑';
+            up.title = 'Move up';
+            up.disabled = index === 0;
+            up.addEventListener('click', () => {
+                moveToolbarItem(id, -1);
+            });
+
+            const down = document.createElement('button');
+            down.type = 'button';
+            down.textContent = '↓';
+            down.title = 'Move down';
+            down.disabled = index === toolbarConfig.order.length - 1;
+            down.addEventListener('click', () => {
+                moveToolbarItem(id, 1);
+            });
+
+            controls.append(up, down);
+            row.append(nameLabel, controls);
+            container.appendChild(row);
+        });
+    }
+
+    function initializeToolbarManager() {
+        const style = document.createElement('style');
+
+        style.textContent = `
+            .toolbar-manager-section {
+                padding: 10px 0;
+                border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+            }
+
+            .toolbar-manager-description {
+                color: #94a3b8;
+                font-size: 10px;
+                line-height: 1.6;
+                margin: 4px 0 10px;
+            }
+
+            .toolbar-manager-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                padding: 7px 5px;
+                border-radius: 7px;
+            }
+
+            .toolbar-manager-row:hover {
+                background: rgba(59, 130, 246, 0.10);
+            }
+
+            .toolbar-manager-name {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                color: #e2e8f0;
+                font-size: 12px;
+                cursor: pointer;
+            }
+
+            .toolbar-manager-name input {
+                width: 17px;
+                height: 17px;
+                accent-color: #a78bfa;
+            }
+
+            .toolbar-manager-controls {
+                display: flex;
+                gap: 5px;
+            }
+
+            .toolbar-manager-controls button {
+                width: 30px;
+                height: 28px;
+                border: 1px solid rgba(148, 163, 184, 0.25);
+                border-radius: 6px;
+                background: rgba(30, 41, 59, 0.8);
+                color: #e9d5ff;
+                font-size: 16px;
+                cursor: pointer;
+            }
+
+            .toolbar-manager-controls button:disabled {
+                opacity: 0.3;
+                cursor: default;
+            }
+        `;
+
+        document.head.appendChild(style);
+
+        const section = document.createElement('div');
+        section.className = 'toolbar-manager-section';
+
+        const heading = document.createElement('div');
+        heading.className = 'menu-label';
+        heading.textContent = 'Toolbar Management';
+
+        const description = document.createElement('div');
+        description.className = 'toolbar-manager-description';
+        description.textContent =
+            'Control visibility and order. Preferences are saved on this device.';
+
+        const list = document.createElement('div');
+        list.id = 'toolbarManagerList';
+
+        section.append(heading, description, list);
+
+        const closeButton = themeMenu.querySelector('.close-btn');
+
+        if (closeButton) {
+            closeButton.after(section);
+        } else {
+            themeMenu.prepend(section);
+        }
+
+        readToolbarConfig();
+        applyToolbarConfig();
+        renderToolbarManager();
+    }
+
+    initializeToolbarManager();
+
     function openSettings() {
+        renderToolbarManager();
         themeMenu.classList.add('active');
         triggerLightSweep(themeMenu);
     }
 
     function closeSettings() {
         themeMenu.classList.remove('active');
-    }
+        }
 
     // MONOLITH Customize Icon — Persistent Preferences
     const customizeIconSettings = {
