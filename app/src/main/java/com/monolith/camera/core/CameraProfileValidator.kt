@@ -1,10 +1,11 @@
 package com.monolith.camera.core
 
 /**
- * Validates user camera profiles against reported hardware capabilities.
+ * Validates user camera profiles against detected hardware capabilities.
  *
- * This validator never changes user preferences and never assumes
- * that unknown hardware capabilities are supported.
+ * Unknown capabilities produce warnings.
+ * Explicitly unsupported settings produce errors.
+ * User preferences are never modified.
  */
 object CameraProfileValidator {
 
@@ -70,42 +71,52 @@ object CameraProfileValidator {
         }
 
         // Photo format
-        if (!hardware.supportsPhotoFormat(profile.photoFormat)) {
-            errors += "Requested photo format is not supported."
-        }
+        recordCapability(
+            hardware.photoFormatSupport(profile.photoFormat),
+            "Requested photo format is not supported.",
+            "Photo format support has not been verified.",
+            errors,
+            warnings
+        )
 
         // Video codec
-        if (!hardware.supportsVideoCodec(profile.videoCodec)) {
-            errors += "Requested video codec is not supported."
-        }
+        recordCapability(
+            hardware.videoCodecSupport(profile.videoCodec),
+            "Requested video codec is not supported.",
+            "Video codec support has not been verified.",
+            errors,
+            warnings
+        )
 
         // Video frame rate
-        if (!hardware.supportsVideoFrameRate(profile.videoFrameRate)) {
-            errors += "Requested video frame rate is not supported."
-        }
+        recordCapability(
+            hardware.videoFrameRateSupport(profile.videoFrameRate),
+            "Requested video frame rate is not supported.",
+            "Video frame rate support has not been verified.",
+            errors,
+            warnings
+        )
 
         // Photo resolution
         profile.photoResolution?.let { resolution ->
-            if (
-                hardware.supportedPhotoResolutions.isNotEmpty() &&
-                resolution !in hardware.supportedPhotoResolutions
-            ) {
-                errors += "Requested photo resolution is not supported."
-            } else if (hardware.supportedPhotoResolutions.isEmpty()) {
-                warnings += "Photo resolutions have not been verified."
-            }
+            recordCapability(
+                hardware.photoResolutionSupport(resolution),
+                "Requested photo resolution is not supported.",
+                "Photo resolution support has not been verified.",
+                errors,
+                warnings
+            )
         }
 
         // Video resolution
         profile.videoResolution?.let { resolution ->
-            if (
-                hardware.supportedVideoResolutions.isNotEmpty() &&
-                resolution !in hardware.supportedVideoResolutions
-            ) {
-                errors += "Requested video resolution is not supported."
-            } else if (hardware.supportedVideoResolutions.isEmpty()) {
-                warnings += "Video resolutions have not been verified."
-            }
+            recordCapability(
+                hardware.videoResolutionSupport(resolution),
+                "Requested video resolution is not supported.",
+                "Video resolution support has not been verified.",
+                errors,
+                warnings
+            )
         }
 
         return CameraProfileValidationResult(
@@ -113,6 +124,20 @@ object CameraProfileValidator {
             errors = errors,
             warnings = warnings
         )
+    }
+
+    private fun recordCapability(
+        supported: Boolean?,
+        unsupportedMessage: String,
+        unknownMessage: String,
+        errors: MutableList<String>,
+        warnings: MutableList<String>
+    ) {
+        when (supported) {
+            true -> Unit
+            false -> errors += unsupportedMessage
+            null -> warnings += unknownMessage
+        }
     }
 }
 
