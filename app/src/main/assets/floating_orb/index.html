@@ -148,8 +148,9 @@
             align-items: center;
             gap: 0;
             position: relative;
-            flex-shrink: 0;
-            width: max-content;
+            flex: 0 1 auto;
+            min-width: 0;
+            width: min(100%, calc(100vw - 16px));
         }
 
         /* Anchor Pins (Marionette) */
@@ -167,8 +168,9 @@
         .navbar {
             display: flex;
             align-items: center;
-            flex-shrink: 0;
-            width: max-content;
+            flex: 1 1 0;
+            min-width: 0;
+            width: 0;
             background: linear-gradient(180deg, rgba(24, 27, 42, 0.92) 0%, rgba(12, 15, 25, 0.96) 100%);
             backdrop-filter: blur(14px);
             border-radius: var(--radius-pill);
@@ -177,7 +179,14 @@
             box-shadow: 0 14px 34px rgba(0, 0, 0, 0.7), inset 0 1px 1px rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(139, 92, 246, 0.25);
             position: relative;
             z-index: 2;
-            overflow: hidden;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .navbar::-webkit-scrollbar {
+            display: none;
         }
 
         .navbar.light-sweep::after,
