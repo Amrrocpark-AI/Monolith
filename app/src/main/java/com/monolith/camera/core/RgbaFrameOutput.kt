@@ -1,4 +1,3 @@
-
 package com.monolith.camera.core
 
 import java.nio.ByteBuffer
@@ -8,13 +7,31 @@ import java.nio.ByteBuffer
 // before modifying this file.
 
 /**
- * Shared contract for processed RGBA image outputs.
+ * Shared resource contract for processed RGBA8888 images.
  *
- * Implementations own their output memory.
+ * Memory ownership belongs exclusively to the implementation.
  * Consumers must close the output when processing is complete.
  *
- * The buffer must be read-only and remain valid until close().
- * Implementations must make close() safe to call repeatedly.
+ * Buffer contract:
+ * - The returned buffer must be read-only.
+ * - Its remaining region must contain the complete image data.
+ * - Its position marks the beginning of the valid image data.
+ * - Its limit must not expose memory outside the valid output region.
+ * - Each getter access must return an independent buffer view.
+ * - Reading or changing one returned view must not change
+ *   another consumer's buffer position or limit.
+ *
+ * Lifetime contract:
+ * - Buffer data remains valid until close().
+ * - Access after close() is invalid.
+ * - close() must be safe to call repeatedly.
+ * - Consumers must never retain the buffer after close().
+ *
+ * Layout contract:
+ * - Pixels use RGBA8888 channel order.
+ * - rowStride is measured in bytes.
+ * - Each row contains at least width * 4 valid pixel bytes.
+ * - Padding between rows is permitted.
  */
 interface RgbaFrameOutput : AutoCloseable {
 
