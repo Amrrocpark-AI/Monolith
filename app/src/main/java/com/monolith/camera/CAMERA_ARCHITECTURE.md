@@ -134,3 +134,15 @@ the rest of the system.
 
 No shared contract may be broken without
 a migration plan and verified tests.
+
+### 11. Mandatory Architecture Context Pointer
+
+This document is the permanent architectural
+reference for MONOLITH Camera System.
+
+Every newly created source file must include
+a visible architecture reference near its top.
+
+Use the appropriate comment syntax for the file:
+
+Kotlin / Java / C++:
