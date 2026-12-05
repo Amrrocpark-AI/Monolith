@@ -1,0 +1,150 @@
+
+package com.monolith.camera.core
+
+import java.nio.ByteBuffer
+import kotlinx.coroutines.flow.StateFlow
+
+// MONOLITH ARCHITECTURE: Read
+// app/src/main/java/com/monolith/camera/CAMERA_ARCHITECTURE.md
+// before modifying this file.
+
+/**
+ * Separates a portrait subject from the background.
+ *
+ * This engine produces a foreground alpha mask.
+ * It does not own the camera session or supplied frames.
+ *
+ * Processing must remain local and must not require
+ * an internet connection or a mandatory external AI service.
+ */
+interface PortraitSegmentationEngine {
+
+    val state: StateFlow<PortraitSegmentationState>
+
+    suspend fun initialize()
+
+    /**
+     * Generates a foreground mask from one camera frame.
+     *
+     * The caller retains ownership of the input frame.
+     * Implementations must finish reading its buffers
+     * before returning and must not retain their references.
+     *
+     * The caller becomes responsible for closing the
+     * returned mask when processing with it is complete.
+     */
+    suspend fun segment(
+        frame: CameraFrame,
+        options: PortraitSegmentationOptions =
+            PortraitSegmentationOptions()
+    ): PortraitSegmentationResult
+
+    suspend fun release()
+}
+
+/**
+ * Runtime state owned exclusively by portrait segmentation.
+ */
+sealed interface PortraitSegmentationState {
+
+    data object Uninitialized : PortraitSegmentationState
+
+    data object Initializing : PortraitSegmentationState
+
+    data object Ready : PortraitSegmentationState
+
+    data class Processing(
+        val frameTimestampNanos: Long
+    ) : PortraitSegmentationState
+
+    data class Error(
+        val code: CameraErrorCode,
+        val recoverable: Boolean
+    ) : PortraitSegmentationState
+
+    data object Released : PortraitSegmentationState
+}
+
+/**
+ * Configuration for portrait segmentation.
+ */
+data class PortraitSegmentationOptions(
+    val minimumConfidence: Float = 0.5f
+) {
+    init {
+        require(
+            minimumConfidence.isFinite() &&
+                minimumConfidence in 0f..1f
+        ) {
+            "Minimum confidence must be between 0 and 1."
+        }
+    }
+}
+
+/**
+ * Outcome of processing one frame.
+ */
+enum class PortraitSegmentationStatus {
+    SUBJECT_FOUND,
+    NO_SUBJECT
+}
+
+/**
+ * Result produced from one camera frame.
+ *
+ * The mask, when present, is owned by the caller
+ * and must be closed by that caller.
+ */
+data class PortraitSegmentationResult(
+    val frameTimestampNanos: Long,
+    val status: PortraitSegmentationStatus,
+    val mask: PortraitSegmentationMask?,
+    val confidence: Float
+) {
+    init {
+        require(frameTimestampNanos >= 0L) {
+            "Frame timestamp cannot be negative."
+        }
+
+        require(
+            confidence.isFinite() &&
+                confidence in 0f..1f
+        ) {
+            "Segmentation confidence must be between 0 and 1."
+        }
+
+        require(
+            (status == PortraitSegmentationStatus.SUBJECT_FOUND) ==
+                (mask != null)
+        ) {
+            "A mask must exist exactly when a subject is found."
+        }
+    }
+}
+
+/**
+ * Foreground alpha mask produced by segmentation.
+ *
+ * Each pixel is represented by one unsigned alpha byte:
+ * 0 means background and 255 means foreground.
+ *
+ * Buffer contents are valid only until close() is called.
+ * The caller owns this resource and must close it exactly once.
+ */
+interface PortraitSegmentationMask : AutoCloseable {
+
+    val width: Int
+
+    val height: Int
+
+    val rowStride: Int
+
+    /**
+     * Returns a read-only view of the alpha mask.
+     *
+     * The buffer must not be modified or retained after close().
+     */
+    val alphaBuffer: ByteBuffer
+
+    override fun close()
+}
