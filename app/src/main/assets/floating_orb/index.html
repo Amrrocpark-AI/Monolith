@@ -1645,7 +1645,12 @@ function stopDragBlock(e) {
     document.addEventListener('touchend', stopDragMenu);
 
     function startDragMenu(e) {
-        if (e.target.closest('.theme-option') || e.target.closest('.close-btn')) return;
+        if (
+            e.target.closest(
+                '.theme-option, .close-btn, input, select, textarea, button, label'
+            )
+        ) return;
+
         isDraggingMenu = true;
         themeMenu.classList.add('dragging');
         
