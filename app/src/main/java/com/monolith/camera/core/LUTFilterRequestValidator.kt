@@ -22,12 +22,21 @@ object LUTFilterRequestValidator {
         val errors = mutableListOf<String>()
 
         val frameResult = CameraFrameValidator.validate(frame)
+
+        val planeLayoutResult =
+            CameraFramePlaneLayoutValidator.validate(frame)
+
         val lutResult = ColorLut3DValidator.validate(lut)
+
         val intensityResult =
             LUTFilterIntensityValidator.validate(intensity)
 
         errors += frameResult.errors.map {
             "Frame: $it"
+        }
+
+        errors += planeLayoutResult.errors.map {
+            "Frame layout: $it"
         }
 
         errors += lutResult.errors.map {
