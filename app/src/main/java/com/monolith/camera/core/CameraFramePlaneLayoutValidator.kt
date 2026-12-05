@@ -60,6 +60,22 @@ object CameraFramePlaneLayoutValidator {
                 if (frame.planes.size != 3) {
                     errors += "YUV_420_888 requires exactly three planes."
                 } else {
+                    val yPlane = frame.planes[0]
+                    val uPlane = frame.planes[1]
+                    val vPlane = frame.planes[2]
+
+                    if (yPlane.pixelStride != 1) {
+                        errors += "YUV_420_888 Y plane pixel stride must be 1."
+                    }
+
+                    if (uPlane.rowStride != vPlane.rowStride) {
+                        errors += "YUV_420_888 U and V planes must have matching row strides."
+                    }
+
+                    if (uPlane.pixelStride != vPlane.pixelStride) {
+                        errors += "YUV_420_888 U and V planes must have matching pixel strides."
+                    }
+
                     val chromaWidth =
                         frame.width / 2 + frame.width % 2
 
@@ -67,7 +83,7 @@ object CameraFramePlaneLayoutValidator {
                         frame.height / 2 + frame.height % 2
 
                     validatePlane(
-                        plane = frame.planes[0],
+                        plane = yPlane,
                         width = frame.width,
                         height = frame.height,
                         minimumPixelStride = 1,
@@ -77,7 +93,7 @@ object CameraFramePlaneLayoutValidator {
                     )
 
                     validatePlane(
-                        plane = frame.planes[1],
+                        plane = uPlane,
                         width = chromaWidth,
                         height = chromaHeight,
                         minimumPixelStride = 1,
@@ -87,7 +103,7 @@ object CameraFramePlaneLayoutValidator {
                     )
 
                     validatePlane(
-                        plane = frame.planes[2],
+                        plane = vPlane,
                         width = chromaWidth,
                         height = chromaHeight,
                         minimumPixelStride = 1,
