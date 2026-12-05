@@ -969,6 +969,94 @@
         themeMenu.classList.remove('active');
     }
 
+    // MONOLITH Customize Icon — Persistent Preferences
+    const customizeIconSettings = {
+        size: 38,
+        color: '#e9d5ff'
+    };
+
+    function applyCustomizeIconSettings() {
+        const button = document.getElementById('customizeSettingsButton');
+        if (!button) return;
+
+        button.style.setProperty(
+            '--customize-icon-size',
+            `${customizeIconSettings.size}px`
+        );
+
+        button.style.setProperty(
+            '--customize-icon-color',
+            customizeIconSettings.color
+        );
+
+        const hex = customizeIconSettings.color.replace('#', '');
+        const red = parseInt(hex.substring(0, 2), 16);
+        const green = parseInt(hex.substring(2, 4), 16);
+        const blue = parseInt(hex.substring(4, 6), 16);
+
+        button.style.setProperty(
+            '--customize-icon-glow',
+            `rgba(${red}, ${green}, ${blue}, 0.55)`
+        );
+    }
+
+    function saveCustomizeIconSettings() {
+        try {
+            localStorage.setItem(
+                'monolith_customize_icon_v1',
+                JSON.stringify(customizeIconSettings)
+            );
+        } catch (error) {
+            console.warn('Customize icon preferences could not be saved.', error);
+        }
+    }
+
+    function setCustomizeIconSize(value) {
+        const size = Number(value);
+        if (!Number.isFinite(size)) return;
+
+        customizeIconSettings.size = Math.min(52, Math.max(24, size));
+
+        applyCustomizeIconSettings();
+        saveCustomizeIconSettings();
+    }
+
+    function setCustomizeIconColor(value) {
+        if (!/^#[0-9a-fA-F]{6}$/.test(value)) return;
+
+        customizeIconSettings.color = value.toLowerCase();
+
+        applyCustomizeIconSettings();
+        saveCustomizeIconSettings();
+    }
+
+    function loadCustomizeIconSettings() {
+        try {
+            const saved = localStorage.getItem('monolith_customize_icon_v1');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+
+                if (Number.isFinite(parsed.size)) {
+                    customizeIconSettings.size =
+                        Math.min(52, Math.max(24, parsed.size));
+                }
+
+                if (
+                    typeof parsed.color === 'string' &&
+                    /^#[0-9a-fA-F]{6}$/.test(parsed.color)
+                ) {
+                    customizeIconSettings.color = parsed.color.toLowerCase();
+                }
+            }
+        } catch (error) {
+            console.warn('Customize icon preferences could not be restored.', error);
+        }
+
+        applyCustomizeIconSettings();
+    }
+
+    loadCustomizeIconSettings();
+
     function setCoreMode(mode) {
         fxState.coreMode = mode;
         document.getElementById('optDefaultCore').classList.toggle('active', mode === 'default');
