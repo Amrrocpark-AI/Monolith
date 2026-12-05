@@ -1543,6 +1543,7 @@ let stageLongPressTimer = null;
 let stagePressStartX = 0;
 let stagePressStartY = 0;
 
+// Global floating-block drag controls.
 unifiedBlock.addEventListener('mousedown', startDragBlock);
 document.addEventListener('mousemove', dragBlock);
 document.addEventListener('mouseup', stopDragBlock);
@@ -1550,6 +1551,56 @@ unifiedBlock.addEventListener('touchstart', startDragBlock, {passive: false});
 document.addEventListener('touchmove', dragBlock, {passive: false});
 document.addEventListener('touchend', stopDragBlock);
 document.addEventListener('touchcancel', stopDragBlock);
+
+// Isolate toolbar gestures from the floating-block drag system.
+let toolbarTouchStartX = 0;
+let toolbarTouchStartY = 0;
+let toolbarScrollStartLeft = 0;
+let toolbarTouchActive = false;
+
+mainNavbar.addEventListener('mousedown', (event) => {
+    event.stopPropagation();
+});
+
+mainNavbar.addEventListener('touchstart', (event) => {
+    event.stopPropagation();
+
+    if (event.touches.length !== 1) {
+        toolbarTouchActive = false;
+        return;
+    }
+
+    const touch = event.touches[0];
+
+    toolbarTouchStartX = touch.clientX;
+    toolbarTouchStartY = touch.clientY;
+    toolbarScrollStartLeft = mainNavbar.scrollLeft;
+    toolbarTouchActive = true;
+}, {passive: true});
+
+mainNavbar.addEventListener('touchmove', (event) => {
+    if (!toolbarTouchActive || event.touches.length !== 1) return;
+
+    const touch = event.touches[0];
+    const deltaX = touch.clientX - toolbarTouchStartX;
+    const deltaY = touch.clientY - toolbarTouchStartY;
+
+    if (Math.abs(deltaX) <= Math.abs(deltaY)) return;
+
+    if (event.cancelable) {
+        event.preventDefault();
+    }
+
+    mainNavbar.scrollLeft = toolbarScrollStartLeft - deltaX;
+}, {passive: false});
+
+mainNavbar.addEventListener('touchend', () => {
+    toolbarTouchActive = false;
+});
+
+mainNavbar.addEventListener('touchcancel', () => {
+    toolbarTouchActive = false;
+});
 
 function startDragBlock(e) {
     if (e.target.closest('.customize-btn')) return;
