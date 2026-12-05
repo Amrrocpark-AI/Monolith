@@ -1053,6 +1053,12 @@
 
         customizeIconSettings.size = Math.min(52, Math.max(24, size));
 
+        const slider = document.getElementById('customizeIconSize');
+        const sizeLabel = document.getElementById('customizeIconSizeValue');
+
+        if (slider) slider.value = customizeIconSettings.size;
+        if (sizeLabel) sizeLabel.textContent = `${customizeIconSettings.size}px`;
+
         applyCustomizeIconSettings();
         saveCustomizeIconSettings();
     }
@@ -1061,6 +1067,9 @@
         if (!/^#[0-9a-fA-F]{6}$/.test(value)) return;
 
         customizeIconSettings.color = value.toLowerCase();
+
+        const colorPicker = document.getElementById('customizeIconColor');
+        if (colorPicker) colorPicker.value = customizeIconSettings.color;
 
         applyCustomizeIconSettings();
         saveCustomizeIconSettings();
