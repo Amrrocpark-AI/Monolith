@@ -109,20 +109,9 @@ data class BackgroundReplacementResult(
 }
 
 /**
- * Composited RGBA image.
+ * Composited RGBA image produced by background replacement.
  *
- * The caller owns this resource and must close it.
- * Its buffer must remain valid until close().
+ * Retains the feature-specific output type while
+ * sharing the common RGBA resource contract.
  */
-interface BackgroundReplacementOutput : AutoCloseable {
-
-    val width: Int
-
-    val height: Int
-
-    val rowStride: Int
-
-    val rgbaBuffer: ByteBuffer
-
-    override fun close()
-}
+interface BackgroundReplacementOutput : RgbaFrameOutput
