@@ -1,4 +1,3 @@
-
 package com.monolith.camera.core
 
 import java.nio.ByteBuffer
@@ -136,6 +135,7 @@ class RgbaFrameOutputValidatorTest {
             override val width = width
             override val height = height
             override val rowStride = rowStride
+            override val alphaMode = RgbaAlphaMode.STRAIGHT
             override val rgbaBuffer = buffer
 
             override fun close() = Unit
