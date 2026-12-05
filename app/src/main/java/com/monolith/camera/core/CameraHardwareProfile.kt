@@ -9,11 +9,19 @@ package com.monolith.camera.core
 data class CameraHardwareProfile(
     val camera: CameraCapabilityProfile,
     val ranges: CameraCapabilityRanges = CameraCapabilityRanges(),
+
     val supportedPhotoResolutions: Set<CameraResolution> = emptySet(),
     val supportedVideoResolutions: Set<CameraResolution> = emptySet(),
+
     val supportedPhotoFormats: Set<PhotoFormat> = emptySet(),
     val supportedVideoCodecs: Set<VideoCodec> = emptySet(),
-    val supportedVideoFrameRates: Set<Int> = emptySet()
+    val supportedVideoFrameRates: Set<Int> = emptySet(),
+
+    val photoResolutionsDiscovered: Boolean = false,
+    val videoResolutionsDiscovered: Boolean = false,
+    val photoFormatsDiscovered: Boolean = false,
+    val videoCodecsDiscovered: Boolean = false,
+    val videoFrameRatesDiscovered: Boolean = false
 ) {
     init {
         require(camera.cameraId.isNotBlank()) {
