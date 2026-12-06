@@ -26,8 +26,12 @@ interface PortraitBackgroundPipeline
      * Lifecycle operations must be serialized.
      *
      * Calling initialize while Ready must be idempotent.
-     * Calling initialize while initialization or release
-     * is already in progress must fail with CameraEngineException.
+     *
+     * Calling initialize while another initialization
+     * is in progress must fail with INITIALIZATION_IN_PROGRESS.
+     *
+     * Calling initialize after release begins or completes
+     * must fail with ENGINE_RELEASED.
      *
      * A Released pipeline is terminal and cannot be initialized again.
      *
