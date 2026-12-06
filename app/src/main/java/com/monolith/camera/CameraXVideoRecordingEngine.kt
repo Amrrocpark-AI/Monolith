@@ -302,7 +302,11 @@ class CameraXVideoRecordingEngine(
                     }
 
                     val result = CameraMediaResult(
-                        localUri = operation.outputFile.toURI().toString(),
+                        localUri = androidx.core.content.FileProvider.getUriForFile(
+                        appContext,
+                        "com.monolith.fileprovider",
+                        operation.outputFile
+                        ).toString(),
                         mimeType = "video/mp4",
                         width = operation.width,
                         height = operation.height,
