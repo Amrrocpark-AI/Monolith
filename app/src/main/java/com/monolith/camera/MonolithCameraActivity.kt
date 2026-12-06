@@ -197,6 +197,14 @@ class MonolithCameraActivity : AppCompatActivity() {
         }
     }
 
+    override fun onRestart() {
+        super.onRestart()
+
+        if (::cameraController.isInitialized && hasCameraPermission()) {
+            openCamera()
+        }
+    }
+
     override fun onStop() {
         super.onStop()
 
