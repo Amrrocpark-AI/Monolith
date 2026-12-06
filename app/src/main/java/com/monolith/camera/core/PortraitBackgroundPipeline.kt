@@ -150,7 +150,6 @@ interface PortraitBackgroundPipeline
      * A terminal resource-release failure must remain terminal
      * and must not be represented as a successful Released state.
      */
-     */
     suspend fun release()
 }
 
