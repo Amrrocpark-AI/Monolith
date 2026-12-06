@@ -196,6 +196,10 @@ class CameraXSessionRuntime(
     private fun closeSessionLocked(
         provider: ProcessCameraProvider
     ) {
+        check(!recordingActive) {
+            "Cannot close camera session before recording is finalized."
+        }
+
         val ownedUseCases = listOfNotNull(
             previewUseCase,
             imageCaptureUseCase,
