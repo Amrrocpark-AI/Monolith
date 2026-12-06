@@ -51,6 +51,24 @@ interface PortraitBackgroundPipeline
      * Requests made while Uninitialized, Initializing, or Error
      * must be rejected with SESSION_NOT_ACTIVE.
      *
+     * On successful processing, the pipeline returns to Ready
+     * unless release has already started.
+     *
+     * A recoverable CameraEngineException must be propagated
+     * and the pipeline must return to Ready unless release
+     * has already started.
+     *
+     * A non-recoverable CameraEngineException must be propagated
+     * and the pipeline must enter Error with the original error code.
+     *
+     * Coroutine cancellation must propagate as CancellationException
+     * and must never be converted into an ordinary processing error.
+     *
+     * Cancellation must restore Ready unless release has started.
+     *
+     * No processing completion, failure, or cancellation may overwrite
+     * the Releasing state after release has started.
+     *
      * The input frame and background remain caller-owned.
      *
      * A generated segmentation mask is pipeline-owned and
@@ -59,9 +77,6 @@ interface PortraitBackgroundPipeline
      *
      * A returned replacement output is caller-owned.
      * The caller must close it after use.
-     *
-     * Cancellation must propagate without being converted
-     * into an ordinary processing error.
      */
     suspend fun process(
         frame: CameraFrame,
