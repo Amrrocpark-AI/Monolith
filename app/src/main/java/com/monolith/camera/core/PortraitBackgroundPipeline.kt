@@ -123,12 +123,33 @@ interface PortraitBackgroundPipeline
      * All remaining initialized engines must be released
      * in reverse initialization order.
      *
-     * Release must be serialized with initialization and other
-     * release calls. Concurrent or repeated release calls must
-     * safely await the same terminal release operation.
+     * A failure while releasing one engine must not prevent
+     * attempts to release the remaining engines.
      *
-     * After release completes, the pipeline must be Released
+     * All cleanup failures must be retained. The first failure
+     * is the primary cause and subsequent failures must be
+     * attached as suppressed exceptions.
+     *
+     * If any resource release fails, the pipeline must enter
+     * Error with RESOURCE_RELEASE_FAILED and recoverable = false.
+     * It must never report Released when cleanup is incomplete.
+     *
+     * Release cleanup must finish safely despite coroutine
+     * cancellation. Cancellation must propagate after cleanup.
+     *
+     * Release must be serialized with initialization and other
+     * release calls. Concurrent release calls must await the
+     * same release operation.
+     *
+     * Repeated release calls must not retry partial cleanup.
+     * They must observe the same terminal result or failure.
+     *
+     * After successful release, the pipeline must be Released
      * and cannot be initialized or used for processing again.
+     *
+     * A terminal resource-release failure must remain terminal
+     * and must not be represented as a successful Released state.
+     */
      */
     suspend fun release()
 }
