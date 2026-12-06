@@ -21,6 +21,29 @@ interface BackgroundReplacementEngine {
 
     val state: StateFlow<BackgroundReplacementState>
 
+    /**
+     * Initializes resources owned by this engine.
+     *
+     * Calling initialize while Ready must be idempotent.
+     *
+     * Concurrent initialization attempts must not initialize
+     * resources more than once. Additional attempts must fail
+     * with INITIALIZATION_FAILED.
+     *
+     * Initialization during Processing must fail with
+     * PROCESSING_IN_PROGRESS.
+     *
+     * Initialization after release begins or completes must
+     * fail with ENGINE_RELEASED.
+     *
+     * If initialization fails, all resources acquired by that
+     * attempt must be released before the failure is propagated.
+     *
+     * If initialization is cancelled, the same cleanup must occur.
+     * CancellationException must propagate after cleanup.
+     *
+     * The engine must never enter Ready after partial initialization.
+     */
     suspend fun initialize()
 
     suspend fun replace(
