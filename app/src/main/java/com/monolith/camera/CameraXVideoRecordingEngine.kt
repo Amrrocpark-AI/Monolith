@@ -1,10 +1,6 @@
 
 package com.monolith.camera
 
-// MONOLITH ARCHITECTURE: Read
-// app/src/main/java/com/monolith/camera/CAMERA_ARCHITECTURE.md
-// before modifying this file.
-
 import android.content.Context
 import androidx.camera.video.FileOutputOptions
 import androidx.camera.video.Recording
@@ -35,11 +31,8 @@ import java.util.UUID
 /**
  * CameraX implementation of the isolated video recording engine.
  *
- * Owns recording operations only.
- * Camera session ownership remains in CameraXSessionRuntime.
- *
- * Output is stored inside the application's private files directory.
- * No media is uploaded or shared automatically.
+ * Session ownership remains in CameraXSessionRuntime.
+ * Video files remain in private application storage.
  */
 class CameraXVideoRecordingEngine(
     context: Context,
@@ -80,7 +73,7 @@ class CameraXVideoRecordingEngine(
         if (options.enableAudio) {
             throw CameraEngineException(
                 CameraErrorCode.FEATURE_UNSUPPORTED,
-                "Audio recording is not enabled in this implementation.",
+                "Audio recording is not enabled.",
                 false
             )
         }
@@ -88,7 +81,7 @@ class CameraXVideoRecordingEngine(
         if (options.targetBitrate != null) {
             throw CameraEngineException(
                 CameraErrorCode.FEATURE_UNSUPPORTED,
-                "Custom video bitrate is not supported yet.",
+                "Custom video bitrate is not supported.",
                 false
             )
         }
@@ -112,7 +105,7 @@ class CameraXVideoRecordingEngine(
             val resolution = videoCapture.resolutionInfo?.resolution
                 ?: throw CameraEngineException(
                     CameraErrorCode.CAMERA_UNAVAILABLE,
-                    "Video resolution is not available.",
+                    "Video resolution is unavailable.",
                     true
                 )
 
@@ -124,7 +117,7 @@ class CameraXVideoRecordingEngine(
             ) {
                 throw CameraEngineException(
                     CameraErrorCode.STORAGE_UNAVAILABLE,
-                    "Could not create the private video directory.",
+                    "Could not create the video directory.",
                     true
                 )
             }
@@ -134,28 +127,28 @@ class CameraXVideoRecordingEngine(
                 "MONOLITH_${System.currentTimeMillis()}_${UUID.randomUUID()}.mp4"
             )
 
-            val operation = RecordingOperation(
-                outputFile = outputFile,
-                width = resolution.width,
-                height = resolution.height,
-                started = CompletableDeferred(),
-                finalized = CompletableDeferred()
+            val newOperation = RecordingOperation(
+                outputFile,
+                resolution.width,
+                resolution.height,
+                CompletableDeferred(),
+                CompletableDeferred()
             )
 
             runtime.markRecordingStartRequested()
 
-            activeOperation = operation
+            activeOperation = newOperation
 
             try {
                 val outputOptions =
                     FileOutputOptions.Builder(outputFile).build()
 
-                operation.recording =
+                newOperation.recording =
                     videoCapture.output
                         .prepareRecording(appContext, outputOptions)
                         .start(appContext.mainExecutor) { event ->
                             callbackScope.launch {
-                                handleEvent(operation, event)
+                                handleEvent(newOperation, event)
                             }
                         }
 
@@ -172,25 +165,25 @@ class CameraXVideoRecordingEngine(
 
                 throw CameraEngineException(
                     CameraErrorCode.VIDEO_RECORDING_FAILED,
-                    "CameraX could not start video recording.",
+                    "CameraX could not start recording.",
                     true,
                     error
                 )
             }
 
-            operation
+            newOperation
         }
 
         try {
             operation.started.await()
-        } catch (cancelled: CancellationException) {
+        } catch (error: Throwable) {
             withContext(NonCancellable) {
                 runCatching {
                     stopOperation(operation)
                 }
             }
 
-            throw cancelled
+            throw error
         }
     }
 
@@ -220,7 +213,6 @@ class CameraXVideoRecordingEngine(
             ) {
                 operation.stopRequested = true
                 mutableState.value = VideoRecordingState.Stopping
-
                 operation.recording?.stop()
             }
         }
@@ -247,6 +239,16 @@ class CameraXVideoRecordingEngine(
 
                 } catch (error: Exception) {
                     operation.started.completeExceptionally(error)
+
+                    operationMutex.withLock {
+                        if (activeOperation === operation) {
+                            operation.stopRequested = true
+                            mutableState.value =
+                                VideoRecordingState.Stopping
+                        }
+                    }
+
+                    operation.recording?.stop()
                 }
             }
 
@@ -255,28 +257,29 @@ class CameraXVideoRecordingEngine(
                     runtime.markRecordingFinalized()
 
                     val failure =
-                        if (event.hasError()) {
-                            CameraEngineException(
-                                CameraErrorCode.VIDEO_RECORDING_FAILED,
-                                "CameraX finalized the recording with error ${event.error}.",
-                                true
-                            )
-                        } else if (
+                        when {
+                            event.hasError() ->
+                                CameraEngineException(
+                                    CameraErrorCode.VIDEO_RECORDING_FAILED,
+                                    "CameraX recording failed with error ${event.error}.",
+                                    true
+                                )
+
                             !operation.outputFile.exists() ||
-                            operation.outputFile.length() <= 0L
-                        ) {
-                            CameraEngineException(
-                                CameraErrorCode.MEDIA_FINALIZATION_FAILED,
-                                "The finalized video file is missing or empty.",
-                                true
-                            )
-                        } else {
-                            null
+                                operation.outputFile.length() <= 0L ->
+                                CameraEngineException(
+                                    CameraErrorCode.MEDIA_FINALIZATION_FAILED,
+                                    "The finalized video file is missing or empty.",
+                                    true
+                                )
+
+                            else -> null
                         }
 
                     operationMutex.withLock {
                         if (activeOperation === operation) {
                             activeOperation = null
+
                             mutableState.value =
                                 if (failure == null) {
                                     VideoRecordingState.Idle
@@ -309,8 +312,10 @@ class CameraXVideoRecordingEngine(
 
                     if (!operation.started.isCompleted) {
                         operation.started.completeExceptionally(
-                            IllegalStateException(
-                                "Recording finalized before start confirmation."
+                            CameraEngineException(
+                                CameraErrorCode.VIDEO_RECORDING_FAILED,
+                                "Recording finalized before start confirmation.",
+                                true
                             )
                         )
                     }
@@ -340,7 +345,9 @@ class CameraXVideoRecordingEngine(
 
     override suspend fun release() {
         val operation = operationMutex.withLock {
-            if (released) return
+            if (released) {
+                return
+            }
 
             activeOperation
         }
@@ -352,7 +359,9 @@ class CameraXVideoRecordingEngine(
         }
 
         operationMutex.withLock {
-            if (released) return
+            if (released) {
+                return
+            }
 
             released = true
             activeOperation = null
