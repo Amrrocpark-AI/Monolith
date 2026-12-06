@@ -224,7 +224,7 @@ class CameraXSessionRuntime(
     private fun closeSessionLocked(
         provider: ProcessCameraProvider
     ) {
-        check(!recordingActive) {
+        check(!recordingStartPending && !recordingActive) {
             "Cannot close camera session before recording is finalized."
         }
 
