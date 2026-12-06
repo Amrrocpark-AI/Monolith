@@ -155,27 +155,33 @@ class CameraXPreviewController(
                     (mutableState.value as? CameraXPreviewState.Open)
                         ?.frontCamera ?: false
 
-                val directory = File(
-                    appContext.getExternalFilesDir(
-                        Environment.DIRECTORY_PICTURES
-                    ) ?: File(appContext.filesDir, "Pictures"),
-                    "Monolith"
-                )
+                var photoFile: File? = null
 
-                check(directory.exists() || directory.mkdirs()) {
-                    "Cannot create local photo directory."
-                }
+                try {
+                    val directory = File(
+                        appContext.getExternalFilesDir(
+                            Environment.DIRECTORY_PICTURES
+                        ) ?: File(appContext.filesDir, "Pictures"),
+                        "Monolith"
+                    )
 
-                val photoFile = File(
-                    directory,
-                    "MONOLITH_${System.currentTimeMillis()}.jpg"
-                )
+                    check(directory.exists() || directory.mkdirs()) {
+                        "Cannot create local photo directory."
+                    }
 
-                val output = ImageCapture.OutputFileOptions
-                    .Builder(photoFile)
-                    .build()
+                    val targetFile = File(
+                        directory,
+                        "MONOLITH_${System.currentTimeMillis()}.jpg"
+                    )
 
-                mutableState.value = CameraXPreviewState.Capturing
+                    photoFile = targetFile
+
+                    val output = ImageCapture.OutputFileOptions
+                        .Builder(targetFile)
+                        .build()
+
+                    mutableState.value = CameraXPreviewState.Capturing
+
                     kotlin.coroutines.suspendCoroutine<File> { continuation ->
                         capture.takePicture(
                             output,
@@ -189,13 +195,13 @@ class CameraXPreviewController(
                                         CameraXPreviewState.Open(
                                             frontCamera = wasFrontCamera
                                         )
-                                    continuation.resume(photoFile)
+                                    continuation.resume(targetFile)
                                 }
 
                                 override fun onError(
                                     exception: ImageCaptureException
                                 ) {
-                                    photoFile.delete()
+                                    targetFile.delete()
                                     mutableState.value =
                                         CameraXPreviewState.Error(
                                             exception.message
@@ -209,7 +215,7 @@ class CameraXPreviewController(
                         )
                     }
                 } catch (error: Exception) {
-                    photoFile.delete()
+                    photoFile?.delete()
                     mutableState.value =
                         CameraXPreviewState.Error(
                             error.message ?: "Photo capture failed."
