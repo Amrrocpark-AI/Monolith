@@ -20,14 +20,22 @@ interface PortraitBackgroundPipeline {
 
     val state: StateFlow<PortraitBackgroundPipelineState>
 
-    /**
+        /**
      * Initializes the required processing engines.
      *
+     * Lifecycle operations must be serialized.
+     *
+     * Calling initialize while Ready must be idempotent.
+     * Calling initialize while initialization or release
+     * is already in progress must fail with CameraEngineException.
+     *
+     * A Released pipeline is terminal and cannot be initialized again.
+     *
      * If initialization fails, already initialized engines
-     * must be released before the failure is propagated.
+     * must be released in reverse initialization order before
+     * the original failure is propagated.
      */
     suspend fun initialize()
-
     /**
      * Segments one frame and replaces its background.
      *
