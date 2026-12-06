@@ -59,6 +59,39 @@ class CameraXSessionRuntime(
 
     private var released = false
 
+    private var recordingActive = false
+
+    /**
+     * Called by the video subsystem only after
+     * CameraX confirms that recording has started.
+     */
+    suspend fun markRecordingStarted() {
+        operationMutex.withLock {
+            check(!released) {
+                "Cannot start recording on a released camera runtime."
+            }
+
+            check(videoCaptureUseCase != null) {
+                "Cannot start recording without an open camera session."
+            }
+
+            check(!recordingActive) {
+                "A recording is already active."
+            }
+
+            recordingActive = true
+        }
+    }
+
+    /**
+     * Called only after CameraX emits VideoRecordEvent.Finalize.
+     */
+    suspend fun markRecordingFinalized() {
+        operationMutex.withLock {
+            recordingActive = false
+        }
+    }
+
     val imageCapture: ImageCapture?
         get() = imageCaptureUseCase
 
