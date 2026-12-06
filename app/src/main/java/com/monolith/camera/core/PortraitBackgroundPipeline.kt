@@ -67,7 +67,19 @@ interface PortraitBackgroundPipeline
 
     /**
      * Releases the engines in reverse initialization order.
-     * Repeated release calls must be safe.
+     *
+     * Once release begins, new processing requests must be rejected
+     * with CameraEngineException using ENGINE_RELEASED.
+     *
+     * If processing is active, release must wait for it to finish
+     * before releasing any engine used by that operation.
+     *
+     * Release must be serialized with initialization and other
+     * release calls. Concurrent or repeated release calls must
+     * safely await the same terminal release operation.
+     *
+     * After release completes, the pipeline is terminal and
+     * cannot be initialized or used for processing again.
      */
     suspend fun release()
 }
