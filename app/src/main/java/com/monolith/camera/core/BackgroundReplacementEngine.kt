@@ -25,10 +25,10 @@ interface BackgroundReplacementEngine {
      * Initializes resources owned by this engine.
      *
      * Calling initialize while Ready must be idempotent.
-     *
+     *  
      * Concurrent initialization attempts must not initialize
      * resources more than once. Additional attempts must fail
-     * with INITIALIZATION_FAILED.
+     * with INITIALIZATION_IN_PROGRESS.
      *
      * Initialization during Processing must fail with
      * PROCESSING_IN_PROGRESS.
