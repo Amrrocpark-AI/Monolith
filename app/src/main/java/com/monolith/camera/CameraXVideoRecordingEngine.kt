@@ -254,9 +254,9 @@ class CameraXVideoRecordingEngine(
 
             is VideoRecordEvent.Finalize -> {
                 try {
-                         operationMutex.withLock {
+                    operationMutex.withLock {
                         runtime.markRecordingFinalized()
-                                        }
+                    }
 
                     val failure =
                         when {
