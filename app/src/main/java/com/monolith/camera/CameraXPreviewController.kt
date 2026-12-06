@@ -228,6 +228,12 @@ class CameraXPreviewController(
     }
 
     suspend fun closeCamera() {
+        kotlinx.coroutines.sync.withLock(operationMutex) {
+            closeCameraLocked()
+        }
+    }
+
+    private suspend fun closeCameraLocked() {
         withContext(Dispatchers.Main.immediate) {
             val provider = cameraProvider
 
@@ -252,15 +258,16 @@ class CameraXPreviewController(
     }
 
     suspend fun release() {
-        withContext(Dispatchers.Main.immediate) {
-            if (released) return@withContext
+        kotlinx.coroutines.sync.withLock(operationMutex) {
+            if (released) return@withLock
 
-            closeCamera()
+            closeCameraLocked()
 
-            cameraProvider = null
-            released = true
-
-            mutableState.value = CameraXPreviewState.Released
+            withContext(Dispatchers.Main.immediate) {
+                cameraProvider = null
+                released = true
+                mutableState.value = CameraXPreviewState.Released
+            }
         }
     }
 
