@@ -16,11 +16,11 @@ import kotlinx.coroutines.flow.StateFlow
  * The pipeline does not own the camera frame or background image.
  * It owns the lifecycle of masks created during its processing.
  */
-interface PortraitBackgroundPipeline {
-
+interface PortraitBackgroundPipeline 
+{
     val state: StateFlow<PortraitBackgroundPipelineState>
 
-        /**
+    /**
      * Initializes the required processing engines.
      *
      * Lifecycle operations must be serialized.
@@ -36,6 +36,8 @@ interface PortraitBackgroundPipeline {
      * the original failure is propagated.
      */
     suspend fun initialize()
+
+    /**
     /**
      * Segments one frame and replaces its background.
      *
