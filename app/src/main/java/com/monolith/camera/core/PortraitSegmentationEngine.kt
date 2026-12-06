@@ -39,6 +39,21 @@ interface PortraitSegmentationEngine {
             PortraitSegmentationOptions()
     ): PortraitSegmentationResult
 
+    /**
+     * Releases all resources owned by this engine.
+     *
+     * Once release begins, new initialization and segmentation
+     * requests must be rejected with ENGINE_RELEASED.
+     *
+     * If segmentation is active, release must wait until that
+     * operation has completed and no longer accesses engine resources.
+     *
+     * Concurrent or repeated release calls must safely await
+     * the same terminal release operation.
+     *
+     * After release completes, the engine is terminal and
+     * cannot be initialized or used again.
+     */
     suspend fun release()
 }
 
