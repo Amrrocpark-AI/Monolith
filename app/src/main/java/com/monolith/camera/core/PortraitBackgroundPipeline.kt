@@ -31,9 +31,19 @@ interface PortraitBackgroundPipeline
      *
      * A Released pipeline is terminal and cannot be initialized again.
      *
-     * If initialization fails, already initialized engines
-     * must be released in reverse initialization order before
-     * the original failure is propagated.
+     * If initialization fails, every engine whose initialization
+     * started must be released in reverse initialization order
+     * before the original failure is propagated.
+     *
+     * If initialization is cancelled, the same rollback must occur.
+     * CancellationException must be propagated after cleanup and
+     * must never be converted into an ordinary processing error.
+     *
+     * Cleanup must complete safely even when the caller's coroutine
+     * is cancelled, without losing the original failure or cancellation.
+     *
+     * The pipeline must not enter Ready unless every required
+     * engine has initialized successfully.
      */
     suspend fun initialize()
 
