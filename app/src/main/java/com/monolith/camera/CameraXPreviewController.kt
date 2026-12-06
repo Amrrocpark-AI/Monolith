@@ -54,9 +54,12 @@ class CameraXPreviewController(
     val state: StateFlow<CameraXPreviewState> =
         mutableState.asStateFlow()
 
-    private var cameraProvider: ProcessCameraProvider? = null
+        private var cameraProvider: ProcessCameraProvider? = null
     private var previewUseCase: Preview? = null
     private var imageCapture: ImageCapture? = null
+
+    private val operationMutex =
+        kotlinx.coroutines.sync.Mutex()
 
     private var released = false
 
@@ -69,68 +72,71 @@ class CameraXPreviewController(
     }
 
     private suspend fun openCamera(selector: CameraSelector) {
-        withContext(Dispatchers.Main.immediate) {
-            check(!released) {
-                "Camera controller has been released."
-            }
-
-            mutableState.value = CameraXPreviewState.Opening
-
-            try {
-                val provider = getCameraProvider()
-
-                previewUseCase?.let { oldPreview ->
-                    imageCapture?.let { oldCapture ->
-                        provider.unbind(oldPreview, oldCapture)
-                    }
+        kotlinx.coroutines.sync.withLock(operationMutex) {
+            withContext(Dispatchers.Main.immediate) {
+                check(!released) {
+                    "Camera controller has been released."
                 }
 
-                val preview = Preview.Builder()
-                    .setTargetRotation(
-                        previewView.display?.rotation
-                            ?: Surface.ROTATION_0
-                    )
-                    .build()
+                mutableState.value = CameraXPreviewState.Opening
 
-                val capture = ImageCapture.Builder()
-                    .setCaptureMode(
-                        ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY
-                    )
-                    .setTargetRotation(
-                        previewView.display?.rotation
-                            ?: Surface.ROTATION_0
-                    )
-                    .build()
+                try {
+                    val provider = getCameraProvider()
 
-                previewView.implementationMode =
-                    PreviewView.ImplementationMode.COMPATIBLE
+                    previewUseCase?.let { oldPreview ->
+                        imageCapture?.let { oldCapture ->
+                            provider.unbind(oldPreview, oldCapture)
+                        }
+                    }
 
-                preview.setSurfaceProvider(
-                    previewView.surfaceProvider
-                )
+                    val preview = Preview.Builder()
+                        .setTargetRotation(
+                            previewView.display?.rotation
+                                ?: Surface.ROTATION_0
+                        )
+                        .build()
 
-                provider.bindToLifecycle(
-                    lifecycleOwner,
-                    selector,
-                    preview,
-                    capture
-                )
+                    val capture = ImageCapture.Builder()
+                        .setCaptureMode(
+                            ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY
+                        )
+                        .setTargetRotation(
+                            previewView.display?.rotation
+                                ?: Surface.ROTATION_0
+                        )
+                        .build()
 
-                previewUseCase = preview
-                imageCapture = capture
+                    previewView.implementationMode =
+                        PreviewView.ImplementationMode.COMPATIBLE
 
-                mutableState.value =
-                    CameraXPreviewState.Open(
-                        frontCamera =
-                            selector == CameraSelector.DEFAULT_FRONT_CAMERA
+                    preview.setSurfaceProvider(
+                        previewView.surfaceProvider
                     )
 
-            } catch (error: Exception) {
-                mutableState.value =
-                    CameraXPreviewState.Error(
-                        error.message ?: "Camera initialization failed."
+                    provider.bindToLifecycle(
+                        lifecycleOwner,
+                        selector,
+                        preview,
+                        capture
                     )
-                throw error
+
+                    previewUseCase = preview
+                    imageCapture = capture
+
+                    mutableState.value =
+                        CameraXPreviewState.Open(
+                            frontCamera =
+                                selector == CameraSelector.DEFAULT_FRONT_CAMERA
+                        )
+
+                } catch (error: Exception) {
+                    mutableState.value =
+                        CameraXPreviewState.Error(
+                            error.message
+                                ?: "Camera initialization failed."
+                        )
+                    throw error
+                }
             }
         }
     }
