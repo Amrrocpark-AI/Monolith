@@ -196,7 +196,6 @@ class MonolithCameraActivity : AppCompatActivity() {
             }
         }
     }
-
     override fun onRestart() {
         super.onRestart()
 
@@ -217,6 +216,23 @@ class MonolithCameraActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        if (::cameraController.isInitialized) {
+            kotlinx.coroutines.CoroutineScope(
+                kotlinx.coroutines.SupervisorJob() +
+                    kotlinx.coroutines.Dispatchers.Main.immediate
+            ).launch {
+                try {
+                    cameraController.release()
+                } catch (_: Exception) {
+                    // Resource cleanup must not crash the activity.
+                }
+            }
+        }
+
+        super.onDestroy()
     }
 
     private fun showMessage(message: String) {
