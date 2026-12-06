@@ -1,0 +1,137 @@
+
+package com.monolith.camera.core
+
+import kotlinx.coroutines.flow.StateFlow
+
+// MONOLITH ARCHITECTURE: Read
+// app/src/main/java/com/monolith/camera/CAMERA_ARCHITECTURE.md
+// before modifying this file.
+
+/**
+ * Coordinates portrait segmentation and background replacement.
+ *
+ * This pipeline is the integration boundary between two
+ * independent engines. Neither engine may depend on this pipeline.
+ *
+ * The pipeline does not own the camera frame or background image.
+ * It owns the lifecycle of masks created during its processing.
+ */
+interface PortraitBackgroundPipeline {
+
+    val state: StateFlow<PortraitBackgroundPipelineState>
+
+    /**
+     * Initializes the required processing engines.
+     *
+     * If initialization fails, already initialized engines
+     * must be released before the failure is propagated.
+     */
+    suspend fun initialize()
+
+    /**
+     * Segments one frame and replaces its background.
+     *
+     * The input frame and background remain caller-owned.
+     *
+     * A generated segmentation mask is pipeline-owned and
+     * must be closed after replacement, including on failure
+     * or coroutine cancellation.
+     *
+     * A returned replacement output is caller-owned.
+     * The caller must close it after use.
+     *
+     * Concurrent processing requests must not overlap.
+     * Implementations must reject overlapping requests
+     * with CameraEngineException.
+     *
+     * Cancellation must propagate without being converted
+     * into an ordinary processing error.
+     */
+    suspend fun process(
+        frame: CameraFrame,
+        background: BackgroundReplacementImage,
+        segmentationOptions: PortraitSegmentationOptions =
+            PortraitSegmentationOptions(),
+        replacementOptions: BackgroundReplacementOptions =
+            BackgroundReplacementOptions()
+    ): PortraitBackgroundPipelineResult
+
+    /**
+     * Releases the engines in reverse initialization order.
+     * Repeated release calls must be safe.
+     */
+    suspend fun release()
+}
+
+/**
+ * Runtime state owned by the pipeline.
+ */
+sealed interface PortraitBackgroundPipelineState {
+
+    data object Uninitialized : PortraitBackgroundPipelineState
+
+    data object Initializing : PortraitBackgroundPipelineState
+
+    data object Ready : PortraitBackgroundPipelineState
+
+    data class Processing(
+        val frameTimestampNanos: Long
+    ) : PortraitBackgroundPipelineState
+
+    data class Error(
+        val code: CameraErrorCode,
+        val recoverable: Boolean
+    ) : PortraitBackgroundPipelineState
+
+    data object Released : PortraitBackgroundPipelineState
+}
+
+/**
+ * Result of one complete portrait background operation.
+ *
+ * NoSubject means segmentation completed successfully
+ * but did not find a subject to isolate.
+ */
+sealed interface PortraitBackgroundPipelineResult {
+
+    val frameTimestampNanos: Long
+
+    data class Replaced(
+        override val frameTimestampNanos: Long,
+        val confidence: Float,
+        val output: BackgroundReplacementOutput
+    ) : PortraitBackgroundPipelineResult {
+
+        init {
+            require(frameTimestampNanos >= 0L) {
+                "Frame timestamp cannot be negative."
+            }
+
+            require(
+                confidence.isFinite() &&
+                    confidence in 0f..1f
+            ) {
+                "Confidence must be between 0 and 1."
+            }
+        }
+    }
+
+    data class NoSubject(
+        override val frameTimestampNanos: Long,
+        val confidence: Float
+    ) : PortraitBackgroundPipelineResult {
+
+        init {
+            require(frameTimestampNanos >= 0L) {
+                "Frame timestamp cannot be negative."
+            }
+
+            require(
+                confidence.isFinite() &&
+                    confidence in 0f..1f
+            ) {
+                "Confidence must be between 0 and 1."
+            }
+        }
+    }
+}
