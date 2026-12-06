@@ -45,7 +45,19 @@ interface BackgroundReplacementEngine {
      * The engine must never enter Ready after partial initialization.
      */
     suspend fun initialize()
-
+    /**
+     * Replaces the background of a frame using its segmentation mask.
+     *
+     * The mask timestamp must exactly match the frame timestamp.
+     * Mismatched timestamps must be rejected with INVALID_CONFIGURATION.
+     *
+     * The caller retains ownership of the frame, mask, and background.
+     * Implementations must not close or retain any input resource.
+     *
+     * All input buffers must be fully read before returning.
+     *
+     * The returned output is caller-owned and must be closed by the caller.
+     */
     suspend fun replace(
         frame: CameraFrame,
         mask: PortraitSegmentationMask,
