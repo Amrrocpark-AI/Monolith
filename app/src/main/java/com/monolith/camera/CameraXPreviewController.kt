@@ -178,7 +178,7 @@ class CameraXPreviewController(
                     .build()
 
                 try {
-                    suspendCancellableCoroutine<File> { continuation ->
+                    kotlin.coroutines.suspendCoroutine<File> { continuation ->
 
                         capture.takePicture(
                             output,
@@ -188,33 +188,37 @@ class CameraXPreviewController(
                                 override fun onImageSaved(
                                     result: ImageCapture.OutputFileResults
                                 ) {
-                                    if (continuation.isActive) {
-                                        mutableState.value =
-                                            CameraXPreviewState.Open(
-                                                frontCamera = wasFrontCamera
-                                            )
-                                        continuation.resume(photoFile)
-                                    }
+                                    mutableState.value =
+                                        CameraXPreviewState.Open(
+                                            frontCamera = wasFrontCamera
+                                        )
+                                    continuation.resume(photoFile)
                                 }
 
                                 override fun onError(
                                     exception: ImageCaptureException
                                 ) {
-                                    if (continuation.isActive) {
-                                        photoFile.delete()
-                                        mutableState.value =
-                                            CameraXPreviewState.Error(
-                                                exception.message
-                                                    ?: "Photo capture failed."
-                                            )
-                                        continuation.resumeWithException(
-                                            exception
+                                    photoFile.delete()
+                                    mutableState.value =
+                                        CameraXPreviewState.Error(
+                                            exception.message
+                                                ?: "Photo capture failed."
                                         )
-                                    }
+                                    continuation.resumeWithException(
+                                        exception
+                                    )
                                 }
                             }
                         )
                     }
+                } catch (error: Exception) {
+                    photoFile.delete()
+                    mutableState.value =
+                        CameraXPreviewState.Error(
+                            error.message ?: "Photo capture failed."
+                        )
+                    throw error
+                }
                 } catch (error: Exception) {
                     photoFile.delete()
                     mutableState.value =
