@@ -181,14 +181,10 @@ class CameraXPreviewController(
                                 result: ImageCapture.OutputFileResults
                             ) {
                                 if (continuation.isActive) {
-                                    mutableState.value =
-                                        CameraXPreviewState.Open(
-                                            frontCamera =
-                                                mutableState.value.let {
-                                                    (it as? CameraXPreviewState.Open)
-                                                        ?.frontCamera ?: false
-                                                }
-                                        )
+                               mutableState.value =
+                                CameraXPreviewState.Open(
+                                 frontCamera = wasFrontCamera
+                             )
                                     continuation.resume(photoFile)
                                 }
                             }
