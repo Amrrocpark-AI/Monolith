@@ -40,6 +40,17 @@ interface PortraitBackgroundPipeline
     /**
      * Segments one frame and replaces its background.
      *
+     * Processing is accepted only while the pipeline is Ready.
+     *
+     * Requests made while Processing must be rejected with
+     * PROCESSING_IN_PROGRESS.
+     *
+     * Requests made while Releasing or Released must be rejected
+     * with ENGINE_RELEASED.
+     *
+     * Requests made while Uninitialized, Initializing, or Error
+     * must be rejected with SESSION_NOT_ACTIVE.
+     *
      * The input frame and background remain caller-owned.
      *
      * A generated segmentation mask is pipeline-owned and
@@ -48,10 +59,6 @@ interface PortraitBackgroundPipeline
      *
      * A returned replacement output is caller-owned.
      * The caller must close it after use.
-     *
-     * Concurrent processing requests must not overlap.
-     * Implementations must reject overlapping requests
-     * with CameraEngineException.
      *
      * Cancellation must propagate without being converted
      * into an ordinary processing error.
