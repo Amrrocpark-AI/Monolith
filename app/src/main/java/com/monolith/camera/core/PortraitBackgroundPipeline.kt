@@ -38,7 +38,6 @@ interface PortraitBackgroundPipeline
     suspend fun initialize()
 
     /**
-    /**
      * Segments one frame and replaces its background.
      *
      * The input frame and background remain caller-owned.
