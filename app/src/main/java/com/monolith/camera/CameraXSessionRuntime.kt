@@ -56,16 +56,16 @@ class CameraXSessionRuntime(
     private var imageCaptureUseCase: ImageCapture? = null
 
     private var videoCaptureUseCase: VideoCapture<Recorder>? = null
-
     private var released = false
+
+    private var recordingStartPending = false
 
     private var recordingActive = false
 
     /**
-     * Called by the video subsystem only after
-     * CameraX confirms that recording has started.
+     * Reserves the camera session before CameraX recording starts.
      */
-    suspend fun markRecordingStarted() {
+    suspend fun markRecordingStartRequested() {
         operationMutex.withLock {
             check(!released) {
                 "Cannot start recording on a released camera runtime."
@@ -75,19 +75,47 @@ class CameraXSessionRuntime(
                 "Cannot start recording without an open camera session."
             }
 
-            check(!recordingActive) {
-                "A recording is already active."
+            check(!recordingStartPending && !recordingActive) {
+                "A recording operation is already active."
             }
 
+            recordingStartPending = true
+        }
+    }
+
+    /**
+     * Called after CameraX confirms that recording has started.
+     */
+    suspend fun markRecordingStarted() {
+        operationMutex.withLock {
+            check(!released) {
+                "Cannot start recording on a released camera runtime."
+            }
+
+            check(recordingStartPending) {
+                "Recording start was not reserved."
+            }
+
+            recordingStartPending = false
             recordingActive = true
         }
     }
 
     /**
-     * Called only after CameraX emits VideoRecordEvent.Finalize.
+     * Cancels a reserved start when CameraX fails before recording begins.
+     */
+    suspend fun cancelRecordingStartRequest() {
+        operationMutex.withLock {
+            recordingStartPending = false
+        }
+    }
+
+    /**
+     * Called after CameraX emits VideoRecordEvent.Finalize.
      */
     suspend fun markRecordingFinalized() {
         operationMutex.withLock {
+            recordingStartPending = false
             recordingActive = false
         }
     }
