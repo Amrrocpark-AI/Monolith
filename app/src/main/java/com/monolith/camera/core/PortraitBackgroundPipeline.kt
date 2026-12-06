@@ -99,6 +99,8 @@ sealed interface PortraitBackgroundPipelineState {
         val frameTimestampNanos: Long
     ) : PortraitBackgroundPipelineState
 
+    data object Releasing : PortraitBackgroundPipelineState
+
     data class Error(
         val code: CameraErrorCode,
         val recoverable: Boolean
