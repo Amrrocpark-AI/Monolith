@@ -142,84 +142,87 @@ class CameraXPreviewController(
     }
 
     suspend fun capturePhoto(): File {
-        return withContext(Dispatchers.Main.immediate) {
-            check(!released) {
-                "Camera controller has been released."
-            }
-
-            val capture = imageCapture
-                ?: error("Open the camera before taking a photo.")
-
-              val wasFrontCamera =
-                (mutableState.value as? CameraXPreviewState.Open)
-                    ?.frontCamera ?: false
-
-            mutableState.value = CameraXPreviewState.Capturing
-            val directory = File(
-                appContext.getExternalFilesDir(
-                    Environment.DIRECTORY_PICTURES
-                ) ?: File(appContext.filesDir, "Pictures"),
-                "Monolith"
-            )
-
-            check(directory.exists() || directory.mkdirs()) {
-                "Cannot create local photo directory."
-            }
-
-            val photoFile = File(
-                directory,
-                "MONOLITH_${System.currentTimeMillis()}.jpg"
-            )
-
-            val output = ImageCapture.OutputFileOptions
-                .Builder(photoFile)
-                .build()
-
-            try {
-                suspendCancellableCoroutine<File> { continuation ->
-
-                    capture.takePicture(
-                        output,
-                        mainExecutor,
-                        object : ImageCapture.OnImageSavedCallback {
-
-                            override fun onImageSaved(
-                                result: ImageCapture.OutputFileResults
-                            ) {
-                                if (continuation.isActive) {
-                               mutableState.value =
-                                CameraXPreviewState.Open(
-                                 frontCamera = wasFrontCamera
-                             )
-                                    continuation.resume(photoFile)
-                                }
-                            }
-
-                            override fun onError(
-                                exception: ImageCaptureException
-                            ) {
-                                if (continuation.isActive) {
-                                    photoFile.delete()
-                                    mutableState.value =
-                                        CameraXPreviewState.Error(
-                                            exception.message
-                                                ?: "Photo capture failed."
-                                        )
-                                    continuation.resumeWithException(
-                                        exception
-                                    )
-                                }
-                            }
-                        }
-                    )
+        return kotlinx.coroutines.sync.withLock(operationMutex) {
+            withContext(Dispatchers.Main.immediate) {
+                check(!released) {
+                    "Camera controller has been released."
                 }
-            } catch (error: Exception) {
-                photoFile.delete()
-                mutableState.value =
-                    CameraXPreviewState.Error(
-                        error.message ?: "Photo capture failed."
-                    )
-                throw error
+
+                val capture = imageCapture
+                    ?: error("Open the camera before taking a photo.")
+
+                val wasFrontCamera =
+                    (mutableState.value as? CameraXPreviewState.Open)
+                        ?.frontCamera ?: false
+
+                mutableState.value = CameraXPreviewState.Capturing
+
+                val directory = File(
+                    appContext.getExternalFilesDir(
+                        Environment.DIRECTORY_PICTURES
+                    ) ?: File(appContext.filesDir, "Pictures"),
+                    "Monolith"
+                )
+
+                check(directory.exists() || directory.mkdirs()) {
+                    "Cannot create local photo directory."
+                }
+
+                val photoFile = File(
+                    directory,
+                    "MONOLITH_${System.currentTimeMillis()}.jpg"
+                )
+
+                val output = ImageCapture.OutputFileOptions
+                    .Builder(photoFile)
+                    .build()
+
+                try {
+                    suspendCancellableCoroutine<File> { continuation ->
+
+                        capture.takePicture(
+                            output,
+                            mainExecutor,
+                            object : ImageCapture.OnImageSavedCallback {
+
+                                override fun onImageSaved(
+                                    result: ImageCapture.OutputFileResults
+                                ) {
+                                    if (continuation.isActive) {
+                                        mutableState.value =
+                                            CameraXPreviewState.Open(
+                                                frontCamera = wasFrontCamera
+                                            )
+                                        continuation.resume(photoFile)
+                                    }
+                                }
+
+                                override fun onError(
+                                    exception: ImageCaptureException
+                                ) {
+                                    if (continuation.isActive) {
+                                        photoFile.delete()
+                                        mutableState.value =
+                                            CameraXPreviewState.Error(
+                                                exception.message
+                                                    ?: "Photo capture failed."
+                                            )
+                                        continuation.resumeWithException(
+                                            exception
+                                        )
+                                    }
+                                }
+                            }
+                        )
+                    }
+                } catch (error: Exception) {
+                    photoFile.delete()
+                    mutableState.value =
+                        CameraXPreviewState.Error(
+                            error.message ?: "Photo capture failed."
+                        )
+                    throw error
+                }
             }
         }
     }
