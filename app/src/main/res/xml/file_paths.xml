@@ -2,4 +2,6 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="my_cache" path="." />
     <external-cache-path name="my_external_cache" path="." />
+    <files-path name="camera_videos" path="camera/videos/" />
+</paths>
 </paths>
