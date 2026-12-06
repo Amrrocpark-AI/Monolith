@@ -64,6 +64,8 @@ sealed interface BackgroundReplacementState {
         val frameTimestampNanos: Long
     ) : BackgroundReplacementState
 
+    data object Releasing : BackgroundReplacementState
+
     data class Error(
         val code: CameraErrorCode,
         val recoverable: Boolean
