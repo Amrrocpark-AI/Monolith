@@ -83,10 +83,27 @@ interface PortraitSegmentationEngine {
      * If segmentation is active, release must wait until that
      * operation has completed and no longer accesses engine resources.
      *
-     * Concurrent or repeated release calls must safely await
-     * the same terminal release operation.
+     * Every resource acquired by this engine must be released,
+     * even if releasing another resource fails.
      *
-     * After release completes, the engine is terminal and
+     * If multiple cleanup operations fail, preserve the first
+     * failure as the primary cause and attach subsequent failures
+     * as suppressed exceptions.
+     *
+     * If any resource release fails, the engine must enter
+     * Error with RESOURCE_RELEASE_FAILED and recoverable = false.
+     * It must never report Released when cleanup is incomplete.
+     *
+     * Release cleanup must finish safely despite coroutine
+     * cancellation. CancellationException must propagate after
+     * cleanup has completed.
+     *
+     * Concurrent release calls must await the same release operation.
+     *
+     * Repeated release calls must not retry partial cleanup.
+     * They must observe the same terminal result or failure.
+     *
+     * After successful release, the engine is terminal and
      * cannot be initialized or used again.
      */
     suspend fun release()
