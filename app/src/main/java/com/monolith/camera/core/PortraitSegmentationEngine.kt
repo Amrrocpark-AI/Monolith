@@ -45,7 +45,6 @@ interface PortraitSegmentationEngine {
      * The engine must never enter Ready after partial initialization.
      */
     suspend fun initialize()
-
     /**
      * Generates a foreground mask from one camera frame.
      *
@@ -58,8 +57,9 @@ interface PortraitSegmentationEngine {
      * A terminal Error caused by RESOURCE_RELEASE_FAILED must
      * reject all new operations with ENGINE_RELEASED.
      *
-     * The input frame must pass CameraFrameValidator before processing.
-     * Invalid frame data must be rejected with INVALID_CONFIGURATION.
+     * The input frame must pass CameraFrameIntegrityValidator
+     * before processing. Invalid metadata, plane layout, or
+     * insufficient buffer data must be rejected with INVALID_CONFIGURATION.
      *
      * The caller retains ownership of the input frame.
      * Implementations must finish reading all required frame buffers
