@@ -50,23 +50,42 @@ interface PortraitSegmentationEngine {
      * Generates a foreground mask from one camera frame.
      *
      * Processing is accepted only while the engine is Ready.
+     *
      * Concurrent processing must fail with PROCESSING_IN_PROGRESS.
      * Processing before initialization must fail with SESSION_NOT_ACTIVE.
      * Processing after release begins or completes must fail with ENGINE_RELEASED.
      *
+     * A terminal Error caused by RESOURCE_RELEASE_FAILED must
+     * reject all new operations with ENGINE_RELEASED.
+     *
+     * The input frame must pass CameraFrameValidator before processing.
+     * Invalid frame data must be rejected with INVALID_CONFIGURATION.
+     *
      * The caller retains ownership of the input frame.
-     * Implementations must finish reading its buffers before returning
-     * and must not retain their references.
+     * Implementations must finish reading all required frame buffers
+     * before returning and must never retain their references.
      *
      * The result timestamp must exactly match frame.timestampNanos.
      * A returned mask must carry the same frame timestamp.
      *
-     * The caller owns the returned mask and must close it exactly once.
-     * Implementations must close any internally created mask if
-     * processing fails or is cancelled before returning the result.
+     * SUBJECT_FOUND is valid only when confidence is at least
+     * options.minimumConfidence and a valid mask is present.
      *
-     * CancellationException must propagate and must not be converted
-     * into an ordinary processing error.
+     * If confidence is below the configured threshold, the result
+     * must be NO_SUBJECT with no mask.
+     *
+     * The complete result and its mask must pass
+     * PortraitSegmentationResultValidator before being returned.
+     *
+     * The caller owns a successfully returned mask and must close
+     * it exactly once.
+     *
+     * Implementations must close every internally created mask
+     * if processing fails, validation fails, or cancellation occurs
+     * before ownership is transferred to the caller.
+     *
+     * CancellationException must propagate and must never be
+     * converted into an ordinary processing error.
      */
     suspend fun segment(
         frame: CameraFrame,
