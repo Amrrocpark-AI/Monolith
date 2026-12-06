@@ -179,7 +179,6 @@ class CameraXPreviewController(
 
                 try {
                     kotlin.coroutines.suspendCoroutine<File> { continuation ->
-
                         capture.takePicture(
                             output,
                             mainExecutor,
@@ -211,14 +210,6 @@ class CameraXPreviewController(
                             }
                         )
                     }
-                } catch (error: Exception) {
-                    photoFile.delete()
-                    mutableState.value =
-                        CameraXPreviewState.Error(
-                            error.message ?: "Photo capture failed."
-                        )
-                    throw error
-                }
                 } catch (error: Exception) {
                     photoFile.delete()
                     mutableState.value =
