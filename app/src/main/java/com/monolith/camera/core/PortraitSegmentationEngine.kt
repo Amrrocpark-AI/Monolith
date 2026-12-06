@@ -72,6 +72,8 @@ sealed interface PortraitSegmentationState {
         val frameTimestampNanos: Long
     ) : PortraitSegmentationState
 
+    data object Releasing : PortraitSegmentationState
+
     data class Error(
         val code: CameraErrorCode,
         val recoverable: Boolean
