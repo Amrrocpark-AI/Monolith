@@ -353,9 +353,7 @@ class CameraXVideoRecordingEngine(
         }
 
         if (operation != null) {
-            runCatching {
-                stopOperation(operation)
-            }
+            stopOperation(operation)
         }
 
         operationMutex.withLock {
