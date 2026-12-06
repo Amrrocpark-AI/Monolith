@@ -155,8 +155,6 @@ class CameraXPreviewController(
                     (mutableState.value as? CameraXPreviewState.Open)
                         ?.frontCamera ?: false
 
-                mutableState.value = CameraXPreviewState.Capturing
-
                 val directory = File(
                     appContext.getExternalFilesDir(
                         Environment.DIRECTORY_PICTURES
@@ -177,7 +175,7 @@ class CameraXPreviewController(
                     .Builder(photoFile)
                     .build()
 
-                try {
+                mutableState.value = CameraXPreviewState.Capturing
                     kotlin.coroutines.suspendCoroutine<File> { continuation ->
                         capture.takePicture(
                             output,
