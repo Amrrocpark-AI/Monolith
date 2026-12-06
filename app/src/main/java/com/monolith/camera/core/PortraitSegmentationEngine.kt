@@ -49,12 +49,24 @@ interface PortraitSegmentationEngine {
     /**
      * Generates a foreground mask from one camera frame.
      *
-     * The caller retains ownership of the input frame.
-     * Implementations must finish reading its buffers
-     * before returning and must not retain their references.
+     * Processing is accepted only while the engine is Ready.
+     * Concurrent processing must fail with PROCESSING_IN_PROGRESS.
+     * Processing before initialization must fail with SESSION_NOT_ACTIVE.
+     * Processing after release begins or completes must fail with ENGINE_RELEASED.
      *
-     * The caller becomes responsible for closing the
-     * returned mask when processing with it is complete.
+     * The caller retains ownership of the input frame.
+     * Implementations must finish reading its buffers before returning
+     * and must not retain their references.
+     *
+     * The result timestamp must exactly match frame.timestampNanos.
+     * A returned mask must carry the same frame timestamp.
+     *
+     * The caller owns the returned mask and must close it exactly once.
+     * Implementations must close any internally created mask if
+     * processing fails or is cancelled before returning the result.
+     *
+     * CancellationException must propagate and must not be converted
+     * into an ordinary processing error.
      */
     suspend fun segment(
         frame: CameraFrame,
