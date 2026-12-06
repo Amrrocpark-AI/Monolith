@@ -144,8 +144,11 @@ class CameraXPreviewController(
             val capture = imageCapture
                 ?: error("Open the camera before taking a photo.")
 
-            mutableState.value = CameraXPreviewState.Capturing
+              val wasFrontCamera =
+                (mutableState.value as? CameraXPreviewState.Open)
+                    ?.frontCamera ?: false
 
+            mutableState.value = CameraXPreviewState.Capturing
             val directory = File(
                 appContext.getExternalFilesDir(
                     Environment.DIRECTORY_PICTURES
