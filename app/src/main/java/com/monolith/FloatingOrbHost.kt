@@ -159,7 +159,7 @@ internal class FloatingOrbHost(
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
         format = PixelFormat.TRANSLUCENT
-        gravity = Gravity.TOP or Gravity.START
+       gravity = Gravity.TOP or Gravity.LEFT
         x = dp(24)
         y = dp(180)
         title = "MONOLITH Floating Orb"
