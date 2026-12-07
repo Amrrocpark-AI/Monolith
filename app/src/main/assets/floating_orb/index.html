@@ -114,14 +114,21 @@
         /* ========================================= */
         .main-ui {
             position: absolute; inset: 0;
-            display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
             transition: opacity 0.4s ease, transform 0.4s ease;
             z-index: 20;
-            opacity: 0; pointer-events: none; transform: scale(0.95);
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.95);
         }
 
         .app-container.main-ui-open .main-ui {
-            opacity: 1; pointer-events: auto; transform: scale(1);
+            opacity: 1;
+            pointer-events: auto;
+            transform: scale(1);
         }
 
         .unified-drag-block {
@@ -134,7 +141,8 @@
             touch-action: none;
             user-select: none;
             -webkit-user-select: none;
-            margin-top: clamp(0px, 8vh, 120px);
+            margin-top: auto;
+            margin-bottom: auto;
         }
 
         .unified-drag-block.dragging { cursor: grabbing; }
