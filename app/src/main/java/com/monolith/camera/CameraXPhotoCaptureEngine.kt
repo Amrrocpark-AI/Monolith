@@ -51,8 +51,12 @@ class CameraXPhotoCaptureEngine(
         options: PhotoCaptureOptions
     ): CameraMediaResult = operationMutex.withLock {
 
-        check(!released) {
-            "Photo capture engine has been released."
+        if (released) {
+            throw CameraEngineException(
+                CameraErrorCode.ENGINE_RELEASED,
+                "Photo capture engine has been released.",
+                false
+            )
         }
 
         if (options.jpegQuality != 95) {
