@@ -1916,21 +1916,22 @@ document.addEventListener('touchmove', dragBlock, {passive: false});
 document.addEventListener('touchend', stopDragBlock);
 document.addEventListener('touchcancel', stopDragBlock);
 
+
 // Isolate toolbar gestures from the floating-block drag system.
 let toolbarTouchStartX = 0;
 let toolbarTouchStartY = 0;
 let toolbarScrollStartLeft = 0;
 let toolbarTouchActive = false;
+let toolbarGestureIsHorizontal = false;
 
 mainNavbar.addEventListener('mousedown', (event) => {
     event.stopPropagation();
 });
 
 mainNavbar.addEventListener('touchstart', (event) => {
-    event.stopPropagation();
-
     if (event.touches.length !== 1) {
         toolbarTouchActive = false;
+        toolbarGestureIsHorizontal = false;
         return;
     }
 
@@ -1940,6 +1941,7 @@ mainNavbar.addEventListener('touchstart', (event) => {
     toolbarTouchStartY = touch.clientY;
     toolbarScrollStartLeft = mainNavbar.scrollLeft;
     toolbarTouchActive = true;
+    toolbarGestureIsHorizontal = false;
 }, {passive: true});
 
 mainNavbar.addEventListener('touchmove', (event) => {
@@ -1949,7 +1951,11 @@ mainNavbar.addEventListener('touchmove', (event) => {
     const deltaX = touch.clientX - toolbarTouchStartX;
     const deltaY = touch.clientY - toolbarTouchStartY;
 
-    if (Math.abs(deltaX) <= Math.abs(deltaY)) return;
+    if (Math.hypot(deltaX, deltaY) <= 8) return;
+
+    toolbarGestureIsHorizontal = Math.abs(deltaX) > Math.abs(deltaY);
+
+    if (!toolbarGestureIsHorizontal) return;
 
     if (event.cancelable) {
         event.preventDefault();
@@ -1960,13 +1966,15 @@ mainNavbar.addEventListener('touchmove', (event) => {
 
 mainNavbar.addEventListener('touchend', () => {
     toolbarTouchActive = false;
+    toolbarGestureIsHorizontal = false;
 });
 
 mainNavbar.addEventListener('touchcancel', () => {
     toolbarTouchActive = false;
+    toolbarGestureIsHorizontal = false;
 });
 
- function startDragBlock(e) {
+function startDragBlock(e) {
     // Settings menu owns its own drag handling.
     // Never let its controls initiate floating-block dragging.
     if (e.target.closest('.customize-btn, #themeMenu')) return;
@@ -2010,15 +2018,19 @@ mainNavbar.addEventListener('touchcancel', () => {
         window.MonolithOrb.beginNativeDrag(pointer.screenX, pointer.screenY);
     }
 
-        if (e.cancelable && unifiedBlock.dataset.pendingNavItem !== 'true') {
+    if (e.cancelable && unifiedBlock.dataset.pendingNavItem !== 'true') {
         e.preventDefault();
-        }
+    }
 }
 
 function dragBlock(e) {
     if (!isDraggingBlock) return;
 
     const pointer = e.type === 'touchmove' ? e.touches[0] : e;
+
+    if (toolbarTouchActive && toolbarGestureIsHorizontal) {
+        return;
+    }
 
     if (stageLongPressTimer !== null) {
         const stageMove = Math.hypot(
@@ -2048,7 +2060,8 @@ function dragBlock(e) {
     if (window.MonolithOrb) {
         window.MonolithOrb.moveNativeDrag(pointer.screenX, pointer.screenY);
     }
-}
+    }
+    
 
 function stopDragBlock(e) {
     clearTimeout(stageLongPressTimer);
