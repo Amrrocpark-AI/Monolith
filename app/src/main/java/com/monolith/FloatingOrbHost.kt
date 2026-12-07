@@ -284,7 +284,7 @@ internal class FloatingOrbHost(
         val rightInset: Int
         val bottomInset: Int
 
-                if (insets != null) {
+            if (insets != null) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 val cutout = insets.displayCutout
 
