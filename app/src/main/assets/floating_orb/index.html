@@ -513,7 +513,10 @@
             border: 1px solid var(--line-thin); border-radius: var(--radius-panel); padding: var(--sp-4);
             display: none; flex-direction: column; gap: var(--sp-2); z-index: 1000;
             box-shadow: 0 10px 40px rgba(0,0,0,0.8), inset 0 0 20px rgba(59, 130, 246, 0.05); backdrop-filter: blur(15px);
-            width: min(278px, calc(100vw - 24px)); max-height: 82vh; overflow-y: auto;
+            width: min(278px, calc(100vw - 24px));
+            max-height: 82vh;
+            max-height: min(82dvh, calc(100dvh - 24px));
+            overflow-y: auto;
             cursor: grab; touch-action: pan-y;
         }
         
