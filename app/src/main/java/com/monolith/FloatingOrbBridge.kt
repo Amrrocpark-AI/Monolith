@@ -11,9 +11,10 @@ internal class FloatingOrbBridge(
         fun onExpandRequested()
         fun onCompactRequested()
         fun onDragStarted(x: Float, y: Float)
-        fun onDragMoved(x: Float, y: Float)
+        fun onDragMoved(x: Float, y: Float)   
         fun onDragEnded()
         fun onVolumePanelRequested() {}
+        fun onCameraRequested() {}
 
         fun onVolumeStateRequested(
             stream: String,
