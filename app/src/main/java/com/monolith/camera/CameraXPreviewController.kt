@@ -143,7 +143,7 @@ class CameraXPreviewController(
     }
 
     suspend fun capturePhoto(): File {
-        return kotlinx.coroutines.sync.withLock(operationMutex) {
+                return operationMutex.withLock {
             withContext(Dispatchers.Main.immediate) {
                 check(!released) {
                     "Camera controller has been released."
