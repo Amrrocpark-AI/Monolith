@@ -258,7 +258,7 @@ class CameraXPreviewController(
     }
 
     suspend fun release() {
-        kotlinx.coroutines.sync.withLock(operationMutex) {
+                operationMutex.withLock {
             if (released) return@withLock
 
             closeCameraLocked()
