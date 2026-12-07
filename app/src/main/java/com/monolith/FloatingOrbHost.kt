@@ -102,6 +102,10 @@ internal class FloatingOrbHost(
                 this@FloatingOrbHost.onVolumePanelRequested.invoke()
             }
 
+            override fun onCameraRequested() {
+                this@FloatingOrbHost.onCameraRequested.invoke()
+            }
+
             override fun onVolumeStateRequested(
                 stream: String,
                 requestId: String
