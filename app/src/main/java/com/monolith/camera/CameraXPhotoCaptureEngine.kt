@@ -103,7 +103,7 @@ class CameraXPhotoCaptureEngine(
                 ImageCapture.OutputFileOptions.Builder(outputFile)
                     .build()
 
-            suspendCancellableCoroutine<CameraMediaResult> { continuation ->
+            suspendCoroutine<CameraMediaResult> { continuation ->
 
                 capture.takePicture(
                     outputOptions,
