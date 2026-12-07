@@ -110,7 +110,7 @@ class CameraXPhotoCaptureEngine(
 
                 capture.takePicture(
                     outputOptions,
-                    appContext.mainExecutor,
+                    androidx.core.content.ContextCompat.getMainExecutor(appContext),
                     object : ImageCapture.OnImageSavedCallback {
 
                         override fun onImageSaved(
