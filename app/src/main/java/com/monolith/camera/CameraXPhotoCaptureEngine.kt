@@ -130,16 +130,14 @@ class CameraXPhotoCaptureEngine(
                                 mutableState.value =
                                     PhotoCaptureState.Idle
 
-                                if (continuation.isActive) {
-                                    continuation.resume(
-                                        CameraMediaResult(
-                                            localUri = contentUri.toString(),
-                                            mimeType = "image/jpeg",
-                                            width = resolution.width,
-                                            height = resolution.height
-                                        )
+                                continuation.resume(
+                                    CameraMediaResult(
+                                        localUri = contentUri.toString(),
+                                        mimeType = "image/jpeg",
+                                        width = resolution.width,
+                                        height = resolution.height
                                     )
-                                }
+                                )
                             } catch (error: Exception) {
                                 outputFile.delete()
 
