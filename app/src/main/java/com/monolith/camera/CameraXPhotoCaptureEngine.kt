@@ -151,13 +151,14 @@ class CameraXPhotoCaptureEngine(
                                     )
 
                                 continuation.resumeWithException(
-                                  CameraEngineException(
-                                    CameraErrorCode.PHOTO_CAPTURE_FAILED,
-                                     error.message ?: "Captured photo could not be finalized.",
-                                      true,
+                                    CameraEngineException(
+                                        CameraErrorCode.PHOTO_CAPTURE_FAILED,
+                                        error.message
+                                            ?: "Captured photo could not be finalized.",
+                                        true,
                                         error
-                             )
-                        )
+                                    )
+                                )
                             }
                         }
 
