@@ -45,7 +45,7 @@ class CameraXPreviewController(
 
     private val appContext = context.applicationContext
     private val mainExecutor: Executor =
-        appContext.mainExecutor
+        androidx.core.content.ContextCompat.getMainExecutor(appContext)
 
     private val mutableState =
         MutableStateFlow<CameraXPreviewState>(
