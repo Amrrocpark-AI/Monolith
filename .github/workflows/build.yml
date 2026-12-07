@@ -89,7 +89,7 @@ jobs:
       - name: Set up project-compatible Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          gradle-version: '8.0.2'
+          gradle-version: '8.11.1'
           cache-cleanup: on-success
 
       - name: Prepare isolated signing identity
