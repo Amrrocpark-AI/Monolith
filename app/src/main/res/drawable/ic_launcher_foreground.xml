@@ -30,8 +30,9 @@
             android:strokeColor="#22D3EE"
             android:strokeWidth="2.4"/>
 
-        <circle android:cx="11" android:cy="39"
-            android:r="3.4" android:fillColor="#22D3EE"/>
+        <path
+            android:pathData="M7.6,39 A3.4,3.4 0,1 0,14.4,39 A3.4,3.4 0,1 0,7.6,39 Z"
+            android:fillColor="#22D3EE"/>
 
         <path
             android:pathData="M81,56 L89,56 L89,63"
@@ -39,8 +40,9 @@
             android:strokeColor="#A855F7"
             android:strokeWidth="2.4"/>
 
-        <circle android:cx="89" android:cy="63"
-            android:r="3.4" android:fillColor="#22D3EE"/>
+        <path
+            android:pathData="M85.6,63 A3.4,3.4 0,1 0,92.4,63 A3.4,3.4 0,1 0,85.6,63 Z"
+            android:fillColor="#22D3EE"/>
 
         <path
             android:pathData="M50,83 L50,89"
@@ -48,32 +50,9 @@
             android:strokeColor="#A855F7"
             android:strokeWidth="2.4"/>
 
-        <circle android:cx="50" android:cy="90"
-            android:r="3.4" android:fillColor="#22D3EE"/>
-
         <path
-            android:pathData="M36,37 C26,27 25,16 32,10 C35,17 39,24 44,33 Z"
-            android:fillColor="#1E293B"
-            android:strokeColor="#0F172A"
-            android:strokeWidth="2.4"/>
-
-        <path
-            android:pathData="M33,14 C31,20 33,26 38,32"
-            android:fillColor="#00000000"
-            android:strokeColor="#22D3EE"
-            android:strokeWidth="1.8"/>
-
-        <path
-            android:pathData="M64,37 C74,27 75,16 68,10 C65,17 61,24 56,33 Z"
-            android:fillColor="#1E293B"
-            android:strokeColor="#0F172A"
-            android:strokeWidth="2.4"/>
-
-        <path
-            android:pathData="M67,14 C69,20 67,26 62,32"
-            android:fillColor="#00000000"
-            android:strokeColor="#22D3EE"
-            android:strokeWidth="1.8"/>
+            android:pathData="M46.6,90 A3.4,3.4 0,1 0,53.4,90 A3.4,3.4 0,1 0,46.6,90 Z"
+            android:fillColor="#22D3EE"/>
 
         <path
             android:pathData="M50,31 L70,42.5 L70,65.5 L50,77 L30,65.5 L30,42.5 Z"
@@ -87,15 +66,20 @@
             android:strokeColor="#334155"
             android:strokeWidth="1.8"/>
 
-        <circle android:cx="50" android:cy="54"
-            android:r="12.5" android:fillColor="#0F172A"
-            android:strokeColor="#22D3EE" android:strokeWidth="2.8"/>
+        <path
+            android:pathData="M37.5,54 A12.5,12.5 0,1 0,62.5,54 A12.5,12.5 0,1 0,37.5,54 Z"
+            android:fillColor="#0F172A"
+            android:strokeColor="#22D3EE"
+            android:strokeWidth="2.8"/>
 
-        <circle android:cx="50" android:cy="54"
-            android:r="8.2" android:fillColor="#1E1B4B"
-            android:strokeColor="#A855F7" android:strokeWidth="2.8"/>
+        <path
+            android:pathData="M41.8,54 A8.2,8.2 0,1 0,58.2,54 A8.2,8.2 0,1 0,41.8,54 Z"
+            android:fillColor="#1E1B4B"
+            android:strokeColor="#A855F7"
+            android:strokeWidth="2.8"/>
 
-        <circle android:cx="50" android:cy="54"
-            android:r="3.4" android:fillColor="#22D3EE"/>
+        <path
+            android:pathData="M46.6,54 A3.4,3.4 0,1 0,53.4,54 A3.4,3.4 0,1 0,46.6,54 Z"
+            android:fillColor="#22D3EE"/>
     </group>
 </vector>
