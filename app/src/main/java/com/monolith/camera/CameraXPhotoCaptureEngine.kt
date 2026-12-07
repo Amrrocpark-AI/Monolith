@@ -22,6 +22,7 @@ import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
+ /**
  * Independent CameraX photo capture implementation.
  *
  * Session ownership remains in CameraXSessionRuntime.
