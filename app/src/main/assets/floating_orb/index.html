@@ -2148,7 +2148,7 @@ function stopDragBlock(e) {
     function startDragMenu(e) {
         if (
             e.type === 'touchstart' &&
-            !e.target.closest('.menu-label')
+            e.target.closest('.menu-label') !== themeMenu.querySelector('.menu-label')
         ) return;
 
         if (
