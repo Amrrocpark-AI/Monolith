@@ -162,17 +162,15 @@ class CameraXPhotoCaptureEngine(
                                     true
                                 )
 
-                            if (continuation.isActive) {
-                                continuation.resumeWithException(
-                                    CameraEngineException(
-                                        CameraErrorCode.PHOTO_CAPTURE_FAILED,
-                                        exception.message
-                                            ?: "Photo capture failed.",
-                                        true,
-                                        exception
-                                    )
+                            continuation.resumeWithException(
+                                CameraEngineException(
+                                    CameraErrorCode.PHOTO_CAPTURE_FAILED,
+                                    exception.message
+                                        ?: "Photo capture failed.",
+                                    true,
+                                    exception
                                 )
-                            }
+                            )
                         }
                     }
                 )
