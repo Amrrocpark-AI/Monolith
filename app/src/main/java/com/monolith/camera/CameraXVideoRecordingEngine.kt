@@ -146,7 +146,7 @@ class CameraXVideoRecordingEngine(
                 newOperation.recording =
                     videoCapture.output
                         .prepareRecording(appContext, outputOptions)
-                        .start(appContext.mainExecutor) { event ->
+                        .start(androidx.core.content.ContextCompat.getMainExecutor(appContext)) { event ->
                             callbackScope.launch {
                                 handleEvent(newOperation, event)
                             }
