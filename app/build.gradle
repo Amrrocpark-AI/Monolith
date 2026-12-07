@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace 'com.monolith'
-    compileSdk 34
+    compileSdk 36
     ndkVersion "27.3.13750724"
 
     defaultConfig {
