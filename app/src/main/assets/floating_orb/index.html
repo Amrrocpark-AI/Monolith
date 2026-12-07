@@ -2178,23 +2178,24 @@ function stopDragBlock(e) {
             ? e.touches[0].clientY
             : e.clientY;
 
+        const containerBounds = appContainer.getBoundingClientRect();
         const menuWidth = themeMenu.offsetWidth;
         const menuHeight = themeMenu.offsetHeight;
 
-        const baseLeft = (window.innerWidth - menuWidth) / 2;
-        const baseTop = (window.innerHeight - menuHeight) / 2;
+        const baseLeft = (containerBounds.width - menuWidth) / 2;
+        const baseTop = (containerBounds.height - menuHeight) / 2;
 
-        const requestedLeft = baseLeft + (cx - menuStartX);
-        const requestedTop = baseTop + (cy - menuStartY);
+        const requestedLeft = baseLeft + (cx - containerBounds.left - menuStartX);
+        const requestedTop = baseTop + (cy - containerBounds.top - menuStartY);
 
         const boundedLeft = Math.max(
             0,
-            Math.min(requestedLeft, window.innerWidth - menuWidth)
+            Math.min(requestedLeft, containerBounds.width - menuWidth)
         );
 
         const boundedTop = Math.max(
             0,
-            Math.min(requestedTop, window.innerHeight - menuHeight)
+            Math.min(requestedTop, containerBounds.height - menuHeight)
         );
 
         menuCurrentX = boundedLeft - baseLeft;
