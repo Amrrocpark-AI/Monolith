@@ -186,12 +186,24 @@
             z-index: 2;
             overflow-x: auto;
             overflow-y: hidden;
-            scrollbar-width: none;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(192, 132, 252, 0.75) rgba(255, 255, 255, 0.08);
             -webkit-overflow-scrolling: touch;
         }
 
         .navbar::-webkit-scrollbar {
-            display: none;
+            display: block;
+            height: 4px;
+        }
+
+        .navbar::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 999px;
+        }
+
+        .navbar::-webkit-scrollbar-thumb {
+            background: rgba(192, 132, 252, 0.75);
+            border-radius: 999px;
         }
 
         .navbar.light-sweep::after,
