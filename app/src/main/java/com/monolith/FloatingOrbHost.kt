@@ -256,33 +256,99 @@ internal class FloatingOrbHost(
         compactStartX = layoutParams.x
         compactStartY = layoutParams.y
 
-        val metrics = appContext.resources.displayMetrics
-        val availableWidth = metrics.widthPixels.coerceAtLeast(dp(1))
-        val availableHeight = metrics.heightPixels.coerceAtLeast(dp(1))
+        val bounds = getOverlayScreenBounds()
 
-        layoutParams.width = minOf(dp(500), availableWidth)
-        layoutParams.height = minOf(dp(500), availableHeight)
+        layoutParams.width = minOf(dp(500), bounds.width()).coerceAtLeast(dp(1))
+        layoutParams.height = minOf(dp(500), bounds.height()).coerceAtLeast(dp(1))
 
-        layoutParams.x = ((metrics.widthPixels - layoutParams.width) / 2)
-            .coerceAtLeast(0)
+        layoutParams.x = bounds.left +
+            (bounds.width() - layoutParams.width) / 2
 
-        layoutParams.y = ((metrics.heightPixels - layoutParams.height) / 2)
-            .coerceAtLeast(0)
+        layoutParams.y = bounds.top +
+            (bounds.height() - layoutParams.height) / 2
 
         windowManager.updateViewLayout(root, layoutParams)
         expanded = true
         publishVortexState(shown = false)
     }
 
+    @Suppress("DEPRECATION")
     private fun getOverlayScreenBounds(): android.graphics.Rect {
-        val metrics = appContext.resources.displayMetrics
+        val metrics = android.util.DisplayMetrics()
+        windowManager.defaultDisplay.getRealMetrics(metrics)
 
-        return android.graphics.Rect(
-            0,
-            0,
-            metrics.widthPixels,
-            metrics.heightPixels
-        )
+        val insets = root.rootWindowInsets
+
+        val leftInset: Int
+        val topInset: Int
+        val rightInset: Int
+        val bottomInset: Int
+
+        if (insets != null) {
+            val cutout = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                insets.displayCutout
+            } else {
+                null
+            }
+
+            leftInset = maxOf(
+                insets.systemWindowInsetLeft,
+                cutout?.safeInsetLeft ?: 0
+            )
+
+            topInset = maxOf(
+                insets.systemWindowInsetTop,
+                cutout?.safeInsetTop ?: 0
+            )
+
+            rightInset = maxOf(
+                insets.systemWindowInsetRight,
+                cutout?.safeInsetRight ?: 0
+            )
+
+            bottomInset = maxOf(
+                insets.systemWindowInsetBottom,
+                cutout?.safeInsetBottom ?: 0
+            )
+        } else {
+            fun systemDimension(name: String): Int {
+                val resourceId = appContext.resources.getIdentifier(
+                    name,
+                    "dimen",
+                    "android"
+                )
+
+                return if (resourceId != 0) {
+                    appContext.resources.getDimensionPixelSize(resourceId)
+                } else {
+                    0
+                }
+            }
+
+            val landscape = metrics.widthPixels > metrics.heightPixels
+
+            leftInset = 0
+            topInset = systemDimension("status_bar_height")
+
+            if (landscape) {
+                rightInset = systemDimension("navigation_bar_width")
+                bottomInset = 0
+            } else {
+                rightInset = 0
+                bottomInset = systemDimension("navigation_bar_height")
+            }
+        }
+
+        val left = leftInset.coerceIn(0, metrics.widthPixels)
+        val top = topInset.coerceIn(0, metrics.heightPixels)
+
+        val right = (metrics.widthPixels - rightInset)
+            .coerceIn(left + 1, metrics.widthPixels)
+
+        val bottom = (metrics.heightPixels - bottomInset)
+            .coerceIn(top + 1, metrics.heightPixels)
+
+        return android.graphics.Rect(left, top, right, bottom)
     }
 
     fun compact() {
@@ -292,11 +358,15 @@ internal class FloatingOrbHost(
         layoutParams.height = dp(80)
 
         val bounds = getOverlayScreenBounds()
-        val maxX = (bounds.right - layoutParams.width).coerceAtLeast(0)
-        val maxY = (bounds.bottom - layoutParams.height).coerceAtLeast(0)
 
-        layoutParams.x = compactStartX.coerceIn(0, maxX)
-        layoutParams.y = compactStartY.coerceIn(0, maxY)
+        val maxX = (bounds.right - layoutParams.width)
+            .coerceAtLeast(bounds.left)
+
+        val maxY = (bounds.bottom - layoutParams.height)
+            .coerceAtLeast(bounds.top)
+
+        layoutParams.x = compactStartX.coerceIn(bounds.left, maxX)
+        layoutParams.y = compactStartY.coerceIn(bounds.top, maxY)
 
         windowManager.updateViewLayout(root, layoutParams)
         expanded = false
