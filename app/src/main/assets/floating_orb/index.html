@@ -148,16 +148,21 @@
             align-items: center;
             gap: 0;
             position: relative;
-            flex: 0 0 auto;
-            width: max-content;
+            flex: 0 1 auto;
+            width: min(500px, 100vw);
+            max-width: 100vw;
+            min-width: 0;
+            box-sizing: border-box;
         }
 
-         /* Anchor Pins (Marionette) */
+        /* Anchor Pins (Marionette) */
         .anchor-pins {
             display: none;
         }
+
         .pin {
-            width: 6px; height: 6px;
+            width: 6px;
+            height: 6px;
             border-radius: 50%;
             border: 1px solid var(--hud-blue-bright);
             background: var(--bg-dark);
@@ -167,8 +172,9 @@
         .navbar {
             display: flex;
             align-items: center;
-            flex: 0 0 auto;
-            width: max-content;
+            flex: 1 1 0;
+            width: 0;
+            max-width: 100%;
             min-width: 0;
             background: linear-gradient(180deg, rgba(24, 27, 42, 0.92) 0%, rgba(12, 15, 25, 0.96) 100%);
             backdrop-filter: blur(14px);
