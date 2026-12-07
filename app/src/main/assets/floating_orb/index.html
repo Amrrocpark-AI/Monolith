@@ -2154,14 +2154,16 @@ function stopDragBlock(e) {
             )
         ) return;
 
+        const containerBounds = appContainer.getBoundingClientRect();
+
         isDraggingMenu = true;
         themeMenu.classList.add('dragging');
 
         const cx = e.type === 'touchstart' ? e.touches[0].clientX : e.clientX;
         const cy = e.type === 'touchstart' ? e.touches[0].clientY : e.clientY;
 
-        menuStartX = cx - menuCurrentX;
-        menuStartY = cy - menuCurrentY;
+        menuStartX = cx - containerBounds.left - menuCurrentX;
+        menuStartY = cy - containerBounds.top - menuCurrentY;
 
         if (e.cancelable) e.preventDefault();
     }
