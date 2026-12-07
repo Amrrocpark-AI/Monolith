@@ -14,6 +14,7 @@ import com.monolith.camera.core.CameraMediaResult
 import com.monolith.camera.core.PhotoCaptureEngine
 import com.monolith.camera.core.PhotoCaptureOptions
 import com.monolith.camera.core.PhotoCaptureState
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
@@ -21,7 +22,6 @@ import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
-
 /**
  * Independent CameraX photo capture implementation.
  *
