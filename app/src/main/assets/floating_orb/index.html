@@ -779,8 +779,26 @@
                     </div>
 
                     <div class="nav-item"
-                         data-tool-id="volume"
+                         data-tool-id="camera"
                          data-tool-order="4"
+                         onclick="setActiveNav(this, 4)">
+                        <svg viewBox="0 0 24 24">
+                            <circle cx="12" cy="5" r="2.2"/>
+                            <path d="M8.5 11.5 10 9h4l1.5 2.5"/>
+                            <path d="M12 9v4"/>
+                            <path d="M9 13.5 7 18"/>
+                            <path d="M15 13.5 17 18"/>
+                            <path d="M7 18h10"/>
+                            <rect x="8.5" y="14" width="7" height="5" rx="1"/>
+                            <circle cx="12" cy="16.5" r="1.2"/>
+                            <path d="M17 4.5 19 3"/>
+                        </svg>
+                        <span>Camera</span>
+                    </div>
+
+                    <div class="nav-item"
+                         data-tool-id="volume"
+                         data-tool-order="5"
                          onclick="setActiveNav(this, 4); MonolithOrb.requestVolumePanel()">
                         <svg viewBox="0 0 24 24">
                             <path d="M3 9v6h4l5 4V5L7 9H3z"/>
