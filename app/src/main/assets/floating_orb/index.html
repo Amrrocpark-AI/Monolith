@@ -2107,6 +2107,11 @@ function stopDragBlock(e) {
 
     function startDragMenu(e) {
         if (
+            e.type === 'touchstart' &&
+            !e.target.closest('.menu-label')
+        ) return;
+
+        if (
             e.target.closest(
                 '.theme-option, .close-btn, input, select, textarea, button, label'
             )
@@ -2114,11 +2119,13 @@ function stopDragBlock(e) {
 
         isDraggingMenu = true;
         themeMenu.classList.add('dragging');
-        
+
         const cx = e.type === 'touchstart' ? e.touches[0].clientX : e.clientX;
         const cy = e.type === 'touchstart' ? e.touches[0].clientY : e.clientY;
+
         menuStartX = cx - menuCurrentX;
         menuStartY = cy - menuCurrentY;
+
         if (e.cancelable) e.preventDefault();
     }
 
