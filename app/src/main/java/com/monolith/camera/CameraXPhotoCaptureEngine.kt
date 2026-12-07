@@ -147,9 +147,7 @@ class CameraXPhotoCaptureEngine(
                                         true
                                     )
 
-                                if (continuation.isActive) {
-                                    continuation.resumeWithException(error)
-                                }
+                                continuation.resumeWithException(error)
                             }
                         }
 
