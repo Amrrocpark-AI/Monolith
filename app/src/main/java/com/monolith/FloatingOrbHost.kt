@@ -284,32 +284,35 @@ internal class FloatingOrbHost(
         val rightInset: Int
         val bottomInset: Int
 
-        if (insets != null) {
-            val cutout = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                insets.displayCutout
+                if (insets != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val cutout = insets.displayCutout
+
+                leftInset = maxOf(
+                    insets.systemWindowInsetLeft,
+                    cutout?.safeInsetLeft ?: 0
+                )
+
+                topInset = maxOf(
+                    insets.systemWindowInsetTop,
+                    cutout?.safeInsetTop ?: 0
+                )
+
+                rightInset = maxOf(
+                    insets.systemWindowInsetRight,
+                    cutout?.safeInsetRight ?: 0
+                )
+
+                bottomInset = maxOf(
+                    insets.systemWindowInsetBottom,
+                    cutout?.safeInsetBottom ?: 0
+                )
             } else {
-                null
+                leftInset = insets.systemWindowInsetLeft
+                topInset = insets.systemWindowInsetTop
+                rightInset = insets.systemWindowInsetRight
+                bottomInset = insets.systemWindowInsetBottom
             }
-
-            leftInset = maxOf(
-                insets.systemWindowInsetLeft,
-                cutout?.safeInsetLeft ?: 0
-            )
-
-            topInset = maxOf(
-                insets.systemWindowInsetTop,
-                cutout?.safeInsetTop ?: 0
-            )
-
-            rightInset = maxOf(
-                insets.systemWindowInsetRight,
-                cutout?.safeInsetRight ?: 0
-            )
-
-            bottomInset = maxOf(
-                insets.systemWindowInsetBottom,
-                cutout?.safeInsetBottom ?: 0
-            )
         } else {
             fun systemDimension(name: String): Int {
                 val resourceId = appContext.resources.getIdentifier(
