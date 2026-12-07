@@ -110,6 +110,16 @@ class FloatingService : Service() {
                         absorbing,
                         mode
                     )
+                },
+                onCameraRequested = {
+                    startActivity(
+                        Intent(
+                            this@FloatingService,
+                            com.monolith.camera.MonolithCameraActivity::class.java
+                        ).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                    )
                 }
             ).also {
                 it.show()
