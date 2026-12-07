@@ -30,7 +30,8 @@ internal class FloatingOrbHost(
         Boolean,
         Boolean,
         String
-    ) -> Unit = { _, _, _, _, _, _ -> }
+    ) -> Unit = { _, _, _, _, _, _ -> },
+    private val onCameraRequested: () -> Unit = {}
 ) {
     private val appContext = context.applicationContext
     private val windowManager =
