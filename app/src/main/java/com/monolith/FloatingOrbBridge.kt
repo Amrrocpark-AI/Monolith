@@ -77,6 +77,12 @@ internal class FloatingOrbBridge(
     }
 
     @JavascriptInterface
+    fun requestCamera() {
+        mainHandler.post {
+            listener.onCameraRequested()
+        }
+    }
+    @JavascriptInterface
     fun requestVolumeState(stream: String, requestId: String) {
         mainHandler.post {
             listener.onVolumeStateRequested(stream, requestId)
