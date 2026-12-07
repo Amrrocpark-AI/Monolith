@@ -259,7 +259,7 @@ internal class FloatingOrbHost(
         val bounds = getOverlayScreenBounds()
 
         layoutParams.width = minOf(dp(500), bounds.width()).coerceAtLeast(dp(1))
-        layoutParams.height = minOf(dp(500), bounds.height()).coerceAtLeast(dp(1))
+        layoutParams.height = bounds.height().coerceAtLeast(dp(1))
 
         layoutParams.x = bounds.left +
             (bounds.width() - layoutParams.width) / 2
