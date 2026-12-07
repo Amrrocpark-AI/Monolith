@@ -417,11 +417,18 @@ internal class FloatingOrbHost(
         dragMoved = true
 
         val bounds = getOverlayScreenBounds()
-        val maxX = (bounds.right - layoutParams.width).coerceAtLeast(0)
-        val maxY = (bounds.bottom - layoutParams.height).coerceAtLeast(0)
 
-        layoutParams.x = (windowStartX + deltaX).coerceIn(0, maxX)
-        layoutParams.y = (windowStartY + deltaY).coerceIn(0, maxY)
+        val maxX = (bounds.right - layoutParams.width)
+            .coerceAtLeast(bounds.left)
+
+        val maxY = (bounds.bottom - layoutParams.height)
+            .coerceAtLeast(bounds.top)
+
+        layoutParams.x = (windowStartX + deltaX)
+            .coerceIn(bounds.left, maxX)
+
+        layoutParams.y = (windowStartY + deltaY)
+            .coerceIn(bounds.top, maxY)
 
         windowManager.updateViewLayout(root, layoutParams)
 
