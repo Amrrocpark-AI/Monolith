@@ -1,3 +1,4 @@
+
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
@@ -6,11 +7,12 @@
     android:viewportHeight="108">
 
     <group
-        android:translateX="21"
-        android:translateY="21"
-        android:scaleX="0.66"
-        android:scaleY="0.66">
+        android:translateX="10"
+        android:translateY="10"
+        android:scaleX="0.88"
+        android:scaleY="0.88">
 
+        <!-- Outer circuit ring -->
         <path
             android:pathData="M50,21 A31,31 0,1 1,20,58"
             android:fillColor="#00000000"
@@ -24,6 +26,7 @@
             android:strokeWidth="3.2"
             android:strokeLineCap="round"/>
 
+        <!-- Left circuit connector -->
         <path
             android:pathData="M19,46 L11,46 L11,39"
             android:fillColor="#00000000"
@@ -34,6 +37,7 @@
             android:pathData="M7.6,39 A3.4,3.4 0,1 0,14.4,39 A3.4,3.4 0,1 0,7.6,39 Z"
             android:fillColor="#22D3EE"/>
 
+        <!-- Right circuit connector -->
         <path
             android:pathData="M81,56 L89,56 L89,63"
             android:fillColor="#00000000"
@@ -44,6 +48,7 @@
             android:pathData="M85.6,63 A3.4,3.4 0,1 0,92.4,63 A3.4,3.4 0,1 0,85.6,63 Z"
             android:fillColor="#22D3EE"/>
 
+        <!-- Bottom connector -->
         <path
             android:pathData="M50,83 L50,89"
             android:fillColor="#00000000"
@@ -54,6 +59,7 @@
             android:pathData="M46.6,90 A3.4,3.4 0,1 0,53.4,90 A3.4,3.4 0,1 0,46.6,90 Z"
             android:fillColor="#22D3EE"/>
 
+        <!-- Hexagonal core -->
         <path
             android:pathData="M50,31 L70,42.5 L70,65.5 L50,77 L30,65.5 L30,42.5 Z"
             android:fillColor="#17243A"
@@ -66,6 +72,35 @@
             android:strokeColor="#334155"
             android:strokeWidth="1.8"/>
 
+        <!-- Left curved horn -->
+        <path
+            android:pathData="M36,37 C26,27 25,16 32,10 C35,17 39,24 44,33 Z"
+            android:fillColor="#1E293B"
+            android:strokeColor="#0F172A"
+            android:strokeWidth="2.4"/>
+
+        <path
+            android:pathData="M33,14 C31,20 33,26 38,32"
+            android:fillColor="#00000000"
+            android:strokeColor="#22D3EE"
+            android:strokeWidth="1.5"
+            android:strokeLineCap="round"/>
+
+        <!-- Right curved horn -->
+        <path
+            android:pathData="M64,37 C74,27 75,16 68,10 C65,17 61,24 56,33 Z"
+            android:fillColor="#1E293B"
+            android:strokeColor="#0F172A"
+            android:strokeWidth="2.4"/>
+
+        <path
+            android:pathData="M67,14 C69,20 67,26 62,32"
+            android:fillColor="#00000000"
+            android:strokeColor="#22D3EE"
+            android:strokeWidth="1.5"
+            android:strokeLineCap="round"/>
+
+        <!-- Concentric luminous center -->
         <path
             android:pathData="M37.5,54 A12.5,12.5 0,1 0,62.5,54 A12.5,12.5 0,1 0,37.5,54 Z"
             android:fillColor="#0F172A"
@@ -81,5 +116,6 @@
         <path
             android:pathData="M46.6,54 A3.4,3.4 0,1 0,53.4,54 A3.4,3.4 0,1 0,46.6,54 Z"
             android:fillColor="#22D3EE"/>
+
     </group>
 </vector>
