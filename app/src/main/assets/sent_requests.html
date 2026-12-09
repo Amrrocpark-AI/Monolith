@@ -650,8 +650,10 @@
             const displayName = req.alias ? req.alias : req.name;
             const isSelected = selectedRequestIds.has(req.id);
 
-            const cardHTML = `
+               const cardHTML = `
                 <div class="user-card"
+                     data-request-id="${req.id}"
+                     data-gender="${req.gender}"
                      onclick="handleRequestCardClick(${req.id})"
                      onpointerdown="startRequestLongPress(${req.id}, event)"
                      onpointerup="cancelRequestLongPress()"
