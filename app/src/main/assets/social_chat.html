@@ -719,13 +719,13 @@
   ];
   let sentRequestsList = [...srInitialData]; let srSelected = new Set(); let srSelectionMode = false; let srFilter = 'all'; let srSearch = ''; let srUndoBuffer = null; let srUndoTimer = null;
 
-  // --- NAVIGATION ---
+    // --- NAVIGATION ---
   function switchTab(viewName, el) {
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
     if(viewName === 'chats') document.getElementById('chatsView').classList.add('active');
     if(viewName === 'calls') document.getElementById('callsView').classList.add('active');
-    if(viewName === 'events') document.getElementById('eventsView').classList.add('active');
+    if(viewName === 'posts') document.getElementById('eventsView').classList.add('active');
     if(el) el.classList.add('active');
   }
 
