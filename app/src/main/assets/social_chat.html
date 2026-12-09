@@ -1323,7 +1323,9 @@
   function setAccent(c, d, el) { document.documentElement.style.setProperty('--brand-color', c); document.documentElement.style.setProperty('--brand-dark', d); document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active')); el.classList.add('active'); }
 
   // --- SENT REQUESTS ---
-  function openSentRequests() { srSelected.clear(); srSelectionMode = false; srFilter = 'all'; srSearch = ''; document.getElementById('srSearchInput').value = ''; document.querySelectorAll('.sr-filter').forEach(f => f.classList.toggle('active', f.textContent.trim() === 'الكل')); renderSentRequests(); document.getElementById('sentRequestsModal').classList.add('active'); }
+  function openSentRequests() {
+    window.location.href = 'sent_requests.html';
+  }
   function closeSentRequests(e) { if(e.target.id === 'sentRequestsModal') document.getElementById('sentRequestsModal').classList.remove('active'); }
   function onSrSearch(val) { srSearch = val; renderSentRequests(); }
   function setSrFilter(f, el) { srFilter = f; document.querySelectorAll('.sr-filter').forEach(b=>b.classList.remove('active')); el.classList.add('active'); renderSentRequests(); }
