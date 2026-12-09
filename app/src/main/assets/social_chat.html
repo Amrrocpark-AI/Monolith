@@ -1351,7 +1351,554 @@
   function closeQRShare() { document.getElementById('qrShareView').classList.remove('active'); document.getElementById('profileView').classList.add('active'); }
   function copyQRCode() { alert('تم نسخ الرابط'); }
 
-  renderSentRequests();
+    // =========================================================
+  // MONOLITH SOCIAL FEED ENGINE
+  // Isolated from AI Chat and the existing human chat system.
+  // Demo data only. No migration, backend, or external CDN.
+  // =========================================================
+
+  window.MonolithSocialFeed = (() => {
+    const posts = [
+      {
+        id: 'post-1',
+        author: 'Akhbarak.net • أخبارك.نت',
+        verified: true,
+        time: '12 س',
+        avatar: '#dc2626',
+        headline: 'في مشهد أثار جدلاً واسعاً في فرنسا، اضطرت المحامية المسلمة هاجر المنصوري إلى خلع غطاء رأسها حتى تتمكن من أداء القسم المهني داخل قاعة المحكمة.',
+        fullBody: 'في مشهد أثار جدلاً واسعاً في فرنسا، اضطرت المحامية المسلمة هاجر المنصوري إلى خلع غطاء رأسها حتى تتمكن من أداء القسم المهني داخل قاعة المحكمة، وسط نقاش قانوني وحقوقي حول حدود الحياد العلماني وحرية المعتقد في ممارسة المهن القضائية.',
+        mediaType: 'editorial',
+        reaction: 'like',
+        total: 9912,
+        top: ['like', 'sad', 'star'],
+        commentsCount: 3240,
+        shares: 393,
+        expanded: false,
+        comments: [
+          {
+            author: 'بسام الفواعير ابو سند',
+            time: 'منذ 4 س',
+            text: 'القضية تفتح نقاشاً مهماً حول حرية المعتقد.'
+          },
+          {
+            author: 'د. سارة المنصور',
+            time: 'منذ ساعتين',
+            text: 'نقاش قانوني وحقوقي يستحق المتابعة.'
+          }
+        ]
+      },
+      {
+        id: 'post-2',
+        author: 'Ignis Core • إغنيس كود',
+        verified: true,
+        time: '3 س',
+        avatar: '#2563eb',
+        headline: 'هندسة الواجهات الجراحية: لماذا تستهلك البطاقات التقليدية مساحة الشاشة في فراغات لا تقدم قيمة معلوماتية؟',
+        fullBody: 'هندسة الواجهات الجراحية: دمج شريط الإحصائيات وأزرار الفعل في سطر واحد يقلل المساحة المهدرة ويمنح المحتوى مساحة أكبر للظهور.',
+        mediaType: 'architecture',
+        reaction: null,
+        total: 1845,
+        top: ['insightful', 'star', 'like'],
+        commentsCount: 214,
+        shares: 168,
+        expanded: false,
+        comments: [
+          {
+            author: 'م. طارق العتيبي',
+            time: 'منذ ساعة',
+            text: 'تقليل العناصر غير الضرورية يحسن تجربة الاستخدام.'
+          }
+        ]
+      },
+      {
+        id: 'post-3',
+        author: 'Monolith Lab • مختبر مونوليث',
+        verified: true,
+        time: '45 د',
+        avatar: '#7c3aed',
+        headline: 'إنجاز هندسي جديد: محرك معاينة فوري يدعم التكبير البصري حتى 400%.',
+        fullBody: 'إنجاز هندسي جديد: محرك معاينة يدعم التكبير البصري حتى 400% للرسومات المتجهة مع الحفاظ على وضوحها.',
+        mediaType: 'milestone',
+        reaction: null,
+        total: 642,
+        top: ['celebrate', 'star', 'love'],
+        commentsCount: 58,
+        shares: 41,
+        expanded: false,
+        comments: []
+      }
+    ];
+
+    const reactions = [
+      { id: 'like', label: 'إعجاب', icon: '👍', color: '#2563eb' },
+      { id: 'love', label: 'أحبه', icon: '❤️', color: '#e11d48' },
+      { id: 'star', label: 'مميز', icon: '⭐', color: '#d97706' },
+      { id: 'insightful', label: 'ملهم', icon: '💡', color: '#ea580c' },
+      { id: 'celebrate', label: 'احتفال', icon: '🎉', color: '#9333ea' },
+      { id: 'haha', label: 'هاها', icon: '😂', color: '#ca8a04' },
+      { id: 'sad', label: 'أحزنني', icon: '😢', color: '#0284c7' }
+    ];
+
+    let filter = 'all';
+    let dense = false;
+    let activeDock = null;
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
+    let dragging = false;
+    let dragX = 0;
+    let dragY = 0;
+    let toastTimer = null;
+
+    const $ = id => document.getElementById(id);
+
+    function escapeHTML(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      })[char]);
+    }
+
+    function numberText(value) {
+      return new Intl.NumberFormat('ar').format(value);
+    }
+
+    function reaction(id) {
+      return reactions.find(item => item.id === id) || reactions[0];
+    }
+
+    function installStyles() {
+      if ($('social-feed-engine-style')) return;
+
+      const style = document.createElement('style');
+      style.id = 'social-feed-engine-style';
+      style.textContent = `
+        #eventsView #feed-container .sf-card {
+          overflow:hidden;
+          margin-bottom:14px;
+          border:1px solid var(--border-color);
+          border-radius:16px;
+          background:var(--bg-surface);
+          color:var(--text-main);
+          box-shadow:0 3px 14px rgba(15,23,42,.06);
+        }
+        #eventsView #feed-container .sf-head {
+          display:flex;align-items:center;gap:9px;
+          padding:12px;
+        }
+        #eventsView #feed-container .sf-avatar {
+          width:38px;height:38px;flex-shrink:0;
+          display:flex;align-items:center;justify-content:center;
+          border-radius:9px;color:white;font-weight:800;
+        }
+        #eventsView #feed-container .sf-author {
+          min-width:0;flex:1;font-size:13px;font-weight:750;
+        }
+        #eventsView #feed-container .sf-time {
+          display:block;margin-top:3px;
+          color:var(--text-muted);font-size:11px;font-weight:400;
+        }
+        #eventsView #feed-container .sf-expand {
+          border:1px solid var(--border-color);
+          border-radius:7px;padding:6px 9px;
+          background:var(--bg-main);color:var(--text-main);
+          font:600 11px inherit;
+        }
+        #eventsView #feed-container .sf-body {
+          padding:0 12px 10px;font-size:13px;line-height:1.65;
+          overflow-wrap:anywhere;
+        }
+        #eventsView #feed-container .sf-clamp {
+          display:-webkit-box;-webkit-line-clamp:2;
+          -webkit-box-orient:vertical;overflow:hidden;
+        }
+        #eventsView #feed-container .sf-media {
+          width:100%;height:165px;display:block;
+          overflow:hidden;background:#0b111e;
+          border-block:1px solid var(--border-color);
+          cursor:zoom-in;
+        }
+        #eventsView #feed-container .sf-media svg {
+          width:100%;height:100%;display:block;
+        }
+        #eventsView #feed-container.sf-dense .sf-media {
+          height:125px;
+        }
+        #eventsView #feed-container .sf-actions {
+          min-height:42px;padding:4px 9px;
+          display:flex;align-items:center;
+          justify-content:space-between;gap:5px;
+          background:var(--bg-main);
+        }
+        #eventsView #feed-container .sf-action {
+          min-height:30px;padding:4px 7px;
+          display:inline-flex;align-items:center;gap:5px;
+          border:0;border-radius:6px;
+          background:transparent;color:var(--text-main);
+          font:600 11px inherit;
+        }
+        #eventsView #feed-container .sf-dock {
+          display:flex;justify-content:space-around;gap:4px;
+          padding:8px 5px;border-top:1px solid var(--border-color);
+          background:var(--bg-surface);
+        }
+        #eventsView #feed-container .sf-reaction {
+          display:flex;flex-direction:column;align-items:center;
+          gap:3px;padding:5px;border:0;border-radius:7px;
+          background:transparent;font-size:20px;
+        }
+        #eventsView #feed-container .sf-reaction span {
+          font-size:10px;color:var(--text-muted);
+        }
+        #eventsView #feed-container .sf-comments {
+          padding:10px 12px;background:var(--bg-main);
+          border-top:1px solid var(--border-color);
+        }
+        #eventsView #feed-container .sf-comment {
+          padding:8px;margin-bottom:6px;
+          border:1px solid var(--border-color);
+          border-radius:8px;background:var(--bg-surface);
+          overflow-wrap:anywhere;
+        }
+        #eventsView #feed-container .sf-comment strong {
+          display:block;margin-bottom:4px;font-size:12px;
+        }
+        #eventsView #feed-container .sf-comment p {
+          font-size:12px;line-height:1.5;
+        }
+        #eventsView #feed-container .sf-reply {
+          display:flex;gap:6px;margin-top:9px;
+        }
+        #eventsView #feed-container .sf-reply input {
+          min-width:0;flex:1;height:36px;padding:0 10px;
+          border:1px solid var(--border-color);
+          border-radius:8px;background:var(--bg-surface);
+          color:var(--text-main);font:13px inherit;
+        }
+        #eventsView #feed-container .sf-reply button {
+          padding:0 13px;border:0;border-radius:8px;
+          background:var(--brand-color);color:white;
+          font:600 12px inherit;
+        }
+        #eventsView #tab-all,#eventsView #tab-expanded,
+        #eventsView #density-btn {
+          font-family:inherit;font-weight:600;
+        }
+        #image-lightbox.sf-open { display:flex!important; }
+        #image-lightbox.sf-open #lightbox-viewport {
+          touch-action:none;cursor:grab;
+        }
+        #image-lightbox.sf-open #lightbox-content-wrapper {
+          transform-origin:center center;
+        }
+        #toast-msg.sf-visible { display:block!important; }
+      `;
+      document.head.appendChild(style);
+    }
+
+    function mediaSVG(type) {
+      if (type === 'editorial') {
+        return `
+          <svg viewBox="0 0 800 360" preserveAspectRatio="xMidYMid slice">
+            <rect width="400" height="360" fill="#202938"/>
+            <rect x="400" width="400" height="360" fill="#cbd5e1"/>
+            <circle cx="200" cy="120" r="48" fill="#d4a387"/>
+            <path d="M145 120Q200 35 255 120L255 90Q200 35 145 90Z" fill="#111827"/>
+            <path d="M100 360L130 210Q200 180 270 210L300 360Z" fill="#080b12"/>
+            <circle cx="600" cy="125" r="48" fill="#dba98d"/>
+            <path d="M535 140Q535 40 600 40Q665 40 665 140L650 230H550Z" fill="#111827"/>
+            <path d="M500 360L530 210Q600 185 670 210L700 360Z" fill="#111827"/>
+            <path d="M0 0H145L120 48H0Z" fill="#dc2626"/>
+            <text x="55" y="30" fill="white" font-size="22" font-weight="bold">أخبارك</text>
+          </svg>`;
+      }
+
+      if (type === 'architecture') {
+        return `
+          <svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice">
+            <rect width="800" height="320" fill="#0b1220"/>
+            <path d="M0 40H800M0 80H800M0 120H800M0 160H800M0 200H800M0 240H800M0 280H800" stroke="#243247"/>
+            <rect x="55" y="55" width="300" height="205" rx="8" fill="#172033" stroke="#ef4444" stroke-width="3"/>
+            <rect x="445" y="55" width="300" height="205" rx="8" fill="#172033" stroke="#3b82f6" stroke-width="3"/>
+            <text x="205" y="110" fill="#fca5a5" font-size="25" text-anchor="middle">النمط التقليدي</text>
+            <text x="595" y="110" fill="#93c5fd" font-size="25" text-anchor="middle">MONOLITH</text>
+            <rect x="85" y="135" width="240" height="75" rx="5" fill="#7f1d1d"/>
+            <rect x="475" y="135" width="240" height="75" rx="5" fill="#1d4ed8"/>
+            <text x="205" y="180" fill="white" font-size="20" text-anchor="middle">مساحات مهدرة</text>
+            <text x="595" y="180" fill="white" font-size="20" text-anchor="middle">محتوى أكثر</text>
+          </svg>`;
+      }
+
+      return `
+        <svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMid slice">
+          <rect width="800" height="300" fill="#0d111c"/>
+          <path d="M60 230Q230 220 350 140T740 80" fill="none" stroke="#8b5cf6" stroke-width="7"/>
+          <circle cx="740" cy="80" r="12" fill="#4ade80"/>
+          <text x="400" y="125" fill="white" font-size="46" font-weight="bold" text-anchor="middle">MONOLITH</text>
+          <text x="400" y="170" fill="#a78bfa" font-size="24" text-anchor="middle">400% VECTOR PREVIEW</text>
+        </svg>`;
+    }
+
+    function renderFeed() {
+      const container = $('feed-container');
+      if (!container) return;
+
+      container.classList.toggle('sf-dense', dense);
+
+      const visible = filter === 'expanded'
+        ? posts.filter(post => post.expanded)
+        : posts;
+
+      if (!visible.length) {
+        container.innerHTML = `
+          <div style="padding:35px 12px;text-align:center;color:var(--text-muted);font-size:13px;">
+            لا توجد منشورات موسّعة حالياً.
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = visible.map(post => {
+        const active = post.reaction ? reaction(post.reaction) : null;
+        const initial = escapeHTML(post.author.slice(0, 2));
+
+        return `
+          <article class="sf-card" id="${post.id}">
+            <header class="sf-head">
+              <div class="sf-avatar" style="background:${post.avatar}">${initial}</div>
+              <div class="sf-author">
+                ${escapeHTML(post.author)}
+                ${post.verified ? '<span style="color:#2563eb"> ✓</span>' : ''}
+                <span class="sf-time">${escapeHTML(post.time)}</span>
+              </div>
+              <button class="sf-expand" onclick="togglePostExpand('${post.id}')">
+                ${post.expanded ? 'تصغير' : 'تكبير'}
+              </button>
+            </header>
+
+            <div class="sf-body ${post.expanded ? '' : 'sf-clamp'}"
+              onclick="togglePostExpand('${post.id}')">
+              ${escapeHTML(post.expanded ? post.fullBody : post.headline)}
+            </div>
+
+            <div class="sf-media" onclick="openLightbox('${post.id}')">
+              ${mediaSVG(post.mediaType)}
+            </div>
+
+            ${activeDock === post.id ? `
+              <div class="sf-dock">
+                ${reactions.map(item => `
+                  <button class="sf-reaction"
+                    onclick="selectReaction('${post.id}','${item.id}',event)"
+                    aria-label="${item.label}">
+                    ${item.icon}
+                    <span>${item.label}</span>
+                  </button>
+                `).join('')}
+              </div>` : ''}
+
+            <div class="sf-actions">
+              <div style="display:flex;align-items:center;gap:2px;">
+                <button class="sf-action"
+                  onclick="toggleReactionDock('${post.id}',event)">
+                  ${active ? active.icon : '👍'}
+                  ${active ? active.label : 'تفاعل'}
+                </button>
+
+                <button class="sf-action"
+                  onclick="togglePostExpand('${post.id}')">
+                  💬 ${numberText(post.commentsCount)}
+                </button>
+
+                <button class="sf-action"
+                  onclick="sharePost('${post.id}')">
+                  ↗ ${numberText(post.shares)}
+                </button>
+              </div>
+
+              <button class="sf-action"
+                onclick="toggleReactionDock('${post.id}',event)">
+                ${post.top.slice(0,3).map(id => reaction(id).icon).join('')}
+                ${numberText(post.total)}
+              </button>
+            </div>
+
+            ${post.expanded ? `
+              <section class="sf-comments">
+                <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">
+                  أبرز التعليقات (${post.comments.length})
+                </div>
+
+                ${post.comments.map(comment => `
+                  <div class="sf-comment">
+                    <strong>${escapeHTML(comment.author)}
+                      <span style="float:left;color:var(--text-muted);font-weight:400">
+                        ${escapeHTML(comment.time)}
+                      </span>
+                    </strong>
+                    <p>${escapeHTML(comment.text)}</p>
+                  </div>
+                `).join('')}
+
+                <form class="sf-reply"
+                  onsubmit="addComment(event,'${post.id}')">
+                  <input id="input-${post.id}" maxlength="1000"
+                    placeholder="أضف تعليقاً..." autocomplete="off">
+                  <button type="submit">إرسال</button>
+                </form>
+              </section>` : ''}
+          </article>`;
+      }).join('');
+    }
+
+    function notify(message) {
+      const toast = $('toast-msg');
+      if (!toast) return;
+
+      toast.textContent = message;
+      toast.classList.add('sf-visible');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('sf-visible');
+      }, 1900);
+    }
+
+    function setFilter(value) {
+      filter = value === 'expanded' ? 'expanded' : 'all';
+
+      const all = $('tab-all');
+      const expanded = $('tab-expanded');
+
+      if (all) {
+        all.style.background = filter === 'all'
+          ? 'var(--brand-color)' : 'var(--bg-surface)';
+        all.style.color = filter === 'all'
+          ? '#fff' : 'var(--text-muted)';
+      }
+
+      if (expanded) {
+        expanded.style.background = filter === 'expanded'
+          ? 'var(--brand-color)' : 'var(--bg-surface)';
+        expanded.style.color = filter === 'expanded'
+          ? '#fff' : 'var(--text-muted)';
+      }
+
+      renderFeed();
+    }
+
+    function toggleDensityMode() {
+      dense = !dense;
+      const label = $('density-label');
+      if (label) label.textContent = dense ? 'عرض كثيف' : 'عرض مريح';
+      renderFeed();
+    }
+
+    function togglePostExpand(id) {
+      const post = posts.find(item => item.id === id);
+      if (!post) return;
+
+      post.expanded = !post.expanded;
+      activeDock = null;
+      renderFeed();
+    }
+
+    function toggleReactionDock(id, event) {
+      if (event) event.stopPropagation();
+      activeDock = activeDock === id ? null : id;
+      renderFeed();
+    }
+
+    function selectReaction(postId, reactionId, event) {
+      if (event) event.stopPropagation();
+
+      const post = posts.find(item => item.id === postId);
+      if (!post) return;
+
+      if (post.reaction === reactionId) {
+        post.reaction = null;
+        post.total = Math.max(0, post.total - 1);
+      } else {
+        if (!post.reaction) post.total++;
+        post.reaction = reactionId;
+        post.top = [reactionId, ...post.top.filter(id => id !== reactionId)].slice(0, 3);
+      }
+
+      activeDock = null;
+      renderFeed();
+    }
+
+    function addComment(event, postId) {
+      event.preventDefault();
+
+      const input = $('input-' + postId);
+      const value = input ? input.value.trim() : '';
+      if (!value) return;
+
+      const post = posts.find(item => item.id === postId);
+      if (!post) return;
+
+      post.comments.unshift({
+        author: 'أنت',
+        time: 'الآن',
+        text: value
+      });
+
+      post.commentsCount++;
+      post.expanded = true;
+      renderFeed();
+      notify('أُضيف التعليق إلى المعاينة المحلية');
+    }
+
+    async function sharePost(postId) {
+      const post = posts.find(item => item.id === postId);
+      if (!post) return;
+
+      const shareText = post.author + '\n' + post.fullBody;
+
+      try {
+        if (navigator.share) {
+          await navigator.share({
+            title: post.author,
+            text: shareText
+          });
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(shareText);
+        } else {
+          const field = document.createElement('textarea');
+          field.value = shareText;
+          field.style.position = 'fixed';
+          field.style.opacity = '0';
+          document.body.appendChild(field);
+          field.select();
+          const copied = document.execCommand('copy');
+          field.remove();
+          if (!copied) throw new Error('copy unavailable');
+        }
+
+        post.shares++;
+        renderFeed();
+        notify('تمت مشاركة نص المنشور');
+      } catch (error) {
+        if (error && error.name === 'AbortError') return;
+        notify('تعذرت المشاركة على هذا الجهاز');
+      }
+    }
+
+    function applyZoom() {
+      const wrapper = $('lightbox-content-wrapper');
+      const badge = $('zoom-percentage-badge');
+      if (!wrapper || !badge) return;
+
+      wrapper.style.transform =
+        `translate(${panX}px,${panY}px) scale(${zoom})`;
+      badge.textContent = Math.round(zoom * 100) + '%';
+    }
+
+    function openLightbox(postId) {
+      const post
 </script>
 </body>
 </html>
