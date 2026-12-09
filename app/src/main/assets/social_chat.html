@@ -669,17 +669,16 @@
     <button class="fab" onclick="openDialPad()"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg></button>
   </div>
 
-  <div id="eventsView" class="view">
-    <header class="header"><div class="header-title">الفعاليات</div><button class="icon-btn" onclick="openCreateEvent()"><svg viewBox="0 0 24 24"><use href="#i-plus"/></svg></button></header>
-    <div class="scroll-content"><div class="events-grid">
-      <div class="event-card">
-        <div class="event-title">بطولة X.O الكبرى</div>
-        <div class="event-details"><span>تبدأ بعد ساعة</span></div>
-        <button class="event-btn">انضمام</button>
-      </div>
-    </div></div>
-  </div>
-
+    <div id="eventsView" class="view">
+    <header class="header">
+      <div class="header-title">المنشورات</div>
+    </header>
+    <div class="scroll-content">
+      <main id="feed-container" style="width:100%;max-width:680px;margin:0 auto;background:var(--bg-surface);">
+      </main>
+    </div>
+    </div>
+  
   <nav class="bottom-nav" id="mainBottomNav">
     <div class="nav-item" onclick="switchTab('calls', this)"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg><span>المكالمات</span></div>
      <div class="nav-item" onclick="switchTab('posts', this)"><svg viewBox="0 0 24 24"><use href="#i-circle"/></svg><span>المنشورات</span></div>
