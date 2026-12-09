@@ -416,8 +416,75 @@
         }
     }
 
+        let requestSelectionMode = false;
+    const selectedRequestIds = new Set();
+    let requestLongPressTimer = null;
+    let requestLongPressTriggered = false;
+
+    function startRequestLongPress(id, event) {
+        if (event.target.closest('button')) return;
+
+        clearTimeout(requestLongPressTimer);
+        requestLongPressTriggered = false;
+
+        requestLongPressTimer = setTimeout(() => {
+            requestSelectionMode = true;
+            selectedRequestIds.add(id);
+            requestLongPressTriggered = true;
+            renderAll();
+        }, 550);
+    }
+
+    function cancelRequestLongPress() {
+        clearTimeout(requestLongPressTimer);
+    }
+
+    function handleRequestCardClick(id) {
+        if (requestLongPressTriggered) {
+            requestLongPressTriggered = false;
+            return;
+        }
+
+        if (!requestSelectionMode) return;
+
+        if (selectedRequestIds.has(id)) selectedRequestIds.delete(id);
+        else selectedRequestIds.add(id);
+
+        renderAll();
+    }
+
+    function exitRequestSelectionMode() {
+        requestSelectionMode = false;
+        selectedRequestIds.clear();
+        renderAll();
+    }
+
+    function renderRequestSelectionBar() {
+        let bar = document.getElementById('requestSelectionBar');
+
+        if (!requestSelectionMode) {
+            if (bar) bar.remove();
+            return;
+        }
+
+        if (!bar) {
+            bar = document.createElement('div');
+            bar.id = 'requestSelectionBar';
+            bar.style.cssText = 'position:fixed;bottom:14px;left:12px;right:12px;z-index:90;background:#0f172a;color:white;padding:12px 16px;border-radius:14px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 5px 22px rgba(0,0,0,.2);font-size:13px;font-weight:700;';
+            document.body.appendChild(bar);
+        }
+
+        bar.innerHTML = `
+            <span>تم تحديد ${selectedRequestIds.size}</span>
+            <button onclick="exitRequestSelectionMode()" style="border:0;border-radius:8px;padding:8px 12px;background:#ffffff;color:#0f172a;font-weight:700;">
+                إلغاء التحديد
+            </button>
+        `;
+    }
+
     function cancelRequest(id) {
         requests = requests.filter(r => r.id !== id);
+        selectedRequestIds.delete(id);
         renderAll();
     }
 
@@ -429,6 +496,7 @@
 
         const isAutoCancelEnabled = document.getElementById('autoCancelToggle').checked;
         const isMutualExemptEnabled = document.getElementById('mutualToggle').checked;
+        const visibleRequestIds = new Set();
 
         requests.forEach(req => {
             const ageDays = (now - req.timeSent) / DAY;
@@ -448,6 +516,8 @@
 
             if (shouldDelete) return;
 
+            visibleRequestIds.add(req.id);
+
             let isProtected = false;
             if (req.permanentExempt) isProtected = true;
             else if (req.starred) isProtected = true;
@@ -463,16 +533,16 @@
                     isCustom = true;
                     const daysLeft = (req.customExpiry - now) / DAY;
                     daysLeftText = `ينتهي بعد ${Math.ceil(daysLeft)} يوم`;
-                    
+
                     if (daysLeft > globalExpiryDays) {
                         progressColor = 'var(--male-color)';
                     } else {
                         progressColor = 'var(--gold)';
                     }
-                    
+
                     progressPercent = 100;
                     if (daysLeft <= 0) {
-                         progressColor = 'var(--danger-color)';
+                        progressColor = 'var(--danger-color)';
                     }
                 } else if (isAutoCancelEnabled && globalExpiryDays > 0) {
                     const daysLeft = globalExpiryDays - ageDays;
@@ -491,13 +561,26 @@
             }
 
             const displayName = req.alias ? req.alias : req.name;
+            const isSelected = selectedRequestIds.has(req.id);
 
             const cardHTML = `
-                <div class="user-card">
+                <div class="user-card"
+                     onclick="handleRequestCardClick(${req.id})"
+                     onpointerdown="startRequestLongPress(${req.id}, event)"
+                     onpointerup="cancelRequestLongPress()"
+                     onpointerleave="cancelRequestLongPress()"
+                     onpointercancel="cancelRequestLongPress()"
+                     oncontextmenu="event.preventDefault()"
+                     style="${isSelected ? 'background:#eff6ff;outline:2px solid var(--male-color);' : ''}">
                     <div class="user-info">
+                        ${requestSelectionMode ? `
+                            <span style="width:22px;height:22px;min-width:22px;border:2px solid ${isSelected ? 'var(--male-color)' : '#94a3b8'};border-radius:50%;display:flex;align-items:center;justify-content:center;margin-left:4px;">
+                                ${isSelected ? '<svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:var(--male-color);fill:none;stroke-width:3;"><path d="M5 12l4 4L19 6"></path></svg>' : ''}
+                            </span>
+                        ` : ''}
                         <img src="${req.img}" class="avatar">
-                        
-                        <button class="edit-icon-btn" onclick="openEditModal(${req.id})" title="تخصيص">
+
+                        <button class="edit-icon-btn" onclick="event.stopPropagation();openEditModal(${req.id})" title="تخصيص">
                             <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                         </button>
 
@@ -505,7 +588,7 @@
                             <div class="name">${displayName}</div>
                             ${req.mutual > 0 ? `<div class="mutual">${req.mutual} أصدقاء مشتركين</div>` : ''}
                             ${req.note ? `<div class="private-note">${req.note}</div>` : ''}
-                            
+
                             ${isProtected ? `
                                 <div class="protected-badge">
                                     <svg viewBox="0 0 24 24">
@@ -521,16 +604,16 @@
                                     ${isCustom ? `<svg viewBox="0 0 24 24" style="width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:2;margin-right:2px;"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>` : ''}
                                 </div>
                                 <div class="progress-track">
-                                    <div class="progress-fill" style="width: ${progressPercent}%; background-color: ${progressColor};"></div>
+                                    <div class="progress-fill" style="width:${progressPercent}%;background-color:${progressColor};"></div>
                                 </div>
                             `}
                         </div>
                     </div>
                     <div class="action-btns">
-                        <button class="star-btn ${req.starred ? 'active' : ''}" onclick="toggleStar(${req.id})" title="حفظ">
+                        <button class="star-btn ${req.starred ? 'active' : ''}" onclick="event.stopPropagation();toggleStar(${req.id})" title="حفظ">
                             <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
                         </button>
-                        <button class="cancel-icon-btn" onclick="cancelRequest(${req.id})" title="إلغاء">
+                        <button class="cancel-icon-btn" onclick="event.stopPropagation();cancelRequest(${req.id})" title="إلغاء">
                             <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                         </button>
                     </div>
@@ -540,7 +623,13 @@
             if (req.gender === 'male') maleList.innerHTML += cardHTML;
             else femaleList.innerHTML += cardHTML;
         });
-    }
+
+        selectedRequestIds.forEach(id => {
+            if (!visibleRequestIds.has(id)) selectedRequestIds.delete(id);
+        });
+
+        renderRequestSelectionBar();
+            }
 
     renderAll();
 </script>
