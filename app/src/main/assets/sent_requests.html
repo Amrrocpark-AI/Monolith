@@ -651,6 +651,17 @@
 
             if (shouldDelete) return;
 
+            const searchInput = document.getElementById('requestSearchInput');
+            const searchQuery = searchInput ? searchInput.value.trim().toLocaleLowerCase() : '';
+
+            const searchableText = [
+                req.name,
+                req.alias,
+                req.note
+            ].join(' ').toLocaleLowerCase();
+
+            if (searchQuery && !searchableText.includes(searchQuery)) return;
+
             visibleRequestIds.add(req.id);
 
             let isProtected = false;
