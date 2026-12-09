@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>الطلبات المرسلة - تحكم زمني مطلق</title>
+<style>
+    :root {
+        --bg-color: #ffffff;
+        --text-main: #0f172a;
+        --text-muted: #64748b;
+        --border-color: #e2e8f0;
+        --hover-bg: #f8fafc;
+        --male-color: #1877f2;
+        --female-color: #e91e63;
+        --danger-color: #ef4444;
+        --danger-bg: rgba(239, 68, 68, 0.1);
+        --gold: #f59e0b;
+        --success-color: #10b981;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    /* الهيدر */
+    .main-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px;
+        border-bottom: 1px solid var(--border-color);
+        background-color: var(--bg-color);
+        z-index: 10;
+    }
+    .header-title-group { display: flex; align-items: center; gap: 10px; }
+    .main-header h1 { font-size: 20px; font-weight: 800; }
+    .header-icon { width: 24px; height: 24px; stroke: var(--male-color); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .settings-btn { background: transparent; border: none; cursor: pointer; padding: 8px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
+    .settings-btn:hover { background-color: var(--hover-bg); }
+    .settings-btn svg { width: 24px; height: 24px; stroke: var(--text-main); fill: none; stroke-width: 2; }
+
+    /* الشاشة المقسمة */
+    .split-container { display: flex; flex: 1; overflow: hidden; background-color: var(--bg-color); }
+    .center-divider { width: 1px; background-color: var(--border-color); z-index: 5; }
+    .column { flex: 1; display: flex; flex-direction: column; overflow-y: auto; background-color: var(--bg-color); }
+    
+    /* رأس العمود */
+    .col-header { 
+        display: flex; 
+        align-items: center; 
+        justify-content: center; 
+        gap: 8px; 
+        padding: 12px; 
+        font-size: 14px; 
+        font-weight: 700; 
+        border-bottom: 1px solid var(--border-color); 
+        background-color: var(--hover-bg); 
+        position: sticky; 
+        top: 0; 
+        z-index: 2; 
+    }
+    
+    /* تنسيق أيقونات الجنس الجديدة */
+    .gender-icon { 
+        width: 20px; 
+        height: 20px; 
+        stroke-width: 2; 
+        stroke-linecap: round; 
+        stroke-linejoin: round; 
+        fill: none; 
+    }
+    .icon-male { stroke: var(--male-color); }
+    .icon-female { stroke: var(--female-color); }
+
+    /* قائمة المستخدمين */
+    .user-list { display: flex; flex-direction: column; padding: 8px; gap: 4px; }
+    .user-card { display: flex; align-items: center; justify-content: space-between; padding: 8px; border-radius: 8px; transition: background 0.2s; position: relative; }
+    .user-card:hover { background-color: var(--hover-bg); }
+
+    .user-info { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background-color: #e2e8f0; flex-shrink: 0; }
+
+    /* أيقونة القلم */
+    .edit-icon-btn {
+        background: transparent;
+        border: none;
+        padding: 4px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        color: var(--text-muted);
+        transition: color 0.2s;
+    }
+    .edit-icon-btn:hover { color: var(--male-color); }
+    .edit-icon-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    .details { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+    .name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #000000; }
+    .mutual { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .private-note { font-size: 11px; color: var(--male-color); margin-top: 2px; font-style: italic; background: #f0f9ff; padding: 2px 4px; border-radius: 4px; display: inline-block; width: fit-content; }
+
+    /* علامة الحماية (الدرع) */
+    .protected-badge {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--success-color);
+        font-size: 13px;
+        font-weight: 600;
+        margin-top: 4px;
+    }
+    .protected-badge svg {
+        width: 16px;
+        height: 16px;
+        fill: rgba(16, 185, 129, 0.1);
+        stroke: currentColor;
+        stroke-width: 2.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    /* العداد وشريط التقدم */
+    .timer-text { font-size: 10px; color: var(--gold); font-weight: 600; margin-top: 4px; display: flex; align-items: center; gap: 4px; }
+    .progress-track { width: 100%; height: 3px; background-color: #f1f5f9; border-radius: 2px; margin-top: 6px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 2px; transition: width 0.3s, background-color 0.3s; }
+
+    /* أزرار التحكم */
+    .action-btns { display: flex; align-items: center; gap: 4px; flex-shrink: 0; margin-right: 4px; }
+    .star-btn { background: transparent; border: none; cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center; }
+    .star-btn svg { width: 18px; height: 18px; stroke: var(--text-muted); fill: none; stroke-width: 2; transition: all 0.2s; }
+    .star-btn.active svg { stroke: var(--gold); fill: var(--gold); }
+    .cancel-icon-btn { width: 24px; height: 24px; border-radius: 50%; background-color: var(--danger-bg); border: 1px solid rgba(239, 68, 68, 0.2); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.2s, background-color 0.2s; }
+    .cancel-icon-btn:active { transform: scale(0.9); background-color: var(--danger-color); border-color: var(--danger-color); }
+    .cancel-icon-btn svg { width: 12px; height: 12px; stroke: var(--danger-color); fill: none; stroke-width: 3; stroke-linecap: round; transition: stroke 0.2s; }
+    .cancel-icon-btn:active svg { stroke: #ffffff; }
+
+    .column::-webkit-scrollbar { width: 4px; }
+    .column::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+    /* --- النوافذ السفلية --- */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; display: none; align-items: flex-end; backdrop-filter: blur(2px); }
+    .modal-overlay.active { display: flex; }
+    .bottom-sheet { background: var(--bg-color); width: 100%; border-radius: 24px 24px 0 0; padding: 24px; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 -4px 20px rgba(0,0,0,0.1); }
+    .modal-overlay.active .bottom-sheet { transform: translateY(0); }
+    .sheet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .sheet-header h2 { font-size: 18px; font-weight: 800; }
+    .close-btn { background: none; border: none; cursor: pointer; padding: 4px; }
+    .close-btn svg { width: 24px; height: 24px; stroke: var(--text-main); stroke-width: 2; fill: none; }
+
+    .input-group { margin-bottom: 16px; }
+    .input-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; color: var(--text-muted); }
+    .input-group input { width: 100%; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px; font-family: inherit; font-size: 14px; outline: none; }
+    .input-group input:focus { border-color: var(--male-color); }
+    
+    .date-row { display: flex; gap: 8px; }
+    .date-input { flex: 1; }
+    .clear-date-btn { padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--hover-bg); font-size: 12px; font-weight: 600; cursor: pointer; color: var(--danger-color); }
+    .clear-date-btn:hover { background: var(--danger-bg); }
+
+    .action-row { display: flex; gap: 8px; margin-bottom: 16px; }
+    .action-btn { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .action-btn:active { background: var(--hover-bg); }
+    .action-btn.exempt { background: var(--success-color); color: white; border-color: var(--success-color); }
+    .save-btn { width: 100%; padding: 12px; background: var(--male-color); color: white; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+
+    .setting-group { margin-bottom: 24px; }
+    .setting-label { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+    .setting-desc { font-size: 12px; color: var(--text-muted); margin-bottom: 16px; line-height: 1.5; }
+    
+    .slider-container { display: flex; align-items: center; gap: 12px; }
+    input[type=range] { flex: 1; -webkit-appearance: none; width: 100%; background: transparent; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 20px; width: 20px; border-radius: 50%; background: var(--male-color); cursor: pointer; margin-top: -8px; box-shadow: 0 2px 6px rgba(24, 119, 242, 0.4); }
+    input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: #e2e8f0; border-radius: 2px; }
+    .slider-value { font-size: 14px; font-weight: 700; color: var(--male-color); min-width: 50px; text-align: center; background: rgba(24, 119, 242, 0.1); padding: 4px 8px; border-radius: 6px; }
+
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--border-color); }
+    .toggle-row span { font-size: 14px; font-weight: 600; }
+    .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider-switch { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .3s; border-radius: 24px; }
+    .slider-switch:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; }
+    input:checked + .slider-switch { background-color: var(--male-color); }
+    input:checked + .slider-switch:before { transform: translateX(20px); }
+</style>
+</head>
+<body>
+
+    <header class="main-header">
+        <div class="header-title-group">
+            <svg class="header-icon" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+            <h1>الطلبات المرسلة</h1>
+        </div>
+        <button class="settings-btn" onclick="openSettings()">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        </button>
+    </header>
+
+    <div class="split-container">
+        <div class="column males-col">
+            <div class="col-header">
+                <!-- الأيقونة الجديدة للذكور (شخص + رمز ذكر في الصدر) -->
+                <svg class="gender-icon icon-male" viewBox="0 0 24 24">
+                    <circle cx="12" cy="6" r="3.5"></circle>
+                    <path d="M5 21v-2a7 7 0 0 1 14 0v2"></path>
+                    <circle cx="12" cy="14" r="2.5"></circle>
+                    <line x1="13.8" y1="12.2" x2="16.5" y2="9.5"></line>
+                    <polyline points="14 9.5 16.5 9.5 16.5 12"></polyline>
+                </svg>
+                <span>ذكور</span>
+            </div>
+            <div class="user-list" id="maleList"></div>
+        </div>
+        <div class="center-divider"></div>
+        <div class="column females-col">
+            <div class="col-header">
+                <!-- الأيقونة الجديدة للإناث (شخص + رمز أنثى في الصدر) -->
+                <svg class="gender-icon icon-female" viewBox="0 0 24 24">
+                    <circle cx="12" cy="6" r="3.5"></circle>
+                    <path d="M5 21v-2a7 7 0 0 1 14 0v2"></path>
+                    <circle cx="12" cy="13.5" r="2.5"></circle>
+                    <line x1="12" y1="16" x2="12" y2="19"></line>
+                    <line x1="10" y1="17.5" x2="14" y2="17.5"></line>
+                </svg>
+                <span>إناث</span>
+            </div>
+            <div class="user-list" id="femaleList"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="settingsModal" onclick="closeSettings(event)">
+        <div class="bottom-sheet" onclick="event.stopPropagation()">
+            <div class="sheet-header">
+                <h2>الإعدادات المتقدمة</h2>
+                <button class="close-btn" onclick="closeSettings({target:{id:'settingsModal'}})"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+            </div>
+            <div class="setting-group">
+                <div class="setting-label"><span>المدة الزمنية للإلغاء التلقائي</span></div>
+                <div class="setting-desc">سيتم إلغاء الطلبات غير المقبولة تلقائياً بعد انتهاء هذه المدة (ما لم تكن محمية).</div>
+                <div class="slider-container">
+                    <input type="range" id="timeSlider" min="0" max="90" step="1" value="30" oninput="updateSlider(this.value)">
+                    <div class="slider-value" id="sliderValue">30 يوم</div>
+                </div>
+            </div>
+            <div class="toggle-row">
+                <span>استثناء الطلبات ذات الأصدقاء المشتركين</span>
+                <label class="switch">
+                    <input type="checkbox" id="mutualToggle" checked onchange="renderAll()">
+                    <span class="slider-switch"></span>
+                </label>
+            </div>
+            <div class="toggle-row">
+                <span>تفعيل الإلغاء التلقائي</span>
+                <label class="switch">
+                    <input type="checkbox" id="autoCancelToggle" checked onchange="renderAll()">
+                    <span class="slider-switch"></span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="editModal" onclick="closeEditModal(event)">
+        <div class="bottom-sheet" onclick="event.stopPropagation()">
+            <div class="sheet-header">
+                <h2>تخصيص الطلب</h2>
+                <button class="close-btn" onclick="closeEditModal({target:{id:'editModal'}})"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+            </div>
+            <input type="hidden" id="editUserId">
+            <div class="input-group">
+                <label>الاسم المخصص (كنية)</label>
+                <input type="text" id="editAlias" placeholder="مثال: أحمد - العمل">
+            </div>
+            <div class="input-group">
+                <label>ملاحظة خاصة (لك فقط)</label>
+                <input type="text" id="editNote" placeholder="مثال: تحدثنا بالأمس...">
+            </div>
+            <div class="input-group">
+                <label>تاريخ انتهاء مخصص (اختياري)</label>
+                <div class="date-row">
+                    <input type="date" id="editExpiryDate" class="date-input">
+                    <button class="clear-date-btn" onclick="clearCustomDate()" title="مسح التاريخ">مسح</button>
+                </div>
+            </div>
+            <div class="action-row">
+                <button class="action-btn" onclick="togglePermanentExempt()" id="exemptBtn">
+                    <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    استثناء دائم
+                </button>
+            </div>
+            <button class="save-btn" onclick="saveUserCustomization()">حفظ التعديلات</button>
+        </div>
+    </div>
+
+<script>
+    const now = Date.now();
+    const DAY = 24 * 60 * 60 * 1000;
+
+    let requests = [
+        { id: 1, name: 'Mohamed Jamal', alias: '', note: '', gender: 'male', img: 'https://picsum.photos/id/91/100/100', timeSent: now - (2 * DAY), mutual: 0, starred: false, customExpiry: null, permanentExempt: false },
+        { id: 2, name: 'SiRλβ SKY', alias: '', note: '', gender: 'male', img: 'https://picsum.photos/id/1005/100/100', timeSent: now - (5 * DAY), mutual: 0, starred: false, customExpiry: null, permanentExempt: false },
+        { id: 3, name: 'Suliman Nasho', alias: '', note: '', gender: 'male', img: 'https://picsum.photos/id/338/100/100', timeSent: now - (15 * DAY), mutual: 3, starred: false, customExpiry: null, permanentExempt: false },
+        { id: 4, name: 'Ahmad Ali', alias: 'أحمد - الجيم', note: 'مهتم بالتقنية', gender: 'male', img: 'https://picsum.photos/id/1012/100/100', timeSent: now - (40 * DAY), mutual: 0, starred: true, customExpiry: null, permanentExempt: false },
+        
+        { id: 5, name: 'Monstie Baemon', alias: '', note: '', gender: 'female', img: 'https://picsum.photos/id/1025/100/100', timeSent: now - (1 * DAY), mutual: 0, starred: false, customExpiry: null, permanentExempt: false },
+        { id: 6, name: 'Mi Mo', alias: '', note: '', gender: 'female', img: 'https://picsum.photos/id/1011/100/100', timeSent: now - (10 * DAY), mutual: 1, starred: false, customExpiry: null, permanentExempt: false },
+        { id: 7, name: 'Демьян.', alias: '', note: '', gender: 'female', img: 'https://picsum.photos/id/100/100/100', timeSent: now - (25 * DAY), mutual: 3, starred: false, customExpiry: null, permanentExempt: false },
+        { id: 8, name: 'مـــاريـــا', alias: '', note: '', gender: 'female', img: 'https://picsum.photos/id/1027/100/100', timeSent: now - (35 * DAY), mutual: 1, starred: false, customExpiry: null, permanentExempt: false }
+    ];
+
+    let globalExpiryDays = 30;
+
+    function openSettings() { document.getElementById('settingsModal').classList.add('active'); }
+    function closeSettings(e) { if (e.target.id === 'settingsModal') document.getElementById('settingsModal').classList.remove('active'); }
+    
+    function updateSlider(val) {
+        val = parseInt(val);
+        document.getElementById('sliderValue').textContent = val === 0 ? 'إيقاف' : val + ' يوم';
+        globalExpiryDays = val;
+        renderAll();
+    }
+
+    function openEditModal(id) {
+        const req = requests.find(r => r.id === id);
+        if (!req) return;
+        
+        document.getElementById('editUserId').value = id;
+        document.getElementById('editAlias').value = req.alias || '';
+        document.getElementById('editNote').value = req.note || '';
+        
+        const dateInput = document.getElementById('editExpiryDate');
+        if (req.customExpiry) {
+            const d = new Date(req.customExpiry);
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            dateInput.value = `${year}-${month}-${day}`;
+        } else {
+            dateInput.value = '';
+        }
+        
+        const exemptBtn = document.getElementById('exemptBtn');
+        if (req.permanentExempt) {
+            exemptBtn.classList.add('exempt');
+            exemptBtn.innerHTML = '<svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> مستثنى';
+        } else {
+            exemptBtn.classList.remove('exempt');
+            exemptBtn.innerHTML = '<svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> استثناء دائم';
+        }
+        document.getElementById('editModal').classList.add('active');
+    }
+
+    function closeEditModal(e) { if (e.target.id === 'editModal') document.getElementById('editModal').classList.remove('active'); }
+
+    function clearCustomDate() {
+        document.getElementById('editExpiryDate').value = '';
+    }
+
+    function togglePermanentExempt() {
+        const id = parseInt(document.getElementById('editUserId').value);
+        const req = requests.find(r => r.id === id);
+        if (req) {
+            req.permanentExempt = !req.permanentExempt;
+            const btn = document.getElementById('exemptBtn');
+            if (req.permanentExempt) {
+                btn.classList.add('exempt');
+                btn.innerHTML = '<svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> مستثنى';
+            } else {
+                btn.classList.remove('exempt');
+                btn.innerHTML = '<svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> استثناء دائم';
+            }
+        }
+    }
+
+    function saveUserCustomization() {
+        const id = parseInt(document.getElementById('editUserId').value);
+        const req = requests.find(r => r.id === id);
+        if (req) {
+            req.alias = document.getElementById('editAlias').value.trim();
+            req.note = document.getElementById('editNote').value.trim();
+            
+            const dateVal = document.getElementById('editExpiryDate').value;
+            if (dateVal) {
+                req.customExpiry = new Date(dateVal + 'T23:59:59').getTime();
+            } else {
+                req.customExpiry = null;
+            }
+
+            closeEditModal({target:{id:'editModal'}});
+            renderAll();
+        }
+    }
+
+    function toggleStar(id) {
+        const req = requests.find(r => r.id === id);
+        if (req) { 
+            req.starred = !req.starred; 
+            
+            // إصلاح: إذا تم إزالة النجمة والطلب أصلاً قديم، نعيد ضبط تاريخه لليوم
+            if (!req.starred) {
+                const ageDays = (now - req.timeSent) / DAY;
+                if (ageDays > globalExpiryDays) {
+                    req.timeSent = now; 
+                }
+            }
+            renderAll(); 
+        }
+    }
+
+    function cancelRequest(id) {
+        requests = requests.filter(r => r.id !== id);
+        renderAll();
+    }
+
+    function renderAll() {
+        const maleList = document.getElementById('maleList');
+        const femaleList = document.getElementById('femaleList');
+        maleList.innerHTML = '';
+        femaleList.innerHTML = '';
+
+        const isAutoCancelEnabled = document.getElementById('autoCancelToggle').checked;
+        const isMutualExemptEnabled = document.getElementById('mutualToggle').checked;
+
+        requests.forEach(req => {
+            const ageDays = (now - req.timeSent) / DAY;
+
+            let shouldDelete = false;
+            if (isAutoCancelEnabled && globalExpiryDays > 0) {
+                if (!req.starred && !req.permanentExempt) {
+                    if (isMutualExemptEnabled && req.mutual > 0) {
+                        // مستثنى
+                    } else if (req.customExpiry) {
+                        if (now > req.customExpiry) shouldDelete = true;
+                    } else if (ageDays > globalExpiryDays) {
+                        shouldDelete = true;
+                    }
+                }
+            }
+
+            if (shouldDelete) return;
+
+            let isProtected = false;
+            if (req.permanentExempt) isProtected = true;
+            else if (req.starred) isProtected = true;
+            else if (isMutualExemptEnabled && req.mutual > 0) isProtected = true;
+
+            let daysLeftText = '';
+            let progressPercent = 100;
+            let progressColor = 'var(--gold)';
+            let isCustom = false;
+
+            if (!isProtected) {
+                if (req.customExpiry) {
+                    isCustom = true;
+                    const daysLeft = (req.customExpiry - now) / DAY;
+                    daysLeftText = `ينتهي بعد ${Math.ceil(daysLeft)} يوم`;
+                    
+                    if (daysLeft > globalExpiryDays) {
+                        progressColor = 'var(--male-color)';
+                    } else {
+                        progressColor = 'var(--gold)';
+                    }
+                    
+                    progressPercent = 100;
+                    if (daysLeft <= 0) {
+                         progressColor = 'var(--danger-color)';
+                    }
+                } else if (isAutoCancelEnabled && globalExpiryDays > 0) {
+                    const daysLeft = globalExpiryDays - ageDays;
+                    if (daysLeft <= 0) {
+                        daysLeftText = 'ينتهي اليوم';
+                        progressColor = 'var(--danger-color)';
+                    } else {
+                        daysLeftText = `ينتهي بعد ${Math.ceil(daysLeft)} يوم`;
+                        progressPercent = (daysLeft / globalExpiryDays) * 100;
+                        if (progressPercent < 20) progressColor = 'var(--danger-color)';
+                    }
+                } else {
+                    daysLeftText = 'الإلغاء التلقائي معطل';
+                    progressPercent = 0;
+                }
+            }
+
+            const displayName = req.alias ? req.alias : req.name;
+
+            const cardHTML = `
+                <div class="user-card">
+                    <div class="user-info">
+                        <img src="${req.img}" class="avatar">
+                        
+                        <button class="edit-icon-btn" onclick="openEditModal(${req.id})" title="تخصيص">
+                            <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                        </button>
+
+                        <div class="details">
+                            <div class="name">${displayName}</div>
+                            ${req.mutual > 0 ? `<div class="mutual">${req.mutual} أصدقاء مشتركين</div>` : ''}
+                            ${req.note ? `<div class="private-note">${req.note}</div>` : ''}
+                            
+                            ${isProtected ? `
+                                <div class="protected-badge">
+                                    <svg viewBox="0 0 24 24">
+                                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                        <polyline points="9 12 11 14 15 10"></polyline>
+                                    </svg>
+                                    محمي
+                                </div>
+                            ` : `
+                                <div class="timer-text" style="${isCustom ? 'color: var(--male-color)' : ''}">
+                                    <svg viewBox="0 0 24 24" style="width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                    ${daysLeftText}
+                                    ${isCustom ? `<svg viewBox="0 0 24 24" style="width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:2;margin-right:2px;"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>` : ''}
+                                </div>
+                                <div class="progress-track">
+                                    <div class="progress-fill" style="width: ${progressPercent}%; background-color: ${progressColor};"></div>
+                                </div>
+                            `}
+                        </div>
+                    </div>
+                    <div class="action-btns">
+                        <button class="star-btn ${req.starred ? 'active' : ''}" onclick="toggleStar(${req.id})" title="حفظ">
+                            <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                        </button>
+                        <button class="cancel-icon-btn" onclick="cancelRequest(${req.id})" title="إلغاء">
+                            <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            if (req.gender === 'male') maleList.innerHTML += cardHTML;
+            else femaleList.innerHTML += cardHTML;
+        });
+    }
+
+    renderAll();
+</script>
+</body>
+</html>
