@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>التطبيق المتكامل</title>
+<style>
+:root{--bg-main:#f8fafc;--bg-surface:#fff;--bg-surface-hover:#e2e8f0;--text-main:#0f172a;--text-muted:#64748b;--brand-color:#10b981;--brand-dark:#064e3b;--status-online:#10b981;--status-offline:#ef4444;--border-color:#e2e8f0;--modal-overlay:rgba(0,0,0,.4);--btn-delete-bg:#e2e8f0;--room-bg:#f8fafc;--chat-bg:#efeae2;--msg-in:#fff;--msg-out:#d9fdd3;--gold:#f59e0b;--fb-blue:#1877f2;--pink-gradient:linear-gradient(90deg,#ff7e5f,#feb47b)}
+[data-theme="dark"]{--bg-main:#0f172a;--bg-surface:#1e293b;--bg-surface-hover:#334155;--text-main:#f8fafc;--text-muted:#94a3b8;--border-color:#1e293b;--modal-overlay:rgba(0,0,0,.7);--btn-delete-bg:#334155;--room-bg:#0f172a;--chat-bg:#0b141a;--msg-in:#202c33;--msg-out:#005c4b}
+[data-theme="amoled"]{--bg-main:#000;--bg-surface:#111;--bg-surface-hover:#222;--text-main:#fff;--text-muted:#888;--border-color:#222;--room-bg:#000;--chat-bg:#000;--modal-overlay:rgba(0,0,0,.8);--btn-delete-bg:#222}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg-main);color:var(--text-main);overflow:hidden;user-select:none;-webkit-tap-highlight-color:transparent;transition:background .3s,color .3s}svg{width:24px;height:24px;display:block;flex-shrink:0}
+#app{display:flex;flex-direction:column;height:100%;max-width:600px;margin:0 auto;position:relative;background:var(--bg-main);overflow:hidden}
+.view{display:none;flex-direction:column;height:100%;width:100%;position:absolute;top:0;left:0;background:var(--bg-main);z-index:10}.view.active{display:flex}.hidden{display:none!important}
+.header{display:flex;align-items:center;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top)) 20px 12px;background:var(--bg-main);z-index:10}.header-title{font-size:22px;font-weight:700;letter-spacing:-.5px}.header-actions{display:flex;gap:8px;align-items:center}.icon-btn{background:transparent;border:none;color:var(--text-main);width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:12px;position:relative}.icon-btn:active{background:var(--bg-surface)}
+.dual-badge-container{position:relative;display:flex;align-items:center;justify-content:center}.badge{position:absolute;color:#fff;font-size:9px;font-weight:700;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid var(--bg-main);z-index:2}.badge.top-left{top:-4px;left:-8px;background:var(--status-offline)}.badge.bottom-right{bottom:-4px;right:-8px;background:#3b82f6}
+.scroll-content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:100px}
+.featured-box{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;margin:0 16px 16px;background:linear-gradient(145deg,var(--bg-surface),var(--bg-surface-hover));border-radius:20px;border:1px solid var(--border-color);box-shadow:0 4px 20px rgba(0,0,0,.05);gap:16px}
+.status-action{display:flex;align-items:center;gap:16px;flex:1;min-width:0;cursor:pointer}.avatar-wrap{position:relative;width:56px;height:56px;flex-shrink:0}.avatar-img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid var(--bg-surface)}.avatar-badge{position:absolute;bottom:-2px;left:-2px;width:22px;height:22px;background:var(--brand-color);border-radius:50%;border:3px solid var(--bg-surface);display:flex;align-items:center;justify-content:center}.avatar-badge svg{width:12px;height:12px;stroke:var(--bg-main);stroke-width:3}.featured-text{flex:1;min-width:0}.featured-title{font-size:16px;font-weight:700;margin-bottom:4px}.featured-subtitle{font-size:13px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quick-action-btn{background:var(--bg-main);border:1px solid var(--border-color);border-radius:16px;width:52px;height:52px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;flex-shrink:0}.quick-action-btn:active{background:var(--bg-surface-hover)}.quick-action-btn svg{width:24px;height:24px;stroke:var(--brand-color);fill:none;stroke-width:2}.qa-badge{position:absolute;top:-6px;right:-6px;background:var(--status-offline);color:#fff;font-size:10px;font-weight:700;min-width:20px;height:20px;border-radius:10px;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg-surface)}
+.search-container{padding:0 20px 16px}.search-bar{background:var(--bg-surface);border-radius:12px;display:flex;align-items:center;padding:0 16px;height:44px;gap:10px}.search-bar svg{stroke:var(--text-muted);fill:none;stroke-width:2}.search-bar input{flex:1;background:transparent;border:none;outline:none;color:var(--text-main);font-size:15px}
+.filters{display:flex;gap:8px;padding:0 20px 16px;overflow-x:auto;scrollbar-width:none}.filters::-webkit-scrollbar{display:none}.chip{padding:8px 16px;border-radius:24px;background:var(--bg-surface);color:var(--text-main);font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer;border:1px solid transparent}.chip.active{background:var(--brand-dark);color:var(--brand-color);border-color:var(--brand-color)}
+.list{display:flex;flex-direction:column;padding:0 12px}.list-item{display:flex;align-items:center;gap:14px;padding:12px 8px;cursor:pointer;border-radius:12px}.list-item:active{background:var(--bg-surface)}.item-avatar-wrap{position:relative;width:52px;height:52px;flex-shrink:0;cursor:pointer}.item-avatar{width:100%;height:100%;border-radius:50%;object-fit:cover;background:var(--bg-surface)}.status-dot{position:absolute;bottom:0;right:0;width:14px;height:14px;border-radius:50%;border:3px solid var(--bg-main);z-index:2}.status-dot.online{background:var(--status-online)}.status-dot.offline{background:var(--status-offline)}.item-content{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.item-header{display:flex;justify-content:space-between;align-items:center}.item-name{font-size:16px;font-weight:600}.status-text{font-size:12px;margin-top:2px;font-weight:500}.status-text.online{color:var(--status-online)}.status-text.offline{color:var(--text-muted)}.item-time{font-size:12px;color:var(--text-muted);flex-shrink:0;margin-right:8px}.item-time.unread{color:var(--brand-color);font-weight:600}.item-footer{display:flex;justify-content:space-between;align-items:center}.item-msg{font-size:14px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;height:calc(70px + env(safe-area-inset-bottom));background:var(--bg-surface);display:flex;justify-content:space-around;align-items:center;padding-bottom:env(safe-area-inset-bottom);border-top:1px solid var(--border-color);z-index:100;max-width:600px;margin:0 auto}.nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--text-muted);font-size:11px;font-weight:500;cursor:pointer;width:20%}.nav-item.active{color:var(--brand-color)}.nav-item svg{stroke:currentColor;fill:none;stroke-width:2}
+.fab{position:fixed;bottom:calc(70px + env(safe-area-inset-bottom) + 20px);left:20px;width:56px;height:56px;border-radius:16px;background:var(--brand-color);color:var(--bg-main);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(16,185,129,.3);cursor:pointer;z-index:90;border:none}.fab svg{stroke:var(--bg-main);stroke-width:2.5;fill:none}
+#activeChatView{background:var(--chat-bg);z-index:200}.chat-header{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--bg-surface);border-bottom:1px solid var(--border-color)}.chat-header-info{flex:1;display:flex;flex-direction:column;min-width:0;cursor:pointer}.chat-header-name{font-size:16px;font-weight:600}.chat-header-status{font-size:12px;color:var(--text-muted)}.chat-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}.msg-row{display:flex;width:100%}.msg-row.out{justify-content:flex-start}.msg-row.in{justify-content:flex-end}.msg-bubble{max-width:80%;padding:8px 12px;border-radius:12px;font-size:14.5px;line-height:1.4;position:relative;word-wrap:break-word}.msg-bubble.out{background:var(--msg-out);border-top-right-radius:2px;color:var(--text-main)}.msg-bubble.in{background:var(--msg-in);border-top-left-radius:2px;color:var(--text-main)}.msg-time{font-size:11px;color:rgba(128,128,128,.8);display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:4px}.msg-time svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}.chat-footer{display:flex;align-items:flex-end;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg-surface);border-top:1px solid var(--border-color)}.chat-input-wrapper{flex:1;background:var(--bg-main);border-radius:24px;display:flex;align-items:center;padding:0 12px;min-height:44px}.chat-input-wrapper input{flex:1;background:transparent;border:none;outline:none;color:var(--text-main);font-size:15px;font-family:inherit;padding:10px 0}.send-btn{background:var(--brand-color);color:var(--bg-main);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;flex-shrink:0}.send-btn svg{width:20px;height:20px;stroke:var(--bg-main);fill:none;stroke-width:2.5}
+
+/* Games CSS */
+.game-bubble{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:16px;padding:16px;text-align:center;width:100%;max-width:320px}.game-bubble .game-title{font-size:14px;font-weight:bold;margin-bottom:12px;color:var(--text-main)}.game-bubble .xo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px 0}.game-bubble .xo-cell{aspect-ratio:1;background:var(--bg-main);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:bold;cursor:pointer;color:var(--text-main)}.game-bubble .game-btn{margin-top:8px;padding:6px 12px;border-radius:8px;border:none;background:var(--brand-color);color:var(--bg-main);font-weight:bold;font-size:12px;cursor:pointer}
+.game-options-grid{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.game-icon-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--bg-main);border:1px solid var(--border-color);border-radius:16px;padding:16px 12px;cursor:pointer;width:130px;transition:all .2s}.game-icon-btn:active{transform:scale(.95);background:var(--bg-surface-hover)}.game-icon-btn svg{width:40px;height:40px;stroke:var(--brand-color);fill:none}.game-icon-btn span{font-size:13px;font-weight:600;color:var(--text-main)}
+.rps-card{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:12px;padding:16px;margin-top:8px;text-align:center;width:100%;max-width:300px}.rps-title{font-weight:bold;font-size:14px;margin-bottom:12px;color:var(--brand-color)}.rps-choices{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px}.rps-btn{flex:1;padding:12px 0;border-radius:8px;background:var(--bg-main);border:1px solid var(--border-color);font-size:24px;cursor:pointer;color:var(--text-main);display:flex;justify-content:center}.rps-result{display:none}.rps-vs{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:12px}.rps-pick{font-size:32px}.rps-vs-text{font-size:16px;font-weight:bold;color:var(--text-muted)}.rps-winner{font-size:14px;font-weight:bold;margin-bottom:12px}
+.pattern-duel-card{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:12px;padding:16px;margin-top:8px;font-size:13px;text-align:right;width:100%;max-width:300px}.duel-slots{display:flex;gap:8px;justify-content:center;margin-bottom:12px}.duel-slot{width:40px;height:40px;border-radius:50%;background:var(--bg-main);border:2px solid var(--border-color);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;cursor:pointer;color:var(--brand-color);transition:border-color .2s}.duel-slot:active{border-color:var(--brand-color)}.duel-history{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;max-height:140px;overflow-y:auto}.duel-row{display:flex;align-items:center;justify-content:space-between;background:rgba(128,128,128,.05);padding:6px 10px;border-radius:8px}.duel-guess-dots{display:flex;gap:4px}.duel-g-dot{width:18px;height:18px;border-radius:50%;background:var(--bg-main);border:1px solid var(--border-color);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold}.duel-feedback{display:flex;gap:8px;font-size:12px;font-weight:bold}.exact-match{color:var(--status-online)}.partial-match{color:var(--gold)}
+.trivia-card{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:12px;padding:16px;margin-top:8px;text-align:right;width:100%;max-width:300px}.trivia-header{display:flex;justify-content:space-between;margin-bottom:12px;font-weight:bold;color:var(--text-main);font-size:14px}.trivia-timer-bar{width:100%;height:6px;background:var(--bg-main);border-radius:3px;overflow:hidden;margin-bottom:12px}.trivia-timer-fill{height:100%;background:var(--brand-color);width:100%;transition:width 1s linear}.trivia-question{font-weight:bold;font-size:14px;margin-bottom:12px;color:var(--text-main)}.trivia-options{display:flex;flex-direction:column;gap:8px}.trivia-opt{padding:10px;border-radius:8px;background:var(--bg-main);border:1px solid var(--border-color);color:var(--text-main);text-align:right;cursor:pointer;font-size:13px;font-family:inherit}.trivia-opt:active{background:var(--bg-surface-hover)}.trivia-opt.correct{background:var(--status-online);color:#fff;border-color:var(--status-online);font-weight:bold}.trivia-opt.wrong{background:var(--status-offline);color:#fff;border-color:var(--status-offline)}
+
+/* Profile & Modals CSS */
+.profile-cover{height:160px;width:100%;background:linear-gradient(45deg,var(--bg-surface),var(--bg-surface-hover));position:relative}.profile-avatar-wrapper{position:absolute;bottom:-40px;right:20px;width:100px;height:100px;border-radius:50%;border:4px solid var(--bg-main);background:var(--bg-surface);overflow:hidden;z-index:2}.profile-avatar-wrapper img{width:100%;height:100%;object-fit:cover}.profile-info-section{padding:50px 20px 20px;text-align:right;display:flex;flex-direction:column;gap:8px}.profile-name{font-size:24px;font-weight:800}.profile-stats{display:flex;gap:16px;font-size:13px;color:var(--text-muted);margin-top:4px}.profile-stats span strong{color:var(--text-main);font-size:15px}
+.profile-bio{font-size:14px;color:var(--text-main);margin-top:8px;line-height:1.5;background:var(--bg-surface);padding:12px;border-radius:10px;border:1px solid var(--border-color)}
+.shared-points-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(245,158,11,.15);color:var(--gold);padding:6px 12px;border-radius:20px;font-size:13px;font-weight:700;border:1px solid rgba(245,158,11,.3);margin-top:4px;margin-bottom:4px}.shared-points-badge svg{width:16px;height:16px;stroke:var(--gold);fill:none;stroke-width:2}
+.profile-actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}.profile-btn{flex:1;height:40px;border-radius:10px;border:none;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;min-width:100px}.profile-btn.primary{background:var(--brand-color);color:var(--bg-main)}.profile-btn.secondary{background:var(--bg-surface);color:var(--text-main);border:1px solid var(--border-color)}.profile-btn.icon-only{flex:0.5;min-width:44px;padding:0}.profile-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+.profile-tabs{display:flex;border-bottom:1px solid var(--border-color);margin-top:10px}.profile-tab{flex:1;text-align:center;padding:12px 0;font-size:14px;font-weight:600;color:var(--text-muted);cursor:pointer;position:relative}.profile-tab.active{color:var(--brand-color)}.profile-tab.active::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--brand-color);border-radius:3px 3px 0 0}
+.profile-content-area{padding:20px}.profile-section-title{font-size:16px;font-weight:700;margin-bottom:12px}
+.match-score-card{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:16px;padding:16px;margin-bottom:20px;text-align:center}.match-score-circle{width:80px;height:80px;border-radius:50%;background:conic-gradient(var(--brand-color) 0%,var(--brand-color) var(--score),var(--bg-main) var(--score),var(--bg-main) 100%);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;position:relative}.match-score-inner{width:68px;height:68px;border-radius:50%;background:var(--bg-surface);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:var(--text-main)}.match-score-text{font-size:14px;font-weight:600;color:var(--text-main)}.match-score-sub{font-size:12px;color:var(--text-muted);margin-top:4px}
+.comparison-table{width:100%;border-collapse:collapse;margin-top:10px}.comparison-table th{text-align:center;padding:8px;font-size:13px;color:var(--text-muted);border-bottom:1px solid var(--border-color)}.comparison-table td{padding:10px 8px;text-align:center;font-size:13px;border-bottom:1px solid var(--border-color)}.comparison-table td:first-child{text-align:right;font-weight:600;color:var(--text-muted)}.match-yes{color:var(--status-online);font-weight:bold}.match-no{color:var(--status-offline);font-weight:bold}
+.about-item{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px;font-size:14px}.about-icon{color:var(--text-muted);margin-top:2px}.about-icon svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2}.about-text{color:var(--text-main);font-weight:500}.about-sub{font-size:12px;color:var(--text-muted);margin-top:2px;font-weight:400}
+
+/* Edit Profile & Interests */
+#editProfileView,#interestsView{background:var(--bg-main);z-index:300}.edit-header{display:flex;align-items:center;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top)) 20px 12px;border-bottom:2px solid var(--brand-color)}.edit-header-title{font-size:18px;font-weight:700}.edit-header-btn{background:transparent;border:none;color:var(--brand-color);font-size:15px;font-weight:600;cursor:pointer}.edit-section{background:var(--bg-surface);border-radius:16px;margin:16px;padding:16px;border:1px solid var(--border-color)}.edit-section-title{font-size:15px;font-weight:700;color:var(--text-main);margin-bottom:12px;text-align:right}.edit-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border-color);cursor:pointer}.edit-row:last-child{border-bottom:none}.edit-row-left{display:flex;align-items:center;gap:12px}.edit-row-icon{width:28px;height:28px;display:flex;align-items:center;justify-content:center;color:var(--text-muted)}.edit-row-icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}.edit-row-info{display:flex;flex-direction:column}.edit-row-label{font-size:14px;font-weight:600;color:var(--text-main)}.edit-row-value{font-size:12px;color:var(--text-muted);margin-top:2px}.edit-row-chevron{color:var(--text-muted)}.edit-row-chevron svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;transform:rotate(180deg)}
+.interests-header{display:flex;align-items:center;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top)) 20px 12px}.interests-header-btn{background:transparent;border:none;color:var(--brand-color);font-size:15px;font-weight:600;cursor:pointer}.interests-title-area{text-align:center;margin-bottom:20px}.interests-title-area svg{width:48px;height:48px;margin:0 auto 10px;fill:var(--brand-color)}.interests-title-area h2{font-size:20px;font-weight:800}.interests-title-area p{font-size:13px;color:var(--text-muted);margin-top:4px}.interests-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 20px 20px;overflow-y:auto}.interest-card{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:12px;padding:20px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;transition:all .2s;position:relative}.interest-card svg{width:32px;height:32px;stroke:var(--text-muted);fill:none;stroke-width:2}.interest-card span{font-size:13px;font-weight:600;color:var(--text-main);text-align:center}.interest-card.selected{border-color:transparent;background:linear-gradient(var(--bg-surface),var(--bg-surface)) padding-box,var(--pink-gradient) border-box;border:2px solid transparent}.interest-card.selected svg{stroke:#ff7e5f}.interest-card.selected span{color:#ff7e5f}
+
+/* Modals */
+.sent-modal,.settings-modal,.dial-pad-modal,.invite-modal,.room-settings-modal,.game-modal,.role-modal,.create-event-modal,.create-group-modal,.group-info-modal,.nickname-modal,.bottom-sheet-modal{position:fixed;inset:0;background:var(--modal-overlay);backdrop-filter:blur(4px);z-index:1000;display:none;align-items:flex-end}
+.sent-modal.active,.settings-modal.active,.dial-pad-modal.active,.invite-modal.active,.room-settings-modal.active,.game-modal.active,.role-modal.active,.create-event-modal.active,.create-group-modal.active,.group-info-modal.active,.nickname-modal.active,.bottom-sheet-modal.active{display:flex}
+.sent-panel,.settings-panel,.dial-pad-panel,.invite-panel,.room-settings-panel,.game-panel,.role-panel,.create-event-panel,.create-group-panel,.group-info-panel,.nickname-panel,.bottom-sheet-panel{background:var(--bg-main);width:100%;border-radius:24px 24px 0 0;transform:translateY(100%);transition:transform .3s;border-top:1px solid var(--border-color);max-height:90vh;display:flex;flex-direction:column}
+.sent-modal.active .sent-panel,.settings-modal.active .settings-panel,.dial-pad-modal.active .dial-pad-panel,.invite-modal.active .invite-panel,.room-settings-modal.active .room-settings-panel,.game-modal.active .game-panel,.role-modal.active .role-panel,.create-event-modal.active .create-event-panel,.create-group-modal.active .create-group-panel,.group-info-modal.active .group-info-panel,.nickname-modal.active .nickname-panel,.bottom-sheet-modal.active .bottom-sheet-panel{transform:translateY(0)}
+.sent-header,.invite-header,.game-header,.role-header,.create-event-header,.create-group-header,.group-info-header,.nickname-header,.bottom-sheet-header{padding:16px 20px;border-bottom:1px solid var(--border-color);display:flex;justify-content:space-between;align-items:center}
+.sent-header-title,.invite-header-title,.game-header-title,.role-header-title,.create-event-header-title,.create-group-header-title,.group-info-header-title,.nickname-header-title,.bottom-sheet-title{font-size:18px;font-weight:700}
+.sent-list,.invite-list,.role-list,.bottom-sheet-list{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:12px}
+.sent-item,.invite-item,.role-item,.bottom-sheet-item{display:flex;align-items:center;gap:12px;padding:12px;background:var(--bg-surface);border-radius:16px;border:1px solid var(--border-color);cursor:pointer}
+.bottom-sheet-item{justify-content:center;font-size:15px;font-weight:600}.bottom-sheet-item.active{border-color:var(--brand-color);color:var(--brand-color)}
+.sent-item-avatar,.invite-item-avatar,.role-item-avatar{width:50px;height:50px;border-radius:50%;object-fit:cover}
+.sent-item-info,.invite-item-info,.role-item-info{flex:1}
+.sent-item-name,.invite-item-name,.role-item-name{font-size:15px;font-weight:600;margin-bottom:4px}
+.sent-item-meta,.role-item-meta{font-size:12px;color:var(--text-muted)}
+.sent-item-btn,.invite-item-btn,.role-item-btn{background:var(--btn-delete-bg);color:var(--text-main);border:none;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
+.sent-item-btn.danger,.role-item-btn.danger{background:var(--status-offline);color:#fff}
+.bottom-sheet-close{background:transparent;border:none;color:var(--text-main);font-size:15px;font-weight:600;cursor:pointer}
+.settings-panel,.room-settings-panel,.create-event-panel,.create-group-panel,.group-info-panel,.nickname-panel{padding:24px;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.settings-title{font-size:18px;font-weight:800;margin-bottom:20px;text-align:center}
+.theme-options{display:flex;gap:12px;margin-bottom:24px}.theme-btn{flex:1;padding:12px;border-radius:12px;border:2px solid var(--border-color);background:var(--bg-surface);color:var(--text-main);font-weight:600;font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px}.theme-btn.active{border-color:var(--brand-color)}.theme-preview{width:100%;height:40px;border-radius:6px;margin-bottom:4px}
+.color-options{display:flex;gap:16px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}.color-btn{width:40px;height:40px;border-radius:50%;border:3px solid transparent;cursor:pointer}.color-btn.active{border-color:var(--text-main);transform:scale(1.1)}
+
+/* Voice Room & Call */
+#roomOverlay{position:fixed;inset:0;background:var(--room-bg);z-index:800;display:flex;flex-direction:column}
+.room-header{display:flex;align-items:center;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top)) 20px 16px;background:linear-gradient(to bottom,rgba(0,0,0,.1),transparent)}
+.room-name{font-size:18px;font-weight:700;color:var(--text-main)}.room-participants-count{font-size:13px;color:var(--text-muted);margin-top:4px}
+.room-grid{flex:1;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:16px;padding:20px}
+.room-user{width:120px;height:140px;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;cursor:pointer}
+.room-avatar-wrap{width:80px;height:80px;border-radius:50%;position:relative;padding:3px;background:transparent}
+.room-avatar-wrap.is-host{background:linear-gradient(45deg,var(--gold),var(--brand-color))}.room-avatar-wrap.is-mod{background:linear-gradient(45deg,#3b82f6,#10b981)}
+.room-avatar{width:100%;height:100%;border-radius:50%;object-fit:cover;border:3px solid var(--room-bg)}
+.room-role-icon{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);background:var(--bg-surface);color:var(--gold);width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--room-bg)}
+.room-role-icon svg{width:14px;height:14px;stroke:currentColor;stroke-width:2.5;fill:none}
+.room-username{font-size:13px;font-weight:600;color:var(--text-main);text-align:center}
+.room-controls{padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:16px;background:linear-gradient(to top,rgba(0,0,0,.1),transparent)}
+.room-btn{width:56px;height:56px;border-radius:50%;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;background:var(--bg-surface);color:var(--text-main);box-shadow:0 4px 12px rgba(0,0,0,.1)}.room-btn.end{background:var(--status-offline);color:#fff}
+.room-btn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
+#floatingCall{position:fixed;width:240px;height:72px;background:var(--bg-surface);border:1px solid var(--border-color);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.15);z-index:900;display:flex;align-items:center;padding:0 12px;gap:12px;touch-action:none;cursor:grab}
+.call-pip-avatar{width:44px;height:44px;border-radius:50%;object-fit:cover}
+.call-pip-info{flex:1;min-width:0}
+.call-pip-name{font-size:14px;font-weight:700;color:var(--text-main);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.call-pip-timer{font-size:12px;color:var(--status-online);font-weight:600}
+.call-pip-actions{display:flex;gap:8px}
+.pip-btn{background:transparent;border:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-main)}.pip-btn.end{background:var(--status-offline);color:#fff}.pip-btn.expand{background:var(--bg-surface-hover)}
+.pip-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
+.dial-pad-panel{padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center}
+.dial-display{width:100%;text-align:center;font-size:32px;font-weight:700;margin-bottom:24px;letter-spacing:2px;min-height:48px}
+.dial-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;width:100%;max-width:300px}
+.dial-key{height:64px;border-radius:50%;background:var(--bg-surface);border:none;font-size:24px;font-weight:600;color:var(--text-main);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dial-key span{font-size:10px;color:var(--text-muted);margin-top:2px}
+.dial-actions{display:flex;gap:24px;margin-top:32px;align-items:center}
+.dial-call-btn{width:64px;height:64px;border-radius:50%;background:var(--status-online);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.dial-call-btn svg{width:28px;height:28px;stroke:#fff;fill:none;stroke-width:2}
+
+/* Create Group / Event */
+.modal-input{width:100%;height:44px;background:var(--bg-surface);border:1px solid var(--border-color);border-radius:10px;color:var(--text-main);padding:0 14px;font-size:15px;outline:none;font-family:inherit;margin-bottom:16px}
+.form-group{margin-bottom:16px;text-align:right}
+.form-group label{display:block;font-size:13px;color:var(--text-muted);margin-bottom:8px}
+.friend-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.friend-opt{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;position:relative}
+.friend-opt img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid transparent;transition:border-color .2s}
+.friend-opt.selected img{border-color:var(--brand-color)}
+.friend-opt .check{position:absolute;top:0;right:0;width:20px;height:20px;background:var(--brand-color);border-radius:50%;display:none;align-items:center;justify-content:center;color:var(--bg-main)}
+.friend-opt.selected .check{display:flex}
+.friend-opt span{font-size:11px;text-align:center;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+
+/* Sent Requests Pro */
+.sr-search-wrap{padding:10px 16px;border-bottom:1px solid var(--border-color)}.sr-search{background:var(--bg-surface);border-radius:10px;display:flex;align-items:center;padding:0 12px;height:38px;gap:8px}.sr-search input{flex:1;background:transparent;border:none;outline:none;color:var(--text-main);font-size:14px;font-family:inherit}.sr-search svg{width:16px;height:16px;stroke:var(--text-muted);fill:none;stroke-width:2}
+.sr-filter-bar{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;border-bottom:1px solid var(--border-color);scrollbar-width:none;align-items:center}.sr-filter-bar::-webkit-scrollbar{display:none}.sr-filter{padding:6px 12px;background:var(--bg-surface);color:var(--text-muted);border:1px solid transparent;border-radius:16px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit;display:flex;align-items:center;justify-content:center;min-width:38px;gap:4px}.sr-filter.active{background:var(--brand-dark);color:var(--brand-color);border-color:var(--brand-color)}
+.sr-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border-color);cursor:pointer;transition:background .15s}.sr-item.selected{background:var(--brand-dark)}.sr-checkbox{width:22px;height:22px;border-radius:50%;border:2px solid var(--text-muted);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px;font-weight:bold;color:var(--bg-main);background:transparent}.sr-item.selected .sr-checkbox{background:var(--brand-color);border-color:var(--brand-color)}
+.sr-avatar{width:48px;height:48px;border-radius:50%;object-fit:cover;flex-shrink:0}.sr-info{flex:1;min-width:0}.sr-name-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px}.sr-name{font-size:14px;font-weight:600;color:var(--text-main);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sr-time{font-size:11px;color:var(--text-muted);flex-shrink:0}
+.sr-badges{display:flex;gap:4px;flex-wrap:wrap}.sr-badge{font-size:11px;padding:2px 6px;border-radius:6px;font-weight:600;line-height:1.5;white-space:nowrap;display:flex;align-items:center;gap:3px}.sr-badge svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.5}
+.sr-badge-star{background:rgba(245,158,11,.15);color:var(--gold);border:1px solid rgba(245,158,11,.35)}.sr-badge-interact{background:rgba(239,68,68,.15);color:#ef4444;border:1px solid rgba(239,68,68,.35)}.sr-badge-mutual{background:rgba(59,130,246,.15);color:#3b82f6;border:1px solid rgba(59,130,246,.35)}.sr-badge-old{background:rgba(148,163,184,.15);color:var(--text-muted);border:1px solid rgba(148,163,184,.35)}.sr-badge-male{background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.35)}.sr-badge-female{background:rgba(236,72,153,.15);color:#f472b6;border:1px solid rgba(236,72,153,.35)}
+.sr-star-btn{background:transparent;border:none;width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;border-radius:8px}.sr-star-btn svg{width:20px;height:20px}
+.sr-bulk-bar{position:absolute;bottom:0;left:0;right:0;background:var(--bg-surface);border-top:1px solid var(--border-color);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:10px;transform:translateY(100%);transition:transform .25s;z-index:10}.sr-bulk-bar.visible{transform:translateY(0)}.sr-bulk-info{font-size:13px;color:var(--text-main);font-weight:600}.sr-bulk-info strong{color:var(--brand-color)}.sr-bulk-actions{display:flex;gap:8px}.sr-bulk-btn{padding:8px 14px;border-radius:8px;border:none;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}.sr-bulk-btn.cancel{background:var(--bg-main);color:var(--text-main);border:1px solid var(--border-color)}.sr-bulk-btn.danger{background:var(--status-offline);color:#fff}
+.sr-undo-toast{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(200%);background:var(--bg-surface);color:var(--text-main);border:1px solid var(--border-color);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.15);z-index:2000;transition:transform .3s;font-size:13px;max-width:92vw}.sr-undo-toast.visible{transform:translateX(-50%) translateY(0)}.sr-undo-btn{background:var(--brand-color);color:var(--bg-main);border:none;padding:6px 12px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0}
+.sr-toolbar-btn{background:var(--bg-surface);color:var(--text-main);border:1px solid var(--border-color);padding:6px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:4px;font-family:inherit}.sr-toolbar-btn.active{background:var(--brand-color);color:var(--bg-main);border-color:var(--brand-color)}
+
+/* Group Info & Nicknames */
+.fb-group-header{display:flex;flex-direction:column;align-items:center;padding:30px 20px 20px;position:relative}.fb-group-back{position:absolute;top:16px;right:16px;background:transparent;border:none;color:var(--text-main);cursor:pointer}.fb-avatar-overlap{position:relative;width:100px;height:80px;margin-bottom:12px}.fb-avatar-overlap img{width:70px;height:70px;border-radius:50%;border:4px solid var(--bg-main);position:absolute;object-fit:cover}.fb-avatar-overlap img:first-child{left:0;top:0;z-index:2}.fb-avatar-overlap img:last-child{right:0;bottom:0;z-index:1}.fb-group-title{font-size:20px;font-weight:800;text-align:center;margin-bottom:20px}.fb-header-actions{display:flex;gap:30px;justify-content:center;margin-bottom:20px}.fb-action-btn{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--bg-surface);border:none;color:var(--text-main);padding:12px 20px;border-radius:12px;cursor:pointer;font-size:12px;font-weight:600;font-family:inherit}.fb-action-btn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
+.fb-section-title{font-size:13px;font-weight:700;color:var(--text-muted);padding:16px 20px 8px;text-align:right;width:100%}.fb-list-item{display:flex;align-items:center;gap:16px;padding:12px 20px;cursor:pointer}.fb-list-item:active{background:var(--bg-surface)}.fb-list-icon{width:36px;height:36px;border-radius:50%;background:var(--bg-surface);display:flex;align-items:center;justify-content:center;color:var(--text-main)}.fb-list-icon svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2}.fb-list-text{flex:1;text-align:right;font-size:15px;font-weight:500;color:var(--text-main)}.fb-list-sub{font-size:12px;color:var(--text-muted);font-weight:400;margin-top:2px}.fb-list-item.danger .fb-list-text{color:var(--status-offline)}
+.nk-item{display:flex;align-items:center;gap:12px;padding:12px 20px;cursor:pointer;border-bottom:1px solid var(--border-color)}.nk-item img{width:48px;height:48px;border-radius:50%;object-fit:cover}.nk-item-info{flex:1}.nk-item-name{font-size:15px;font-weight:600}.nk-item-nick{font-size:13px;color:var(--text-muted);margin-top:2px}.nk-input{width:100%;height:48px;background:var(--bg-main);border:1px solid var(--border-color);border-radius:10px;color:var(--text-main);padding:0 14px;font-size:15px;outline:none;font-family:inherit;margin-bottom:20px}.nk-actions{display:flex;gap:12px}.nk-btn{flex:1;height:44px;border-radius:10px;border:none;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}.nk-btn.save{background:var(--fb-blue);color:#fff}.nk-btn.cancel{background:var(--bg-surface);color:var(--text-main)}
+.member-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-color)}.member-item img{width:40px;height:40px;border-radius:50%}.member-item .info{flex:1}.member-item .name{font-size:15px;font-weight:600}.member-item .role{font-size:12px;color:var(--gold)}.member-item .action{font-size:12px;color:var(--text-muted);cursor:pointer;padding:4px 8px;border-radius:6px;background:var(--bg-surface)}
+
+/* QR Share */
+#qrShareView{background:linear-gradient(to bottom,#0078ff 0%,#0a192f 100%);z-index:500}.qr-header{display:flex;justify-content:space-between;align-items:center;padding:calc(16px + env(safe-area-inset-top)) 20px 16px}.qr-header button{background:transparent;border:none;color:#fff;cursor:pointer}.qr-content{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;margin-top:-60px}.qr-card{background:#fff;border-radius:24px;width:100%;max-width:320px;padding:50px 20px 24px;position:relative;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}.qr-avatar{position:absolute;top:-45px;left:50%;transform:translateX(-50%);width:90px;height:90px;border-radius:50%;border:4px solid #fff;object-fit:cover;background:#fff}.qr-name{font-size:22px;font-weight:800;color:#0f172a;margin-bottom:4px}.qr-handle{font-size:14px;color:#64748b;margin-bottom:24px;direction:ltr}
+.qr-code-box{width:200px;height:200px;margin:0 auto 20px;position:relative;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr);gap:2px;background:#fff;border:1px solid #e2e8f0;padding:4px;border-radius:8px}.qr-dot{background:#0f172a;border-radius:50%}.qr-eye{position:absolute;width:40px;height:40px;border-radius:50%;border:8px solid #0f172a;background:#fff;box-shadow:inset 0 0 0 6px #fff,inset 0 0 0 14px #0f172a}.qr-eye.tl{top:4px;left:4px}.qr-eye.tr{top:4px;right:4px}.qr-eye.bl{bottom:4px;left:4px}
+.qr-logo{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:16px;color:#0f172a;margin-top:10px}.qr-actions{display:flex;gap:12px;margin-top:24px;width:100%;max-width:320px}.qr-btn{flex:1;background:#fff;border:none;border-radius:16px;padding:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#0f172a;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.1)}.qr-btn svg{width:24px;height:24px;stroke:#0f172a;fill:none;stroke-width:2}
+</style>
+</head>
+<body data-theme="white">
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-bell-chat" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.73 21a2 2 0 0 1-3.46 0" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 15a2 2 0 0 1-2 2H14l-3 3V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2z" fill="var(--bg-surface)" stroke="currentColor" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-user-sent" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11l-3 3-3-3"/></symbol>
+  <symbol id="i-phone-missed" viewBox="0 0 24 24"><line x1="22" y1="2" x2="16" y2="8"/><line x1="16" y1="2" x2="22" y2="8"/><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-phone-outgoing" viewBox="0 0 24 24"><polyline points="22 8 22 2 16 2"/><line x1="16" y1="8" x2="22" y2="2"/><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></symbol>
+  <symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 0 0 20 10 10 0 0 0 0-20z"/><circle cx="8" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="8" r="1.5" fill="currentColor"/><circle cx="16" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="16" r="1.5" fill="currentColor"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check-double" viewBox="0 0 24 24"><path d="M2 12l5 5L18 6M11 17l5-5 6 6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></symbol>
+  <symbol id="i-gamepad" viewBox="0 0 24 24"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y2="6" width="20" height="12" rx="2"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M2 20h20M4 20v-6l4-4 4 4 4-8 4 8v6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" stroke-linejoin="round"/></symbol>
+  <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+  <symbol id="i-message-square" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="3" y1="12" x2="21" y2="12"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-bell-off" viewBox="0 0 24 24"><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><path d="M18 8a6 6 0 0 0-9.33-5"/><line x1="1" y1="1" x2="23" y2="23"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></symbol>
+  <symbol id="i-thumbs-up" viewBox="0 0 24 24"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></symbol>
+  <symbol id="i-type" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></symbol>
+  <symbol id="i-log-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+  <symbol id="i-alert-triangle" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></symbol>
+  <symbol id="i-mars" viewBox="0 0 24 24"><circle cx="10" cy="14" r="5"/><path d="M14 10l6-6M15 4h5v5"/></symbol>
+  <symbol id="i-venus" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5"/><path d="M12 14v8M9 18h6"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
+  <symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></symbol>
+  <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="i-edit-2" viewBox="0 0 24 24"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></symbol>
+</svg>
+
+<div id="app">
+  <div id="chatsView" class="view active">
+    <header class="header">
+      <div class="header-title">الرئيسية</div>
+      <div class="header-actions">
+        <button class="icon-btn" onclick="openCreateGroup()"><svg viewBox="0 0 24 24" style="stroke:var(--brand-color);"><use href="#i-users"/></svg></button>
+        <button class="icon-btn"><svg viewBox="0 0 24 24"><use href="#i-search"/></svg></button>
+        <button class="icon-btn">
+          <div class="dual-badge-container">
+            <svg viewBox="0 0 24 24"><use href="#i-bell-chat"/></svg>
+            <div class="badge top-left">5</div>
+            <div class="badge bottom-right">15+</div>
+          </div>
+        </button>
+        <button class="icon-btn" onclick="openSettings()"><svg viewBox="0 0 24 24"><use href="#i-settings"/></svg></button>
+      </div>
+    </header>
+
+    <div class="scroll-content">
+      <div class="featured-box">
+        <div class="status-action" onclick="openMyProfile()">
+          <div class="avatar-wrap">
+            <img src="https://picsum.photos/id/64/200/200" class="avatar-img" alt="Avatar">
+            <div class="avatar-badge"><svg viewBox="0 0 24 24"><use href="#i-plus"/></svg></div>
+          </div>
+          <div class="featured-text">
+            <div class="featured-title">إضافة حالة</div>
+            <div class="featured-subtitle">شارك ما تفعله الآن</div>
+          </div>
+        </div>
+
+        <button class="quick-action-btn" onclick="openSentRequests()">
+          <svg viewBox="0 0 24 24"><use href="#i-user-sent"/></svg>
+          <span class="qa-badge" id="qaSentCount">13</span>
+        </button>
+      </div>
+
+      <div class="search-container">
+        <div class="search-bar">
+          <svg viewBox="0 0 24 24"><use href="#i-search"/></svg>
+          <input type="text" placeholder="ابحث عن محادثة، جهة اتصال، أو مجموعة">
+        </div>
+      </div>
+
+      <div class="filters">
+        <div class="chip active">الكل</div>
+        <div class="chip">غير مقروءة</div>
+        <div class="chip">المفضلة</div>
+        <div class="chip">المجموعات</div>
+      </div>
+
+      <div class="list" id="chatsListContainer">
+        <div class="list-item">
+          <div class="item-avatar-wrap" onclick="event.stopPropagation(); openOtherProfile('أحمد عبد الله', 'https://picsum.photos/id/91/100/100', 'ahmed_abdullah', 'مبرمج ويب | مهتم بالتقنية')">
+            <img src="https://picsum.photos/id/91/100/100" class="item-avatar" alt="Avatar">
+            <div class="status-dot online"></div>
+          </div>
+          <div class="item-content" onclick="openChat('أحمد عبد الله', 'https://picsum.photos/id/91/100/100', false)">
+            <div class="item-header">
+              <div class="item-name">أحمد عبد الله</div>
+              <div class="item-time unread">14:48</div>
+            </div>
+            <div class="item-footer">
+              <div class="status-text online">متصل الآن</div>
+              <div class="item-msg">تم إرسال الملفات بنجاح</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="list-item">
+          <div class="item-avatar-wrap" onclick="event.stopPropagation(); openOtherProfile('شركة التطوير التقني', 'https://picsum.photos/id/100/100/100', 'tech_dev', 'حلول برمجية متكاملة للأعمال')">
+            <img src="https://picsum.photos/id/100/100/100" class="item-avatar" alt="Avatar">
+            <div class="status-dot offline"></div>
+          </div>
+          <div class="item-content" onclick="openChat('شركة التطوير التقني', 'https://picsum.photos/id/100/100/100', false)">
+            <div class="item-header">
+              <div class="item-name">شركة التطوير التقني</div>
+              <div class="item-time">14:30</div>
+            </div>
+            <div class="item-footer">
+              <div class="status-text offline">نشط منذ 5 دقائق</div>
+              <div class="item-msg">شكراً لك، سنقوم بمراجعة الطلب</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="profileView" class="view">
+    <header class="header">
+      <div class="header-actions" style="display: flex; justify-content: space-between; width: 100%;">
+        <div style="display: flex; gap: 8px;">
+          <button class="icon-btn" onclick="closeProfile()"><svg viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
+        </div>
+        <div class="header-title" style="font-size: 18px;" id="profileTitle">الملف الشخصي</div>
+        <div style="width: 44px;"></div>
+      </div>
+    </header>
+
+    <div class="scroll-content" style="padding-bottom: 0;">
+      <div class="profile-cover">
+        <div class="profile-avatar-wrapper">
+          <img src="https://picsum.photos/id/64/200/200" id="profileAvatarImg" alt="Avatar">
+        </div>
+      </div>
+
+      <div class="profile-info-section">
+        <div class="profile-name" id="profileName">IGnis CoreMax</div>
+        
+        <div id="sharedPointsBadge" class="shared-points-badge" style="display: none;">
+          <svg viewBox="0 0 24 24"><use href="#i-star"/></svg>
+          <span id="sharedPointsText">0 نقاط مشتركة</span>
+        </div>
+
+        <div class="profile-stats" id="profileStats">
+          <span><strong>9</strong> أتابعه</span>
+          <span><strong>0</strong> متابع</span>
+        </div>
+        <div style="font-size: 14px; color: var(--text-muted); margin-top: 4px;" id="profileHandle">@ignis.coremax</div>
+
+        <div class="profile-bio" id="profileBio">Art is life | مطور تطبيقات ويب وموبايل.</div>
+
+        <div class="profile-actions" id="profileActionsContainer"></div>
+
+        <div class="profile-tabs">
+          <div class="profile-tab active" onclick="switchProfileTab('posts')">المنشورات</div>
+          <div class="profile-tab" onclick="switchProfileTab('about')">حول</div>
+        </div>
+      </div>
+
+      <div id="profileTab-about" class="profile-content-area" style="display:none;">
+        <div id="matchScoreContainer" style="display:none;">
+          <div class="match-score-card">
+            <div class="match-score-circle" id="matchScoreCircle" style="--score: 0%;">
+              <div class="match-score-inner" id="matchScoreText">0%</div>
+            </div>
+            <div class="match-score-text">نسبة التوافق</div>
+            <div class="match-score-sub">بناءً على الاهتمامات ونمط الحياة</div>
+          </div>
+          
+          <div class="profile-section-title">جدول المقارنة</div>
+          <table class="comparison-table" id="comparisonTable"></table>
+        </div>
+
+        <div id="myInfoContainer">
+          <div class="profile-section-title">المعلومات الشخصية</div>
+          <div class="about-item">
+            <div class="about-icon"><svg viewBox="0 0 24 24"><use href="#i-heart"/></svg></div>
+            <div><div class="about-text" id="aboutMaritalStatus">أعزب</div><div class="about-sub">الحالة الاجتماعية</div></div>
+          </div>
+          <div class="about-item">
+            <div class="about-icon"><svg viewBox="0 0 24 24"><use href="#i-ruler"/></svg></div>
+            <div><div class="about-text" id="aboutHeight">175 سم</div><div class="about-sub">الطول</div></div>
+          </div>
+          <div class="profile-section-title" style="margin-top:20px;">الاهتمامات</div>
+          <div class="sr-badges" id="aboutInterestsContainer"></div>
+        </div>
+      </div>
+
+      <div id="profileTab-posts" class="profile-content-area">
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24"><use href="#i-image"/></svg>
+          <h3>لا توجد منشورات</h3>
+          <p>لم يقم هذا المستخدم بنشر أي شيء بعد.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="editProfileView" class="view">
+    <header class="edit-header">
+      <button class="edit-header-btn" onclick="closeEditProfile()">إلغاء</button>
+      <div class="edit-header-title">تعديل الملف</div>
+      <button class="edit-header-btn" onclick="saveProfile()">حفظ</button>
+    </header>
+    <div class="scroll-content" style="padding-bottom: 40px;">
+      <div class="edit-section">
+        <div class="edit-section-title">الأساسيات</div>
+        <div class="edit-row" onclick="openBottomSheet('gender', 'الجنس')">
+          <div class="edit-row-left"><div class="edit-row-icon"><svg viewBox="0 0 24 24"><use href="#i-user"/></svg></div><div class="edit-row-info"><div class="edit-row-label">الجنس</div><div class="edit-row-value" id="val-gender">رجل</div></div></div>
+          <div class="edit-row-chevron"><svg viewBox="0 0 24 24"><use href="#i-back"/></svg></div>
+        </div>
+        <div class="edit-row" onclick="openBottomSheet('maritalStatus', 'الحالة الاجتماعية')">
+          <div class="edit-row-left"><div class="edit-row-icon"><svg viewBox="0 0 24 24"><use href="#i-heart"/></svg></div><div class="edit-row-info"><div class="edit-row-label">الحالة الاجتماعية</div><div class="edit-row-value" id="val-maritalStatus">أعزب</div></div></div>
+          <div class="edit-row-chevron"><svg viewBox="0 0 24 24"><use href="#i-back"/></svg></div>
+        </div>
+      </div>
+
+      <div class="edit-section">
+        <div class="edit-section-title">معلومات أولية</div>
+        <div class="edit-row" onclick="openBottomSheet('height', 'الطول')">
+          <div class="edit-row-left"><div class="edit-row-icon"><svg viewBox="0 0 24 24"><use href="#i-ruler"/></svg></div><div class="edit-row-info"><div class="edit-row-label">الطول</div><div class="edit-row-value" id="val-height">175 سم</div></div></div>
+          <div class="edit-row-chevron"><svg viewBox="0 0 24 24"><use href="#i-back"/></svg></div>
+        </div>
+      </div>
+
+      <div class="edit-section">
+        <div class="edit-section-title">نمط الحياة</div>
+        <div class="edit-row" onclick="openBottomSheet('religion', 'الإلتزام الديني')">
+          <div class="edit-row-left"><div class="edit-row-icon"><svg viewBox="0 0 24 24"><use href="#i-moon"/></svg></div><div class="edit-row-info"><div class="edit-row-label">الإلتزام الديني</div><div class="edit-row-value" id="val-religion">ملتزم</div></div></div>
+          <div class="edit-row-chevron"><svg viewBox="0 0 24 24"><use href="#i-back"/></svg></div>
+        </div>
+        <div class="edit-row" onclick="openBottomSheet('smoking', 'التدخين')">
+          <div class="edit-row-left"><div class="edit-row-icon"><svg viewBox="0 0 24 24"><use href="#i-activity"/></svg></div><div class="edit-row-info"><div class="edit-row-label">التدخين</div><div class="edit-row-value" id="val-smoking">غير مدخن</div></div></div>
+          <div class="edit-row-chevron"><svg viewBox="0 0 24 24"><use href="#i-back"/></svg></div>
+        </div>
+      </div>
+
+      <div class="edit-section">
+        <div class="edit-section-title">الاهتمامات</div>
+        <div class="edit-row" onclick="openInterestsView()">
+          <div class="edit-row-left"><div class="edit-row-icon"><svg viewBox="0 0 24 24"><use href="#i-star"/></svg></div><div class="edit-row-info"><div class="edit-row-label">الهوايات</div><div class="edit-row-value" id="val-interestsSummary">اختر اهتماماتك...</div></div></div>
+          <div class="edit-row-chevron"><svg viewBox="0 0 24 24"><use href="#i-back"/></svg></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="interestsView" class="view">
+    <header class="interests-header">
+      <button class="interests-header-btn" onclick="closeInterestsView()">إلغاء</button>
+      <button class="interests-header-btn" onclick="saveInterests()">حفظ</button>
+    </header>
+    <div class="scroll-content">
+      <div class="interests-title-area">
+        <svg viewBox="0 0 24 24"><use href="#i-star"/></svg>
+        <h2>الهوايات</h2>
+        <p id="interestsCounter">0/5 محدد</p>
+      </div>
+      <div class="interests-grid" id="interestsGrid"></div>
+    </div>
+  </div>
+
+  <div class="bottom-sheet-modal" id="bottomSheetModal" onclick="closeBottomSheet(event)">
+    <div class="bottom-sheet-panel" onclick="event.stopPropagation()">
+      <div class="bottom-sheet-header">
+        <div style="width:50px;"></div>
+        <div class="bottom-sheet-title" id="bottomSheetTitle">اختر</div>
+        <button class="bottom-sheet-close" onclick="closeBottomSheet({target:{id:'bottomSheetModal'}})">إلغاء</button>
+      </div>
+      <div class="bottom-sheet-list" id="bottomSheetList"></div>
+    </div>
+  </div>
+
+  <div id="floatingCall" class="hidden">
+    <img src="" class="call-pip-avatar" id="pipAvatar">
+    <div class="call-pip-info">
+      <div class="call-pip-name" id="pipName">اسم</div>
+      <div class="call-pip-timer" id="pipTimer">00:00</div>
+    </div>
+    <div class="call-pip-actions">
+      <button class="pip-btn expand" onclick="expandCall()"><svg viewBox="0 0 24 24"><use href="#i-expand"/></svg></button>
+      <button class="pip-btn end" onclick="endCall()"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
+    </div>
+  </div>
+
+  <div id="roomOverlay" class="hidden">
+    <div class="room-header">
+      <div>
+        <div class="room-name" id="roomNameDisplay">غرفة جديدة</div>
+        <div class="room-participants-count" id="roomCount">2 مشاركين</div>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button class="icon-btn" onclick="openRoomSettings()" style="background: var(--bg-surface);"><svg viewBox="0 0 24 24"><use href="#i-palette"/></svg></button>
+        <button class="icon-btn" onclick="openInviteHost()" style="background: var(--bg-surface);"><svg viewBox="0 0 24 24"><use href="#i-user-plus"/></svg></button>
+      </div>
+    </div>
+    <div class="room-grid" id="roomGrid"></div>
+    <div class="room-controls">
+      <button class="room-btn"><svg viewBox="0 0 24 24"><use href="#i-mic"/></svg></button>
+      <button class="room-btn end" onclick="minimizeRoom()"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg></button>
+    </div>
+  </div>
+
+  <div class="dial-pad-modal" id="dialPadModal" onclick="closeDialPad(event)">
+    <div class="dial-pad-panel" onclick="event.stopPropagation()">
+      <div class="dial-display" id="dialDisplay"></div>
+      <div class="dial-grid">
+        <button class="dial-key" onclick="dial('1')">1</button>
+        <button class="dial-key" onclick="dial('2')">2<span>ABC</span></button>
+        <button class="dial-key" onclick="dial('3')">3<span>DEF</span></button>
+        <button class="dial-key" onclick="dial('4')">4<span>GHI</span></button>
+        <button class="dial-key" onclick="dial('5')">5<span>JKL</span></button>
+        <button class="dial-key" onclick="dial('6')">6<span>MNO</span></button>
+        <button class="dial-key" onclick="dial('7')">7<span>PQRS</span></button>
+        <button class="dial-key" onclick="dial('8')">8<span>TUV</span></button>
+        <button class="dial-key" onclick="dial('9')">9<span>WXYZ</span></button>
+        <button class="dial-key" onclick="dial('*')">*</button>
+        <button class="dial-key" onclick="dial('0')">0<span>+</span></button>
+        <button class="dial-key" onclick="dial('#')">#</button>
+      </div>
+      <div class="dial-actions">
+        <button class="dial-call-btn" onclick="dialCall()"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="create-group-modal" id="createGroupModal" onclick="closeCreateGroup(event)">
+    <div class="create-group-panel" onclick="event.stopPropagation()">
+      <div class="create-group-header">
+        <div class="create-group-header-title">إنشاء مجموعة جديدة</div>
+        <button style="background:transparent;border:none;color:var(--text-main);" onclick="document.getElementById('createGroupModal').classList.remove('active')">إغلاق</button>
+      </div>
+      <div style="padding: 20px;">
+        <input class="modal-input" id="groupNameInput" placeholder="اسم المجموعة...">
+        <p style="margin-bottom:12px;font-weight:600;">اختر الأعضاء:</p>
+        <div class="friend-grid" id="friendSelectionGrid"></div>
+        <button class="event-btn" onclick="createGroup()">إنشاء المجموعة</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="group-info-modal" id="groupInfoModal" onclick="closeGroupInfo(event)">
+    <div class="group-info-panel" onclick="event.stopPropagation()" style="padding:0; max-height: 92vh; overflow-y: auto;">
+      <div class="fb-group-header">
+        <button class="fb-group-back" onclick="document.getElementById('groupInfoModal').classList.remove('active')"><svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;"><use href="#i-back"/></svg></button>
+        <div class="fb-avatar-overlap"><img src="https://picsum.photos/id/1011/100/100"><img src="https://picsum.photos/id/91/100/100"></div>
+        <div class="fb-group-title" id="fbGroupTitle">اسم المجموعة</div>
+        <div class="fb-header-actions">
+          <button class="fb-action-btn"><svg viewBox="0 0 24 24"><use href="#i-bell-off"/></svg> كتم</button>
+          <button class="fb-action-btn"><svg viewBox="0 0 24 24"><use href="#i-user-plus"/></svg> إضافة</button>
+        </div>
+      </div>
+      <div style="width:100%; text-align:right;">
+        <div class="fb-section-title">الإجراءات</div>
+        <div class="fb-list-item"><div class="fb-list-icon"><svg viewBox="0 0 24 24"><use href="#i-mail"/></svg></div><div class="fb-list-text">تمييز كغير مقروء</div></div>
+        <div class="fb-list-item" onclick="openMembersList()"><div class="fb-list-icon"><svg viewBox="0 0 24 24"><use href="#i-users"/></svg></div><div class="fb-list-text">عرض الأعضاء</div></div>
+        <div class="fb-section-title">التخصيص</div>
+        <div class="fb-list-item"><div class="fb-list-icon"><svg viewBox="0 0 24 24"><use href="#i-edit"/></svg></div><div class="fb-list-text">تغيير اسم المجموعة</div></div>
+        <div class="fb-list-item"><div class="fb-list-icon"><svg viewBox="0 0 24 24"><use href="#i-image"/></svg></div><div class="fb-list-text">تغيير صورة المجموعة</div></div>
+        <div class="fb-list-item"><div class="fb-list-icon"><svg viewBox="0 0 24 24"><use href="#i-thumbs-up"/></svg></div><div class="fb-list-text">تفاعل سريع</div></div>
+        <div class="fb-list-item" onclick="openNicknamesList()"><div class="fb-list-icon"><svg viewBox="0 0 24 24"><use href="#i-type"/></svg></div><div class="fb-list-text">الكنيات</div></div>
+        <div class="fb-section-title">الخصوصية والدعم</div>
+        <div class="fb-list-item" onclick="openMembersList()"><div class="fb-list-icon"><svg viewBox="0 0 24 24"><use href="#i-users"/></svg></div><div class="fb-list-text">إدارة الأعضاء والصلاحيات</div></div>
+        <div class="fb-list-item danger"><div class="fb-list-icon" style="color:var(--status-offline)"><svg viewBox="0 0 24 24"><use href="#i-log-out"/></svg></div><div class="fb-list-text">مغادرة المجموعة</div></div>
+        <div class="fb-list-item"><div class="fb-list-icon"><svg viewBox="0 0 24 24"><use href="#i-alert-triangle"/></svg></div><div class="fb-list-text">إبلاغ<span class="fb-list-sub">تقديم ملاحظات والإبلاغ عن المحادثة</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="role-modal" id="membersModal" onclick="closeMembersList(event)">
+    <div class="role-panel" onclick="event.stopPropagation()">
+      <div class="role-header"><div class="role-header-title">الأعضاء والصلاحيات</div><button style="background:transparent;border:none;color:var(--text-main);" onclick="document.getElementById('membersModal').classList.remove('active')">إغلاق</button></div>
+      <div class="role-list" id="membersList"></div>
+    </div>
+  </div>
+
+  <div class="nickname-modal" id="nicknamesModal" onclick="closeNicknamesList(event)">
+    <div class="nickname-panel" onclick="event.stopPropagation()" style="padding:0;">
+      <div class="nickname-header"><div class="nickname-header-title">الكنيات</div><button style="background:transparent;border:none;color:var(--text-main);" onclick="document.getElementById('nicknamesModal').classList.remove('active')">إغلاق</button></div>
+      <div id="nicknamesListContainer" style="overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <div class="nickname-modal" id="editNicknameModal" onclick="closeEditNickname(event)">
+    <div class="nickname-panel" onclick="event.stopPropagation()" style="padding:24px 20px;">
+      <div style="text-align:center; margin-bottom:20px;"><h3 style="font-size:18px; font-weight:700; margin-bottom:8px;">تعديل الكنية</h3><p style="font-size:13px; color:var(--text-muted);">سيرى كل من في هذه المحادثة هذا التغيير.</p></div>
+      <input class="nk-input" id="nicknameInput" placeholder="اكتب الكنية هنا...">
+      <div class="nk-actions"><button class="nk-btn cancel" onclick="closeEditNickname({target:{id:'editNicknameModal'}})">إلغاء</button><button class="nk-btn save" onclick="saveNickname()">حفظ</button></div>
+    </div>
+  </div>
+
+  <div class="room-settings-modal" id="roomSettingsModal" onclick="closeRoomSettings(event)">
+    <div class="room-settings-panel" onclick="event.stopPropagation()">
+      <div class="settings-title">تخصيص الغرفة</div>
+      <div style="font-size:13px; color:var(--text-muted); margin-bottom:12px; font-weight:600;">لون الخلفية</div>
+      <div class="color-options">
+        <div class="color-btn" style="background:#0f172a;" onclick="changeRoomBg('#0f172a', this)"></div>
+        <div class="color-btn" style="background:#1e293b;" onclick="changeRoomBg('#1e293b', this)"></div>
+        <div class="color-btn" style="background:#064e3b;" onclick="changeRoomBg('#064e3b', this)"></div>
+        <div class="color-btn" style="background:#4c1d95;" onclick="changeRoomBg('#4c1d95', this)"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="invite-modal" id="inviteModal" onclick="closeInvite(event)">
+    <div class="invite-panel" onclick="event.stopPropagation()">
+      <div class="invite-header"><div class="invite-header-title">دعوة مضيف</div><button style="background:transparent;border:none;color:var(--text-main);" onclick="document.getElementById('inviteModal').classList.remove('active')">إغلاق</button></div>
+      <div class="invite-list">
+        <div class="invite-item">
+          <img src="https://picsum.photos/id/1025/100/100" class="invite-item-avatar">
+          <div class="invite-item-info"><div class="invite-item-name">فريق الدعم الفني</div></div>
+          <button class="invite-item-btn" onclick="addHost('فريق الدعم الفني', 'https://picsum.photos/id/1025/100/100')">دعوة</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="role-modal" id="roleModal" onclick="closeRoleModal(event)">
+    <div class="role-panel" onclick="event.stopPropagation()">
+      <div class="role-header"><div class="role-header-title">إدارة الصلاحيات</div><button style="background:transparent;border:none;color:var(--text-main);" onclick="document.getElementById('roleModal').classList.remove('active')">إغلاق</button></div>
+      <div class="role-list" id="roleList"></div>
+    </div>
+  </div>
+
+  <div class="create-event-modal" id="createEventModal" onclick="closeCreateEvent(event)">
+    <div class="create-event-panel" onclick="event.stopPropagation()">
+      <div class="create-event-header"><div class="create-event-header-title">إنشاء فعالية</div><button style="background:transparent;border:none;color:var(--text-main);" onclick="document.getElementById('createEventModal').classList.remove('active')">إغلاق</button></div>
+      <div style="padding: 20px;">
+        <div class="form-group"><label>اسم الفعالية</label><input class="modal-input" placeholder="مثال: بطولة X.O"></div>
+        <div class="form-group"><label>نوع اللعبة</label><select class="modal-input" style="background:var(--bg-surface)"><option>X.O</option><option>حجر ورقة مقص</option></select></div>
+        <div class="form-group"><label>الجائزة (XP)</label><input class="modal-input" type="number" value="500"></div>
+        <button class="event-btn" onclick="document.getElementById('createEventModal').classList.remove('active')">إنشاء الآن</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-modal" id="settingsModal" onclick="closeSettings(event)">
+    <div class="settings-panel" onclick="event.stopPropagation()">
+      <div class="settings-title">تخصيص التطبيق</div>
+      <div style="font-size:13px; color:var(--text-muted); margin-bottom:12px; font-weight:600;">سمة التطبيق</div>
+      <div class="theme-options">
+        <button class="theme-btn active" onclick="setTheme('white', this)"><div class="theme-preview" style="background:#f8fafc; border:1px solid #cbd5e1;"></div>أبيض صافي</button>
+        <button class="theme-btn" onclick="setTheme('dark', this)"><div class="theme-preview" style="background:#0f172a; border:1px solid #334155;"></div>داكن</button>
+        <button class="theme-btn" onclick="setTheme('amoled', this)"><div class="theme-preview" style="background:#000; border:1px solid #333;"></div>أسود تقني</button>
+      </div>
+      <div style="font-size:13px; color:var(--text-muted); margin-bottom:12px; font-weight:600;">لون الهوية</div>
+      <div class="color-options">
+        <div class="color-btn active" style="background:#10b981;" onclick="setAccent('#10b981', '#064e3b', this)"></div>
+        <div class="color-btn" style="background:#3b82f6;" onclick="setAccent('#3b82f6', '#1e3a8a', this)"></div>
+        <div class="color-btn" style="background:#f59e0b;" onclick="setAccent('#f59e0b', '#78350f', this)"></div>
+        <div class="color-btn" style="background:#8b5cf6;" onclick="setAccent('#8b5cf6', '#4c1d95', this)"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="qrShareView" class="view">
+    <div class="qr-header"><button onclick="closeQRShare()"><svg viewBox="0 0 24 24" style="stroke:#fff;fill:none;stroke-width:2;"><use href="#i-back"/></svg></button></div>
+    <div class="qr-content">
+      <div class="qr-card">
+        <img src="https://picsum.photos/id/64/200/200" class="qr-avatar" alt="Avatar">
+        <div class="qr-name">IGnis CoreMax</div><div class="qr-handle">ignis.coremax@</div>
+        <div class="qr-code-box"><div style="grid-area:1/1/4/4;"></div><div style="grid-area:1/12/4/15;"></div><div style="grid-area:12/1/15/4;"></div><div class="qr-eye tl"></div><div class="qr-eye tr"></div><div class="qr-eye bl"></div></div>
+        <div class="qr-logo">TikTok</div>
+      </div>
+      <div class="qr-actions"><button class="qr-btn" onclick="alert('مشاركة')"><svg viewBox="0 0 24 24"><use href="#i-share"/></svg> مشاركة</button><button class="qr-btn" onclick="copyQRCode()"><svg viewBox="0 0 24 24"><use href="#i-copy"/></svg> نسخ الرابط</button></div>
+    </div>
+  </div>
+
+  <div id="activeChatView" class="view">
+    <header class="chat-header">
+      <button class="icon-btn" onclick="closeChat()"><svg viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
+      <img src="" id="chatHeaderAvatar" class="item-avatar" style="width: 40px; height: 40px;" alt="Avatar">
+      <div class="chat-header-info" id="chatHeaderInfo" onclick="openActiveChatProfile()">
+        <div class="chat-header-name" id="chatHeaderName">اسم</div>
+        <div class="chat-header-status" id="chatHeaderStatus">متصل الآن</div>
+      </div>
+      <button class="icon-btn" onclick="openGames()"><svg viewBox="0 0 24 24"><use href="#i-gamepad"/></svg></button>
+      <button class="icon-btn" onclick="startCallFromChat()"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg></button>
+    </header>
+    <div class="chat-body" id="chatBody"><div class="msg-row in"><div class="msg-bubble in">مرحباً، كيف حالك؟<div class="msg-time">10:30</div></div></div></div>
+    <footer class="chat-footer">
+      <div class="chat-input-wrapper"><input type="text" id="chatInput" placeholder="اكتب رسالة..." autocomplete="off"></div>
+      <button class="send-btn" id="sendBtn"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></button>
+    </footer>
+  </div>
+
+  <div id="callsView" class="view">
+    <header class="header"><div class="header-title">المكالمات</div></header>
+    <div class="scroll-content"><div class="list">
+      <div class="list-item" onclick="startCall('أحمد عبد الله', 'https://picsum.photos/id/91/100/100')">
+        <div class="item-avatar-wrap"><img src="https://picsum.photos/id/91/100/100" class="item-avatar"></div>
+        <div class="item-content">
+          <div class="item-header"><div class="item-name">أحمد عبد الله</div><div class="item-time">14:48</div></div>
+          <div class="item-footer"><div class="status-text online" style="display: flex; align-items: center; gap: 4px;"><svg viewBox="0 0 24 24" style="width: 14px; height: 14px;"><use href="#i-phone-outgoing"/></svg> صادرة • 5 د</div></div>
+        </div>
+      </div>
+    </div></div>
+    <button class="fab" onclick="openDialPad()"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg></button>
+  </div>
+
+  <div id="eventsView" class="view">
+    <header class="header"><div class="header-title">الفعاليات</div><button class="icon-btn" onclick="openCreateEvent()"><svg viewBox="0 0 24 24"><use href="#i-plus"/></svg></button></header>
+    <div class="scroll-content"><div class="events-grid">
+      <div class="event-card">
+        <div class="event-title">بطولة X.O الكبرى</div>
+        <div class="event-details"><span>تبدأ بعد ساعة</span></div>
+        <button class="event-btn">انضمام</button>
+      </div>
+    </div></div>
+  </div>
+
+  <nav class="bottom-nav" id="mainBottomNav">
+    <div class="nav-item" onclick="switchTab('calls', this)"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg><span>المكالمات</span></div>
+    <div class="nav-item" onclick="switchTab('events', this)"><svg viewBox="0 0 24 24"><use href="#i-calendar"/></svg><span>الفعاليات</span></div>
+    <div class="nav-item"><svg viewBox="0 0 24 24"><use href="#i-circle"/></svg><span>التحديثات</span></div>
+    <div class="nav-item active" onclick="switchTab('chats', this)"><svg viewBox="0 0 24 24"><use href="#i-chat"/></svg><span>المحادثات</span></div>
+  </nav>
+</div>
+
+<script>
+  // --- DATA ---
+  const allInterests = [
+    { id: 'tech', name: 'التكنولوجيا', icon: 'i-activity' },
+    { id: 'writing', name: 'كتابة القصص', icon: 'i-edit-2' },
+    { id: 'music', name: 'الموسيقى', icon: 'i-music' },
+    { id: 'travel', name: 'السفر', icon: 'i-globe' },
+    { id: 'sports', name: 'الرياضة', icon: 'i-activity' },
+    { id: 'reading', name: 'المطالعة', icon: 'i-book' },
+    { id: 'photography', name: 'التصوير', icon: 'i-camera' },
+    { id: 'cooking', name: 'الطبخ', icon: 'i-coffee' }
+  ];
+
+  let currentUser = { name: 'IGnis CoreMax', img: 'https://picsum.photos/id/64/200/200', handle: 'ignis.coremax', bio: 'Art is life | مطور ويب.', gender: 'رجل', maritalStatus: 'أعزب', height: '175 سم', religion: 'ملتزم', smoking: 'غير مدخن', interests: ['tech', 'writing', 'music'] };
+  let otherUser = { name: 'أحمد عبد الله', img: 'https://picsum.photos/id/91/200/200', handle: 'ahmed_abdullah', bio: 'مبرمج ويب | مهتم بالتقنية', gender: 'رجل', maritalStatus: 'أعزب', height: '180 سم', religion: 'ملتزم', smoking: 'مدخن', interests: ['tech', 'sports', 'travel'] };
+  let tempProfileData = {}; let tempInterests = [];
+
+  let callTimerInterval = null; let callSeconds = 0; let currentRoomParticipants = []; let isRoomMinimized = false; let currentChatName = ''; let currentGroup = null;
+  let groupsData = [{ id: 1, name: 'مجموعة المطورين', img: 'https://picsum.photos/id/1011/100/100', isGroup: true, members: [{ name: 'أنت', role: 'admin', img: 'https://picsum.photos/id/64/100/100', nickname: '' }, { name: 'أحمد', role: 'member', img: 'https://picsum.photos/id/91/100/100', nickname: '' }] }];
+  let selectedFriends = [];
+  const mockFriends = [{ id: 1, name: 'أحمد', img: 'https://picsum.photos/id/91/100/100' }, { id: 2, name: 'سارة', img: 'https://picsum.photos/id/1025/100/100' }, { id: 3, name: 'محمد', img: 'https://picsum.photos/id/338/100/100' }, { id: 4, name: 'ليلى', img: 'https://picsum.photos/id/1005/100/100' }];
+
+  const srInitialData = [
+    { id: 1,  name: 'Farah Gamal', img: 'https://picsum.photos/id/64/100/100', time: Date.now() - 3*86400000, mutualFriends: 13, interacted: true, starred: false, gender: 'female' },
+    { id: 2,  name: 'Mohamed Jamal', img: 'https://picsum.photos/id/91/100/100', time: Date.now() - 3*86400000, mutualFriends: 0, interacted: false, starred: false, gender: 'male' },
+    { id: 3,  name: 'Importé Espagne', img: 'https://picsum.photos/id/100/100/100', time: Date.now() - 3*86400000, mutualFriends: 5, interacted: true, starred: true, gender: 'female' },
+    { id: 4,  name: 'Sôù Mâ', img: 'https://picsum.photos/id/1025/100/100', time: Date.now() - 4*3600000, mutualFriends: 2, interacted: false, starred: false, gender: 'female' },
+    { id: 11, name: 'ريّال ريّال', img: 'https://picsum.photos/id/1012/100/100', time: Date.now() - 40*86400000, mutualFriends: 0, interacted: false, starred: false, gender: 'male' }
+  ];
+  let sentRequestsList = [...srInitialData]; let srSelected = new Set(); let srSelectionMode = false; let srFilter = 'all'; let srSearch = ''; let srUndoBuffer = null; let srUndoTimer = null;
+
+  // --- NAVIGATION ---
+  function switchTab(viewName, el) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    if(viewName === 'chats') document.getElementById('chatsView').classList.add('active');
+    if(viewName === 'calls') document.getElementById('callsView').classList.add('active');
+    if(viewName === 'events') document.getElementById('eventsView').classList.add('active');
+    if(el) el.classList.add('active');
+  }
+
+  // --- PROFILE LOGIC ---
+  function openMyProfile() { renderProfile(currentUser, true); }
+  function openOtherProfile(name, img, handle, bio) { otherUser.name = name; otherUser.img = img; otherUser.handle = handle; otherUser.bio = bio; renderProfile(otherUser, false); }
+
+  function renderProfile(user, isMe) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('profileView').classList.add('active');
+    document.getElementById('profileTitle').textContent = isMe ? 'ملفي الشخصي' : 'الملف الشخصي';
+    document.getElementById('profileName').textContent = user.name;
+    document.getElementById('profileAvatarImg').src = user.img;
+    document.getElementById('profileHandle').textContent = '@' + user.handle;
+    document.getElementById('profileBio').textContent = user.bio;
+
+    const actionsContainer = document.getElementById('profileActionsContainer');
+    const sharedBadge = document.getElementById('sharedPointsBadge');
+
+    if (isMe) {
+      sharedBadge.style.display = 'none';
+      actionsContainer.innerHTML = `<button class="profile-btn primary" onclick="openEditProfile()"><svg viewBox="0 0 24 24"><use href="#i-edit"/></svg><span>تعديل الملف</span></button><button class="profile-btn secondary" onclick="openQRShare()"><svg viewBox="0 0 24 24"><use href="#i-share"/></svg><span>مشاركة</span></button>`;
+      document.getElementById('matchScoreContainer').style.display = 'none';
+      document.getElementById('myInfoContainer').style.display = 'block';
+      document.getElementById('aboutMaritalStatus').textContent = user.maritalStatus;
+      document.getElementById('aboutHeight').textContent = user.height;
+      renderMyInterests();
+    } else {
+      const sharedInterests = otherUser.interests.filter(i => currentUser.interests.includes(i));
+      sharedBadge.style.display = 'inline-flex';
+      document.getElementById('sharedPointsText').textContent = `${sharedInterests.length * 15} نقاط مشتركة`;
+
+      actionsContainer.innerHTML = `
+        <button class="profile-btn primary" onclick="openChat('${user.name}', '${user.img}', false)" style="flex: 2;"><svg viewBox="0 0 24 24"><use href="#i-message-square"/></svg><span>مراسلة</span></button>
+        <button class="profile-btn secondary" style="flex: 2;"><svg viewBox="0 0 24 24"><use href="#i-user-plus"/></svg><span>إضافة صديق</span></button>
+        <button class="profile-btn secondary icon-only" onclick="copyProfileLink('${user.handle}')" title="نسخ الرابط"><svg viewBox="0 0 24 24"><use href="#i-copy"/></svg></button>
+        <button class="profile-btn secondary icon-only" onclick="shareProfile('${user.name}')" title="مشاركة"><svg viewBox="0 0 24 24"><use href="#i-share"/></svg></button>`;
+      
+      document.getElementById('matchScoreContainer').style.display = 'block';
+      document.getElementById('myInfoContainer').style.display = 'none';
+      calculateAndRenderMatch();
+    }
+    switchProfileTab('about');
+  }
+
+  function renderMyInterests() {
+    document.getElementById('aboutInterestsContainer').innerHTML = currentUser.interests.map(id => {
+      const interest = allInterests.find(i => i.id === id);
+      return interest ? `<span class="sr-badge sr-badge-mutual" style="padding:4px 8px; font-size:12px;"><svg viewBox="0 0 24 24" style="width:14px;height:14px;margin-left:4px;"><use href="#${interest.icon}"/></svg> ${interest.name}</span>` : '';
+    }).join('');
+  }
+
+  function calculateAndRenderMatch() {
+    let score = 0;
+    const sharedInterests = otherUser.interests.filter(i => currentUser.interests.includes(i));
+    score += Math.min(40, sharedInterests.length * 15); 
+    if (otherUser.religion === currentUser.religion) score += 20;
+    if (otherUser.smoking === currentUser.smoking) score += 20;
+    if (otherUser.maritalStatus === currentUser.maritalStatus) score += 10;
+    if (otherUser.height === currentUser.height) score += 10;
+
+    const circle = document.getElementById('matchScoreCircle'); const text = document.getElementById('matchScoreText');
+    let currentDisplay = 0;
+    const interval = setInterval(() => {
+      if (currentDisplay >= score) { clearInterval(interval); return; }
+      currentDisplay++; text.textContent = currentDisplay + '%'; circle.style.setProperty('--score', currentDisplay + '%');
+    }, 15);
+
+    document.getElementById('comparisonTable').innerHTML = `
+      <thead><tr><th>الميزة</th><th>أنت</th><th>${otherUser.name.split(' ')[0]}</th></tr></thead>
+      <tbody>
+        <tr><td>الحالة</td><td>${currentUser.maritalStatus}</td><td class="${currentUser.maritalStatus === otherUser.maritalStatus ? 'match-yes' : 'match-no'}">${otherUser.maritalStatus}</td></tr>
+        <tr><td>الطول</td><td>${currentUser.height}</td><td class="${currentUser.height === otherUser.height ? 'match-yes' : ''}">${otherUser.height}</td></tr>
+        <tr><td>الإلتزام</td><td>${currentUser.religion}</td><td class="${currentUser.religion === otherUser.religion ? 'match-yes' : 'match-no'}">${otherUser.religion}</td></tr>
+        <tr><td>التدخين</td><td>${currentUser.smoking}</td><td class="${currentUser.smoking === otherUser.smoking ? 'match-yes' : 'match-no'}">${otherUser.smoking}</td></tr>
+        <tr><td>الهوايات</td><td colspan="2" style="color:var(--brand-color);">${sharedInterests.length > 0 ? `لديكما ${sharedInterests.length} اهتمامات مشتركة` : 'لا توجد اهتمامات مشتركة'}</td></tr>
+      </tbody>`;
+  }
+
+  function copyProfileLink(handle) { navigator.clipboard.writeText('https://app.example.com/' + handle).then(() => alert('تم نسخ الرابط')); }
+  function shareProfile(name) { alert('مشاركة ملف ' + name); }
+  function switchProfileTab(tabId) {
+    document.querySelectorAll('.profile-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.profile-content-area').forEach(c => c.style.display = 'none');
+    document.querySelectorAll('.profile-tab')[tabId === 'posts' ? 0 : 1].classList.add('active');
+    document.getElementById('profileTab-' + tabId).style.display = 'block';
+  }
+  function closeProfile() { document.getElementById('profileView').classList.remove('active'); document.getElementById('chatsView').classList.add('active'); }
+
+  // --- EDIT PROFILE ---
+  function openEditProfile() {
+    tempProfileData = { ...currentUser }; tempInterests = [...currentUser.interests];
+    document.getElementById('val-gender').textContent = tempProfileData.gender;
+    document.getElementById('val-maritalStatus').textContent = tempProfileData.maritalStatus;
+    document.getElementById('val-height').textContent = tempProfileData.height;
+    document.getElementById('val-religion').textContent = tempProfileData.religion;
+    document.getElementById('val-smoking').textContent = tempProfileData.smoking;
+    updateInterestsSummary();
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('editProfileView').classList.add('active');
+  }
+  function closeEditProfile() { document.getElementById('editProfileView').classList.remove('active'); document.getElementById('profileView').classList.add('active'); }
+  function saveProfile() { currentUser = { ...currentUser, ...tempProfileData, interests: tempInterests }; closeEditProfile(); renderProfile(currentUser, true); }
+
+  // --- BOTTOM SHEET ---
+  let activeBottomSheetType = '';
+  function openBottomSheet(type, title) {
+    activeBottomSheetType = type; document.getElementById('bottomSheetTitle').textContent = title;
+    let options = [];
+    if (type === 'gender') options = ['رجل', 'امرأة'];
+    if (type === 'maritalStatus') options = ['أعزب', 'متزوج', 'مطلق', 'أرمل', 'في علاقة'];
+    if (type === 'height') options = Array.from({length: 60}, (_, i) => (140 + i) + ' سم');
+    if (type === 'religion') options = ['ملتزم', 'متوسط', 'غير ملتزم', 'مفضل عدم الذكر'];
+    if (type === 'smoking') options = ['غير مدخن', 'مدخن', 'مدخن إلكتروني', 'أحياناً'];
+    document.getElementById('bottomSheetList').innerHTML = options.map(opt => `<div class="bottom-sheet-item ${tempProfileData[type] === opt ? 'active' : ''}" onclick="selectBottomSheetOption('${opt}')">${opt}</div>`).join('');
+    document.getElementById('bottomSheetModal').classList.add('active');
+  }
+  function closeBottomSheet(e) { if (e.target.id === 'bottomSheetModal') document.getElementById('bottomSheetModal').classList.remove('active'); }
+  function selectBottomSheetOption(val) { tempProfileData[activeBottomSheetType] = val; document.getElementById('val-' + activeBottomSheetType).textContent = val; closeBottomSheet({target:{id:'bottomSheetModal'}}); }
+
+  // --- INTERESTS ---
+  function openInterestsView() {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('interestsView').classList.add('active');
+    document.getElementById('interestsGrid').innerHTML = allInterests.map(interest => {
+      const isSel = tempInterests.includes(interest.id);
+      return `<div class="interest-card ${isSel ? 'selected' : ''}" onclick="toggleInterest('${interest.id}', this)"><svg viewBox="0 0 24 24"><use href="#${interest.icon}"/></svg><span>${interest.name}</span></div>`;
+    }).join('');
+    updateInterestsCounter();
+  }
+  function closeInterestsView() { document.getElementById('interestsView').classList.remove('active'); document.getElementById('editProfileView').classList.add('active'); }
+  function toggleInterest(id, el) {
+    if (tempInterests.includes(id)) { tempInterests = tempInterests.filter(i => i !== id); el.classList.remove('selected'); }
+    else { if (tempInterests.length >= 5) { alert('الحد الأقصى 5 اهتمامات'); return; } tempInterests.push(id); el.classList.add('selected'); }
+    updateInterestsCounter();
+  }
+  function updateInterestsCounter() { document.getElementById('interestsCounter').textContent = `${tempInterests.length}/5 محدد`; }
+  function saveInterests() { updateInterestsSummary(); closeInterestsView(); }
+  function updateInterestsSummary() { document.getElementById('val-interestsSummary').textContent = tempInterests.map(id => allInterests.find(i => i.id === id)?.name).join(' • ') || 'اختر اهتماماتك...'; }
+
+  // --- CHAT & GAMES ---
+  function openChat(name, img, isGroup) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('activeChatView').classList.add('active');
+    document.getElementById('mainBottomNav').classList.add('hidden');
+    document.getElementById('chatHeaderName').textContent = name;
+    document.getElementById('chatHeaderAvatar').src = img;
+    currentGroup = isGroup ? groupsData[0] : null;
+  }
+  function closeChat() { document.getElementById('activeChatView').classList.remove('active'); document.getElementById('mainBottomNav').classList.remove('hidden'); switchTab('chats', document.querySelectorAll('.nav-item')[3]); }
+  function openActiveChatProfile() { if(currentGroup) openGroupInfo(); else openOtherProfile(document.getElementById('chatHeaderName').textContent, document.getElementById('chatHeaderAvatar').src, 'user', 'مرحباً'); }
+
+  document.getElementById('sendBtn').onclick = function() {
+    const input = document.getElementById('chatInput'); const text = input.value.trim();
+    if (!text) return;
+    const timeStr = String(new Date().getHours()).padStart(2,'0') + ':' + String(new Date().getMinutes()).padStart(2,'0');
+    const body = document.getElementById('chatBody');
+    body.insertAdjacentHTML('beforeend', `<div class="msg-row out"><div class="msg-bubble out">${text}<div class="msg-time">${timeStr}<svg viewBox="0 0 24 24"><use href="#i-check-double"/></svg></div></div></div>`);
+    input.value = ''; body.scrollTop = body.scrollHeight;
+    setTimeout(() => { body.insertAdjacentHTML('beforeend', `<div class="msg-row in"><div class="msg-bubble in">تم الاستلام!<div class="msg-time">الآن</div></div></div>`); body.scrollTop = body.scrollHeight; }, 1500);
+  };
+  document.getElementById('chatInput').onkeypress = (e) => { if(e.key === 'Enter') document.getElementById('sendBtn').click(); };
+
+  function openGames() {
+    const body = document.getElementById('chatBody');
+    body.insertAdjacentHTML('beforeend', `<div class="msg-row out"><div class="game-bubble"><div class="game-title">اختر لعبة</div><div class="game-options-grid"><button class="game-icon-btn" onclick="insertGameInChat('xo', this)"><svg viewBox="0 0 24 24"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><rect x="2" y2="6" width="20" height="12" rx="2"/></svg><span>إكس أو</span></button><button class="game-icon-btn" onclick="insertGameInChat('rps', this)"><svg viewBox="0 0 24 24"><circle cx="8" cy="16" r="4"/><rect x="12" y12="12" width="8" height="8" rx="1"/></svg><span>حجر ورقة مقص</span></button><button class="game-icon-btn" onclick="insertGameInChat('duel', this)"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4" stroke="var(--brand-color)" stroke-width="2"/><circle cx="16" cy="12" r="4" stroke="var(--gold)" stroke-width="2"/></svg><span>مبارزة الاستنتاج</span></button><button class="game-icon-btn" onclick="insertGameInChat('trivia', this)"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20" stroke="var(--brand-color)" stroke-width="2"/><circle cx="12" cy="12" r="10" stroke="var(--text-muted)" stroke-width="2"/></svg><span>تحدي الأسئلة</span></button></div></div></div>`);
+    body.scrollTop = body.scrollHeight;
+  }
+  function insertGameInChat(type, btn) {
+    const bubble = btn.closest('.game-bubble');
+    if (type === 'xo') { bubble.innerHTML = `<div class="game-title">لعبة X.O</div><div class="xo-grid">${Array.from({length: 9}, () => `<div class="xo-cell" onclick="playXO(this)"></div>`).join('')}</div><div style="font-size:12px;color:var(--text-muted);">دور: X</div>`; }
+    else if (type === 'rps') { bubble.classList.remove('game-bubble'); bubble.innerHTML = `<div class="rps-card"><div class="rps-title">حجر ورقة مقص</div><div class="rps-choices"><button class="rps-btn" onclick="playRPS(this,'rock')">حجر</button><button class="rps-btn" onclick="playRPS(this,'paper')">ورقة</button><button class="rps-btn" onclick="playRPS(this,'scissors')">مقص</button></div><div class="rps-result"><div class="rps-vs"><div class="rps-pick player-pick"></div><div class="rps-vs-text">VS</div><div class="rps-pick system-pick"></div></div><div class="rps-winner"></div><button class="game-btn" onclick="resetRPS(this)">مرة أخرى</button></div></div>`; }
+    else if (type === 'duel') {
+      bubble.classList.remove('game-bubble');
+      bubble.innerHTML = `<div class="pattern-duel-card"><div style="font-weight:bold;margin-bottom:8px;color:var(--brand-color);">مبارزة الاستنتاج (النظام)</div><div class="duel-slots" id="duel-slots"><div class="duel-slot" onclick="cycleDuelSlot(this)">0</div><div class="duel-slot" onclick="cycleDuelSlot(this)">0</div><div class="duel-slot" onclick="cycleDuelSlot(this)">0</div><div class="duel-slot" onclick="cycleDuelSlot(this)">0</div></div><div class="duel-history" id="duel-history"></div><button class="event-btn" style="width:100%;margin-top:8px;" onclick="submitDuelGuess(this)">تخمين</button><div style="font-size:11px;color:var(--text-muted);margin-top:6px;text-align:center;">اضغط لتغيير الرقم</div></div>`;
+      const secret = Array.from({length: 4}, () => Math.floor(Math.random() * 10));
+      bubble.dataset.secret = JSON.stringify(secret); bubble.dataset.attempts = "0"; bubble.dataset.active = "true";
+    }
+    else if (type === 'trivia') {
+      bubble.classList.remove('game-bubble');
+      bubble.innerHTML = `<div class="trivia-card"><div class="trivia-header"><span>تحدي الأسئلة</span><span class="trivia-score">النقاط: 0</span></div><div class="trivia-timer-bar"><div class="trivia-timer-fill" style="width:100%;"></div></div><div class="trivia-question">...</div><div class="trivia-options"></div></div>`;
+      startTriviaGame(bubble);
+    }
+    document.getElementById('chatBody').scrollTop = document.getElementById('chatBody').scrollHeight;
+  }
+  function playXO(cell) {
+    if(cell.textContent) return;
+    const grid = cell.parentElement; const cells = [...grid.querySelectorAll('.xo-cell')]; const turn = cells.filter(c=>c.textContent==='X').length > cells.filter(c=>c.textContent==='O').length ? 'O' : 'X';
+    cell.textContent = turn; cell.style.color = turn==='X' ? 'var(--brand-color)' : 'var(--gold)';
+    const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]; const b = cells.map(c=>c.textContent);
+    if(lines.some(l => b[l[0]] && b[l[0]]===b[l[1]] && b[l[1]]===b[l[2]])) grid.insertAdjacentHTML('afterend', `<div style="color:var(--brand-color);font-weight:bold;margin-top:8px;">فاز ${turn}!</div>`);
+    else if(!b.includes('')) grid.insertAdjacentHTML('afterend', `<div style="color:var(--text-muted);margin-top:8px;">تعادل!</div>`);
+    else grid.nextElementSibling.textContent = `دور: ${turn==='X'?'O':'X'}`;
+  }
+  function playRPS(btn, player) {
+    const card = btn.closest('.rps-card'); card.querySelector('.rps-choices').style.display='none'; card.querySelector('.rps-result').style.display='block';
+    const sys = ['rock','paper','scissors'][Math.floor(Math.random()*3)];
+    const map = {rock:'حجر', paper:'ورقة', scissors:'مقص'};
+    card.querySelector('.player-pick').textContent = map[player]; card.querySelector('.system-pick').textContent = map[sys];
+    const winEl = card.querySelector('.rps-winner');
+    if(player === sys) { winEl.textContent = 'تعادل!'; winEl.style.color = 'var(--text-muted)'; }
+    else if((player==='rock'&&sys==='scissors')||(player==='paper'&&sys==='rock')||(player==='scissors'&&sys==='paper')) { winEl.textContent = 'فزت!'; winEl.style.color = 'var(--brand-color)'; }
+    else { winEl.textContent = 'خسرت!'; winEl.style.color = 'var(--status-offline)'; }
+  }
+  function resetRPS(btn) { const card = btn.closest('.rps-card'); card.querySelector('.rps-choices').style.display='flex'; card.querySelector('.rps-result').style.display='none'; }
+  function cycleDuelSlot(slot) { let val = parseInt(slot.textContent); val = (val + 1) % 10; slot.textContent = val; }
+  function submitDuelGuess(btn) {
+    const card = btn.closest('.pattern-duel-card'); const bubble = card.parentElement;
+    if (bubble.dataset.active !== "true") return;
+    const secret = JSON.parse(bubble.dataset.secret); const slots = card.querySelectorAll('.duel-slot'); const guess = Array.from(slots).map(s => parseInt(s.textContent));
+    let exact = 0, partial = 0; const secretCopy = [...secret]; const guessCopy = [...guess];
+    for (let i = 0; i < 4; i++) { if (guessCopy[i] === secretCopy[i]) { exact++; secretCopy[i] = -1; guessCopy[i] = -2; } }
+    for (let i = 0; i < 4; i++) { if (guessCopy[i] !== -2) { const idx = secretCopy.indexOf(guessCopy[i]); if (idx !== -1) { partial++; secretCopy[idx] = -1; } } }
+    let attempts = parseInt(bubble.dataset.attempts) + 1; bubble.dataset.attempts = attempts;
+    const history = card.querySelector('.duel-history'); const row = document.createElement('div'); row.className = 'duel-row';
+    row.innerHTML = `<div class="duel-guess-dots">${guess.map(g => `<div class="duel-g-dot">${g}</div>`).join('')}</div><div class="duel-feedback"><span class="exact-match">${exact} ✓</span><span class="partial-match">${partial} ○</span></div>`;
+    history.prepend(row);
+    if (exact === 4) { bubble.dataset.active = "false"; card.querySelector('.event-btn').style.display = 'none'; history.insertAdjacentHTML('beforebegin', `<div style="color:var(--status-online);font-weight:bold;text-align:center;margin-bottom:8px;">فزت! الرمز ${secret.join('')}</div>`); }
+    else if (attempts >= 6) { bubble.dataset.active = "false"; card.querySelector('.event-btn').style.display = 'none'; history.insertAdjacentHTML('beforebegin', `<div style="color:var(--status-offline);font-weight:bold;text-align:center;margin-bottom:8px;">خسرت! الرمز ${secret.join('')}</div>`); }
+  }
+  const triviaQuestions = [
+    { q: 'ما هي عاصمة فرنسا؟', opts: ['باريس', 'لندن', 'روما', 'برلين'], a: 0 },
+    { q: 'ما هو أكبر كوكب في المجموعة الشمسية؟', opts: ['الأرض', 'المشتري', 'زحل', 'المريخ'], a: 1 },
+    { q: 'ما هو العنصر الذي يرمز له بالرمز O؟', opts: ['ذهب', 'فضة', 'أكسجين', 'هيدروجين'], a: 2 },
+    { q: 'كم عدد أيام السنة الكبيسة؟', opts: ['365', '366', '364', '367'], a: 1 }
+  ];
+  function startTriviaGame(bubble) {
+    let score = 0; let qIndex = 0; let timerInterval = null; let timeLeft = 15;
+    const questionEl = bubble.querySelector('.trivia-question'); const optionsEl = bubble.querySelector('.trivia-options'); const timerFill = bubble.querySelector('.trivia-timer-fill'); const scoreEl = bubble.querySelector('.trivia-score');
+    function loadQuestion() {
+      if (qIndex >= triviaQuestions.length) { questionEl.textContent = 'انتهت المسابقة!'; optionsEl.innerHTML = ''; timerFill.style.width = '0%'; return; }
+      const q = triviaQuestions[qIndex]; questionEl.textContent = q.q; optionsEl.innerHTML = q.opts.map((opt, i) => `<button class="trivia-opt" onclick="answerTrivia(this, ${i}, ${q.a})">${opt}</button>`).join('');
+      timeLeft = 15; timerFill.style.width = '100%'; timerFill.style.background = 'var(--brand-color)'; clearInterval(timerInterval);
+      timerInterval = setInterval(() => { timeLeft--; timerFill.style.width = (timeLeft / 15 * 100) + '%'; if (timeLeft <= 0) { clearInterval(timerInterval); const btns = optionsEl.querySelectorAll('.trivia-opt'); btns[q.a].classList.add('correct'); btns.forEach(b => b.disabled = true); setTimeout(() => { qIndex++; loadQuestion(); }, 2000); } }, 1000);
+    }
+    window.answerTrivia = function(btn, selected, correct) {
+      clearInterval(timerInterval); const optionsEl = btn.parentElement; const btns = optionsEl.querySelectorAll('.trivia-opt'); btns.forEach(b => b.disabled = true);
+      if (selected === correct) { btn.classList.add('correct'); score += 10; scoreEl.textContent = `النقاط: ${score}`; } else { btn.classList.add('wrong'); btns[correct].classList.add('correct'); }
+      setTimeout(() => { qIndex++; loadQuestion(); }, 2000);
+    };
+    loadQuestion();
+  }
+
+  // --- CALLS & ROOMS ---
+  function openDialPad() { document.getElementById('dialPadModal').classList.add('active'); }
+  function closeDialPad(e) { if (e.target.id === 'dialPadModal') document.getElementById('dialPadModal').classList.remove('active'); }
+  let dialNumber = '';
+  function dial(num) { dialNumber += num; document.getElementById('dialDisplay').textContent = dialNumber; }
+  function dialCall() {
+    if(dialNumber.length > 0) { closeDialPad({target: {id: 'dialPadModal'}}); startCall('رقم مجهول ' + dialNumber, 'https://picsum.photos/id/1005/100/100'); dialNumber = ''; document.getElementById('dialDisplay').textContent = ''; }
+  }
+  function startCall(name, img) {
+    document.getElementById('pipName').textContent = name; document.getElementById('pipAvatar').src = img; document.getElementById('pipTimer').textContent = '00:00'; callSeconds = 0;
+    const pip = document.getElementById('floatingCall'); pip.classList.remove('hidden'); pip.style.bottom = '100px'; pip.style.left = '20px'; pip.style.right = 'auto'; pip.style.top = 'auto';
+    clearInterval(callTimerInterval);
+    callTimerInterval = setInterval(() => { callSeconds++; const m = String(Math.floor(callSeconds / 60)).padStart(2, '0'); const s = String(callSeconds % 60).padStart(2, '0'); document.getElementById('pipTimer').textContent = `${m}:${s}`; }, 1000);
+  }
+  function startCallFromChat() { startCall(currentChatName, document.getElementById('chatHeaderAvatar').src); closeChat(); }
+  function endCall() { clearInterval(callTimerInterval); document.getElementById('floatingCall').classList.add('hidden'); closeRoom(); }
+  function expandCall() { document.getElementById('floatingCall').classList.add('hidden'); openRoom(); }
+  function openRoom() {
+    isRoomMinimized = false; document.getElementById('roomOverlay').classList.remove('hidden'); document.getElementById('roomNameDisplay').textContent = 'غرفة ' + document.getElementById('pipName').textContent;
+    currentRoomParticipants = [{ name: 'أنت', img: 'https://picsum.photos/id/64/100/100', role: 'owner' }, { name: document.getElementById('pipName').textContent, img: document.getElementById('pipAvatar').src, role: 'host' }, { name: 'مشرف 1', img: 'https://picsum.photos/id/338/100/100', role: 'mod' }];
+    renderRoomGrid();
+  }
+  function minimizeRoom() { document.getElementById('roomOverlay').classList.add('hidden'); document.getElementById('floatingCall').classList.remove('hidden'); isRoomMinimized = true; }
+  function closeRoom() { document.getElementById('roomOverlay').classList.add('hidden'); }
+  function renderRoomGrid() {
+    document.getElementById('roomCount').textContent = currentRoomParticipants.length + ' مشاركين';
+    document.getElementById('roomGrid').innerHTML = currentRoomParticipants.map((p, i) => {
+      let roleClass = p.role === 'owner' || p.role === 'host' ? 'is-host' : (p.role === 'mod' ? 'is-mod' : '');
+      let roleIcon = p.role === 'owner' || p.role === 'host' ? '<div class="room-role-icon" style="color:var(--gold);"><svg viewBox="0 0 24 24"><use href="#i-crown"/></svg></div>' : (p.role === 'mod' ? '<div class="room-role-icon" style="color:#3b82f6;"><svg viewBox="0 0 24 24"><use href="#i-shield"/></svg></div>' : '');
+      return `<div class="room-user" onclick="openRoleModal(${i})"><div class="room-avatar-wrap ${roleClass}"><img src="${p.img}" class="room-avatar">${roleIcon}</div><div class="room-username">${p.name}</div></div>`;
+    }).join('');
+  }
+  function openRoleModal(index) {
+    const p = currentRoomParticipants[index]; const list = document.getElementById('roleList');
+    let html = `<div style="text-align:center;margin-bottom:16px;"><img src="${p.img}" style="width:60px;height:60px;border-radius:50%;margin-bottom:8px;"><h3>${p.name}</h3><p style="color:var(--text-muted);font-size:13px;">الرتبة: ${p.role}</p></div>`;
+    if (p.role !== 'owner') { html += `<button class="sent-item-btn" style="width:100%;margin-bottom:8px;" onclick="changeRole(${index}, 'mod')">ترقية لمشرف</button><button class="sent-item-btn" style="width:100%;margin-bottom:8px;" onclick="changeRole(${index}, 'host')">ترقية لمضيف</button><button class="sent-item-btn danger" style="width:100%;" onclick="kickUser(${index})">طرد</button>`; }
+    else { html += `<p style="color:var(--text-muted);text-align:center;">لا يمكن تعديل المالك.</p>`; }
+    list.innerHTML = html; document.getElementById('roleModal').classList.add('active');
+  }
+  function closeRoleModal(e) { if (e.target.id === 'roleModal') document.getElementById('roleModal').classList.remove('active'); }
+  function changeRole(index, newRole) { currentRoomParticipants[index].role = newRole; closeRoleModal({target: {id: 'roleModal'}}); renderRoomGrid(); }
+  function kickUser(index) { currentRoomParticipants.splice(index, 1); closeRoleModal({target: {id: 'roleModal'}}); renderRoomGrid(); }
+  function openInviteHost() { document.getElementById('inviteModal').classList.add('active'); }
+  function closeInvite(e) { if (e.target.id === 'inviteModal') document.getElementById('inviteModal').classList.remove('active'); }
+  function addHost(name, img) { closeInvite({target: {id: 'inviteModal'}}); currentRoomParticipants.push({ name: name, img: img, role: 'host' }); renderRoomGrid(); }
+  function openRoomSettings() { document.getElementById('roomSettingsModal').classList.add('active'); }
+  function closeRoomSettings(e) { if (e.target.id === 'roomSettingsModal') document.getElementById('roomSettingsModal').classList.remove('active'); }
+  function changeRoomBg(color, el) { document.getElementById('roomOverlay').style.background = color; document.querySelectorAll('#roomSettingsModal .color-btn').forEach(b => b.classList.remove('active')); el.classList.add('active'); }
+  
+  const floatingCall = document.getElementById('floatingCall'); let isDragging = false, dragOffsetX, dragOffsetY;
+  floatingCall.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; isDragging = true; const rect = floatingCall.getBoundingClientRect(); dragOffsetX = e.clientX - rect.left; dragOffsetY = e.clientY - rect.top; floatingCall.setPointerCapture(e.pointerId); });
+  floatingCall.addEventListener('pointermove', (e) => { if (!isDragging) return; let newLeft = e.clientX - dragOffsetX; let newTop = e.clientY - dragOffsetY; const rect = floatingCall.getBoundingClientRect(); newLeft = Math.max(0, Math.min(newLeft, window.innerWidth - rect.width)); newTop = Math.max(0, Math.min(newTop, window.innerHeight - rect.height)); floatingCall.style.left = newLeft + 'px'; floatingCall.style.top = newTop + 'px'; floatingCall.style.right = 'auto'; floatingCall.style.bottom = 'auto'; });
+  floatingCall.addEventListener('pointerup', (e) => { isDragging = false; floatingCall.releasePointerCapture(e.pointerId); });
+
+  // --- CREATE EVENT & GROUP ---
+  function openCreateEvent() { document.getElementById('createEventModal').classList.add('active'); }
+  function closeCreateEvent(e) { if (e.target.id === 'createEventModal') document.getElementById('createEventModal').classList.remove('active'); }
+  function openCreateGroup() { selectedFriends = []; document.getElementById('friendSelectionGrid').innerHTML = mockFriends.map(f => `<div class="friend-opt" onclick="toggleFriend(${f.id}, this)"><img src="${f.img}"><div class="check"><svg viewBox="0 0 24 24" style="width:12px;height:12px;stroke:#000;"><use href="#i-check"/></svg></div><span>${f.name}</span></div>`).join(''); document.getElementById('createGroupModal').classList.add('active'); }
+  function closeCreateGroup(e) { if (e.target.id === 'createGroupModal') document.getElementById('createGroupModal').classList.remove('active'); }
+  function toggleFriend(id, el) { if (selectedFriends.includes(id)) { selectedFriends = selectedFriends.filter(f => f !== id); el.classList.remove('selected'); } else { selectedFriends.push(id); el.classList.add('selected'); } }
+  function createGroup() { const name = document.getElementById('groupNameInput').value || 'مجموعة جديدة'; const newGroup = { id: Date.now(), name: name, img: 'https://picsum.photos/id/1011/100/100', isGroup: true, members: [{ name: 'أنت', role: 'admin', img: 'https://picsum.photos/id/64/100/100', nickname: '' }, ...selectedFriends.map(id => ({ name: mockFriends.find(f=>f.id===id).name, role: 'member', img: mockFriends.find(f=>f.id===id).img, nickname: '' }))] }; groupsData.push(newGroup); closeCreateGroup({target: {id: 'createGroupModal'}}); document.getElementById('groupNameInput').value = ''; openChat(newGroup.name, newGroup.img, true, newGroup); }
+
+  // --- GROUP INFO & NICKNAMES ---
+  function openGroupInfo() { document.getElementById('fbGroupTitle').textContent = currentGroup.name; document.getElementById('groupInfoModal').classList.add('active'); }
+  function closeGroupInfo(e) { if(e.target.id === 'groupInfoModal') document.getElementById('groupInfoModal').classList.remove('active'); }
+  function openMembersList() { document.getElementById('groupInfoModal').classList.remove('active'); document.getElementById('membersList').innerHTML = currentGroup.members.map((m, i) => `<div class="member-item"><img src="${m.img}"><div class="info"><div class="name">${m.name}</div><div class="role">${m.role === 'admin' ? 'مسؤول' : 'عضو'}</div></div>${m.role !== 'admin' ? `<div class="action" onclick="makeAdmin(${i})">ترقية</div>` : ''}</div>`).join(''); document.getElementById('membersModal').classList.add('active'); }
+  function closeMembersList(e) { if(e.target.id === 'membersModal') document.getElementById('membersModal').classList.remove('active'); }
+  function makeAdmin(index) { currentGroup.members[index].role = 'admin'; openMembersList(); }
+  function openNicknamesList() { document.getElementById('groupInfoModal').classList.remove('active'); document.getElementById('nicknamesListContainer').innerHTML = currentGroup.members.map((m, i) => `<div class="nk-item" onclick="openEditNickname(${i})"><img src="${m.img}"><div class="nk-item-info"><div class="nk-item-name">${m.name}</div><div class="nk-item-nick">${m.nickname || 'تعيين كنية'}</div></div></div>`).join(''); document.getElementById('nicknamesModal').classList.add('active'); }
+  function closeNicknamesList(e) { if(e.target.id === 'nicknamesModal') document.getElementById('nicknamesModal').classList.remove('active'); }
+  let editingMemberIndex = -1;
+  function openEditNickname(index) { editingMemberIndex = index; document.getElementById('nicknameInput').value = currentGroup.members[index].nickname || ''; document.getElementById('editNicknameModal').classList.add('active'); }
+  function closeEditNickname(e) { if(e.target.id === 'editNicknameModal') document.getElementById('editNicknameModal').classList.remove('active'); }
+  function saveNickname() { if(editingMemberIndex !== -1) { currentGroup.members[editingMemberIndex].nickname = document.getElementById('nicknameInput').value.trim(); closeEditNickname({target:{id:'editNicknameModal'}}); openNicknamesList(); } }
+
+  // --- SETTINGS ---
+  function openSettings() { document.getElementById('settingsModal').classList.add('active'); }
+  function closeSettings(e) { if(e.target.id === 'settingsModal') document.getElementById('settingsModal').classList.remove('active'); }
+  function setTheme(themeName, btn) { document.body.setAttribute('data-theme', themeName); document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+  function setAccent(c, d, el) { document.documentElement.style.setProperty('--brand-color', c); document.documentElement.style.setProperty('--brand-dark', d); document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active')); el.classList.add('active'); }
+
+  // --- SENT REQUESTS ---
+  function openSentRequests() { srSelected.clear(); srSelectionMode = false; srFilter = 'all'; srSearch = ''; document.getElementById('srSearchInput').value = ''; document.querySelectorAll('.sr-filter').forEach(f => f.classList.toggle('active', f.textContent.trim() === 'الكل')); renderSentRequests(); document.getElementById('sentRequestsModal').classList.add('active'); }
+  function closeSentRequests(e) { if(e.target.id === 'sentRequestsModal') document.getElementById('sentRequestsModal').classList.remove('active'); }
+  function onSrSearch(val) { srSearch = val; renderSentRequests(); }
+  function setSrFilter(f, el) { srFilter = f; document.querySelectorAll('.sr-filter').forEach(b=>b.classList.remove('active')); el.classList.add('active'); renderSentRequests(); }
+  function getSrFiltered() { const q = srSearch.trim().toLowerCase(); return sentRequestsList.filter(r => { if(q && !r.name.toLowerCase().includes(q)) return false; const age = (Date.now() - r.time) / 86400000; if(srFilter === 'old' && age < 30) return false; if(srFilter === 'starred' && !r.starred) return false; if(srFilter === 'male' && r.gender !== 'male') return false; if(srFilter === 'female' && r.gender !== 'female') return false; return true; }); }
+  function formatSrTime(ts) { const d = Math.floor((Date.now()-ts)/86400000); return d < 30 ? `منذ ${d} يوم` : `منذ ${Math.floor(d/30)} شهر`; }
+  function getSrBadges(r) { const b = []; if(r.starred) b.push({c:'star', l:'<svg viewBox="0 0 24 24"><use href="#i-star"/></svg>'}); if(r.interacted) b.push({c:'interact', l:'<svg viewBox="0 0 24 24"><use href="#i-activity"/></svg>'}); if(r.mutualFriends > 0) b.push({c:'mutual', l:`<svg viewBox="0 0 24 24"><use href="#i-users"/></svg> ${r.mutualFriends}`}); if(r.gender === 'male') b.push({c:'male', l:'<svg viewBox="0 0 24 24"><use href="#i-mars"/></svg>'}); if(r.gender === 'female') b.push({c:'female', l:'<svg viewBox="0 0 24 24"><use href="#i-venus"/></svg>'}); return b; }
+  function renderSentRequests() {
+    const f = getSrFiltered(); document.getElementById('srStats').textContent = `${sentRequestsList.length} معلّق • ${f.length} ظاهر`;
+    const c = document.getElementById('sentRequestsList');
+    if(f.length === 0) c.innerHTML = `<div class="empty-state"><h3>لا توجد طلبات</h3></div>`;
+    else { c.innerHTML = f.map(r => { const isSel = srSelected.has(r.id); const badges = getSrBadges(r); return `<div class="sr-item ${isSel?'selected':''}" onclick="onSrItemClick(${r.id})">${srSelectionMode ? `<div class="sr-checkbox">${isSel?'<svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:var(--bg-main);fill:none;stroke-width:3;"><use href="#i-check"/></svg>':''}</div>` : ''}<img src="${r.img}" class="sr-avatar"><div class="sr-info"><div class="sr-name-row"><span class="sr-name">${r.name}</span><span class="sr-time">${formatSrTime(r.time)}</span></div><div class="sr-badges">${badges.map(b=>`<span class="sr-badge sr-badge-${b.c}">${b.l}</span>`).join('')}</div></div><button class="sr-star-btn" onclick="event.stopPropagation();toggleSrStar(${r.id})"><svg viewBox="0 0 24 24" fill="${r.starred?'var(--gold)':'none'}" stroke="${r.starred?'var(--gold)':'var(--text-muted)'}" stroke-width="2"><use href="#i-star"/></svg></button></div>`; }).join(''); }
+    const bar = document.getElementById('srBulkBar'); if(srSelectionMode && srSelected.size > 0) { bar.classList.add('visible'); document.getElementById('srSelectedCount').textContent = srSelected.size; } else bar.classList.remove('visible');
+    document.getElementById('srSelectModeBtn').classList.toggle('active', srSelectionMode); document.getElementById('srSelectModeBtn').querySelector('span').textContent = srSelectionMode ? 'تم' : 'تحديد'; document.getElementById('qaSentCount').textContent = sentRequestsList.length;
+  }
+  function toggleSelectionMode() { srSelectionMode = !srSelectionMode; if(!srSelectionMode) srSelected.clear(); renderSentRequests(); }
+  function exitSelectionMode() { srSelectionMode = false; srSelected.clear(); renderSentRequests(); }
+  function onSrItemClick(id) { if(srSelectionMode) srSelected.has(id) ? srSelected.delete(id) : srSelected.add(id); else { srSelectionMode = true; srSelected.add(id); } renderSentRequests(); }
+  function toggleSrStar(id) { const r = sentRequestsList.find(x=>x.id===id); if(r){ r.starred = !r.starred; renderSentRequests(); } }
+  function toggleSrSelectAll() { const f = getSrFiltered(); const all = f.every(r=>srSelected.has(r.id)); if(all) f.forEach(r=>srSelected.delete(r.id)); else f.forEach(r=>srSelected.add(r.id)); renderSentRequests(); }
+  function bulkCancelSelected() { const toCancel = Array.from(srSelected).filter(id => { const r = sentRequestsList.find(x=>x.id===id); return r && !r.starred; }); const skipped = srSelected.size - toCancel.length; if(toCancel.length === 0) { showSrToast('لا يمكن إلغاء المحفوظ', false); return; } srUndoBuffer = sentRequestsList.filter(r => toCancel.includes(r.id)); sentRequestsList = sentRequestsList.filter(r => !toCancel.includes(r.id)); srSelected.clear(); srSelectionMode = false; renderSentRequests(); showSrToast(skipped > 0 ? `أُلغي: ${toCancel.length} | تُجوهل: ${skipped}` : `أُلغي: ${toCancel.length}`, true); }
+  function undoSrCancel() { if(!srUndoBuffer) return; sentRequestsList = [...sentRequestsList, ...srUndoBuffer]; sentRequestsList.sort((a,b)=>a.id-b.id); srUndoBuffer = null; clearTimeout(srUndoTimer); document.getElementById('srUndoToast').classList.remove('visible'); renderSentRequests(); }
+  function showSrToast(text, undo) { const t = document.getElementById('srUndoToast'); document.getElementById('srUndoText').textContent = text; t.querySelector('.sr-undo-btn').style.display = undo ? 'inline-block' : 'none'; t.classList.add('visible'); clearTimeout(srUndoTimer); srUndoTimer = setTimeout(() => { t.classList.remove('visible'); srUndoBuffer = null; }, 8000); }
+
+  function openQRShare() { document.querySelectorAll('.view').forEach(v => v.classList.remove('active')); document.getElementById('qrShareView').classList.add('active'); }
+  function closeQRShare() { document.getElementById('qrShareView').classList.remove('active'); document.getElementById('profileView').classList.add('active'); }
+  function copyQRCode() { alert('تم نسخ الرابط'); }
+
+  renderSentRequests();
+</script>
+</body>
+</html>
