@@ -207,11 +207,12 @@
     </header>
 
     <div style="padding:10px 14px 4px;background:var(--bg-color);">
-        <input
+         <input
             id="requestSearchInput"
             type="search"
             placeholder="ابحث عن اسم أو لقب..."
             autocomplete="off"
+            oninput="renderAll()"
             style="width:100%;box-sizing:border-box;padding:12px 16px;border:1px solid var(--border-color);border-radius:12px;background:var(--card-bg);color:var(--text-color);font-size:14px;outline:none;"
         >
     </div>
