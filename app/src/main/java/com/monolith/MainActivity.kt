@@ -51,10 +51,18 @@ class MainActivity : AppCompatActivity() {
             0xFF9A75FF.toInt()
         )
 
-        findViewById<MaterialCardView>(R.id.cardChat)
+                findViewById<MaterialCardView>(R.id.cardChat)
             .setOnClickListener {
                 startActivity(
                     Intent(this, ChatActivity::class.java)
+                )
+            }
+
+        // Open the independent human social hub.
+        findViewById<MaterialCardView>(R.id.cardSocial)
+            .setOnClickListener {
+                startActivity(
+                    Intent(this, SocialActivity::class.java)
                 )
             }
 
