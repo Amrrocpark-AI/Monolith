@@ -892,14 +892,64 @@
     <button class="fab" onclick="openDialPad()"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg></button>
   </div>
 
-    <div id="eventsView" class="view">
-    <header class="header">
-      <div class="header-title">المنشورات</div>
-    </header>
-    <div class="scroll-content">
-      <main id="feed-container" style="width:100%;max-width:680px;margin:0 auto;background:var(--bg-surface);">
-      </main>
+        <div id="eventsView" class="view">
+      <header class="header">
+        <div class="header-title">المنشورات</div>
+      </header>
+
+      <div class="scroll-content">
+        <section aria-label="أدوات عرض المنشورات"
+          style="position:sticky;top:0;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;background:var(--bg-main);border-bottom:1px solid var(--border-color);">
+
+          <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+            <button id="tab-all" onclick="setFilter('all')"
+              style="min-height:34px;padding:0 12px;border:1px solid var(--brand-color);border-radius:10px;background:var(--brand-color);color:#fff;font:600 12px inherit;">
+              الكل
+            </button>
+
+            <button id="tab-expanded" onclick="setFilter('expanded')"
+              style="min-height:34px;padding:0 12px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-surface);color:var(--text-muted);font:600 12px inherit;">
+              الموسّعة
+            </button>
+          </div>
+
+          <button id="density-btn" onclick="toggleDensityMode()"
+            style="min-height:34px;padding:0 10px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-surface);color:var(--text-main);font:600 11px inherit;white-space:nowrap;">
+            <span id="density-label">عرض مريح</span>
+          </button>
+        </section>
+
+        <main id="feed-container"></main>
+      </div>
     </div>
+
+    <div id="toast-msg" role="status" aria-live="polite"
+      style="position:fixed;bottom:calc(88px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:3000;max-width:90%;padding:11px 16px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-surface);color:var(--text-main);font-size:13px;box-shadow:0 5px 20px rgba(0,0,0,.14);display:none;">
+    </div>
+
+    <div id="image-lightbox" role="dialog" aria-modal="true" aria-label="معاينة صورة المنشور"
+      style="position:fixed;inset:0;z-index:4000;background:#000;display:none;flex-direction:column;color:#fff;">
+
+      <div style="height:54px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;background:#101722;border-bottom:1px solid #263244;">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <span id="lightbox-source" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;">معاينة المنشور</span>
+          <span id="zoom-percentage-badge" style="padding:4px 7px;border-radius:6px;background:#2563eb;font-size:11px;">100%</span>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+          <button onclick="setLightboxZoom(1)" style="padding:6px 8px;border:1px solid #344256;border-radius:7px;background:#1e293b;color:#fff;">1x</button>
+          <button onclick="setLightboxZoom(2)" style="padding:6px 8px;border:1px solid #344256;border-radius:7px;background:#1e293b;color:#fff;">2x</button>
+          <button onclick="setLightboxZoom(4)" style="padding:6px 8px;border:1px solid #344256;border-radius:7px;background:#1e293b;color:#fff;">4x</button>
+          <button onclick="closeLightbox()" style="padding:6px 10px;border:0;border-radius:7px;background:#dc2626;color:#fff;">إغلاق</button>
+        </div>
+      </div>
+
+      <div id="lightbox-viewport"
+        style="flex:1;min-height:0;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:pan-y;">
+        <div id="lightbox-content-wrapper"
+          style="transform-origin:center center;will-change:transform;max-width:94%;max-height:90%;">
+        </div>
+      </div>
     </div>
   
   <nav class="bottom-nav" id="mainBottomNav">
