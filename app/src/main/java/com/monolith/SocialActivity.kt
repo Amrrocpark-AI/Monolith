@@ -67,11 +67,17 @@ class SocialActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(
             this,
-            object : OnBackPressedCallback(true) {
+                        object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    finish()
+                    if (::socialWebView.isInitialized &&
+                        socialWebView.canGoBack()
+                    ) {
+                        socialWebView.goBack()
+                    } else {
+                        finish()
+                    }
                 }
-            }
+                        }
         )
     }
 
