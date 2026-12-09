@@ -892,36 +892,14 @@
     <button class="fab" onclick="openDialPad()"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg></button>
   </div>
 
-        <div id="eventsView" class="view">
-      <header class="header">
-        <div class="header-title">المنشورات</div>
-      </header>
-
-      <div class="scroll-content">
-        <section aria-label="أدوات عرض المنشورات"
-          style="position:sticky;top:0;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;background:var(--bg-main);border-bottom:1px solid var(--border-color);">
-
-          <div style="display:flex;align-items:center;gap:6px;min-width:0;">
-            <button id="tab-all" onclick="setFilter('all')"
-              style="min-height:34px;padding:0 12px;border:1px solid var(--brand-color);border-radius:10px;background:var(--brand-color);color:#fff;font:600 12px inherit;">
-              الكل
-            </button>
-
-            <button id="tab-expanded" onclick="setFilter('expanded')"
-              style="min-height:34px;padding:0 12px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-surface);color:var(--text-muted);font:600 12px inherit;">
-              الموسّعة
-            </button>
-          </div>
-
-          <button id="density-btn" onclick="toggleDensityMode()"
-            style="min-height:34px;padding:0 10px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-surface);color:var(--text-main);font:600 11px inherit;white-space:nowrap;">
-            <span id="density-label">عرض مريح</span>
-          </button>
-        </section>
-
-        <main id="feed-container"></main>
-      </div>
-    </div>
+            <div id="eventsView" class="view" aria-label="المنشورات">
+      <iframe
+        src="social_posts.html"
+        title="واجهة المنشورات"
+        loading="eager"
+        style="position:absolute;top:0;right:0;width:100%;height:calc(100% - 70px - env(safe-area-inset-bottom));border:0;background:#fff;">
+      </iframe>
+            </div>
 
     <div id="toast-msg" role="status" aria-live="polite"
       style="position:fixed;bottom:calc(88px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:3000;max-width:90%;padding:11px 16px;border:1px solid var(--border-color);border-radius:12px;background:var(--bg-surface);color:var(--text-main);font-size:13px;box-shadow:0 5px 20px rgba(0,0,0,.14);display:none;">
