@@ -459,6 +459,67 @@
         renderAll();
     }
 
+        let includeMaleInBulkDelete = true;
+    let includeFemaleInBulkDelete = true;
+
+    function toggleBulkGender(gender) {
+        if (gender === 'male') {
+            includeMaleInBulkDelete = !includeMaleInBulkDelete;
+        } else {
+            includeFemaleInBulkDelete = !includeFemaleInBulkDelete;
+        }
+        renderRequestSelectionBar();
+    }
+
+    function bulkDeleteSelectedRequests() {
+        const isMutualExemptEnabled = document.getElementById('mutualToggle').checked;
+
+        const selected = requests.filter(req => selectedRequestIds.has(req.id));
+
+        const deletable = selected.filter(req => {
+            const included = req.gender === 'male'
+                ? includeMaleInBulkDelete
+                : includeFemaleInBulkDelete;
+
+            const protectedRequest = req.starred ||
+                req.permanentExempt ||
+                (isMutualExemptEnabled && req.mutual > 0);
+
+            return included && !protectedRequest;
+        });
+
+        const maleCount = deletable.filter(req => req.gender === 'male').length;
+        const femaleCount = deletable.filter(req => req.gender === 'female').length;
+
+        if (deletable.length === 0) {
+            alert('لا توجد طلبات محددة قابلة للإلغاء ضمن المجموعات المفعّلة.');
+            return;
+        }
+
+        const protectedCount = selected.length - deletable.length;
+
+        const message =
+            `تأكيد الإلغاء؟\n\n` +
+            `ذكور: ${maleCount}\n` +
+            `إناث: ${femaleCount}\n` +
+            `طلبات محمية أو مستثناة: ${protectedCount}\n\n` +
+            `لن يتم إلغاء أي طلب من مجموعة معطّلة.`;
+
+        if (!confirm(message)) return;
+
+        const idsToDelete = new Set(deletable.map(req => req.id));
+
+        requests = requests.filter(req => !idsToDelete.has(req.id));
+
+        idsToDelete.forEach(id => selectedRequestIds.delete(id));
+
+        if (selectedRequestIds.size === 0) {
+            requestSelectionMode = false;
+        }
+
+        renderAll();
+    }
+
     function renderRequestSelectionBar() {
         let bar = document.getElementById('requestSelectionBar');
 
@@ -470,15 +531,41 @@
         if (!bar) {
             bar = document.createElement('div');
             bar.id = 'requestSelectionBar';
-            bar.style.cssText = 'position:fixed;bottom:14px;left:12px;right:12px;z-index:90;background:#0f172a;color:white;padding:12px 16px;border-radius:14px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 5px 22px rgba(0,0,0,.2);font-size:13px;font-weight:700;';
+            bar.style.cssText = 'position:fixed;bottom:10px;left:10px;right:10px;z-index:90;background:#0f172a;color:white;padding:12px;border-radius:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 5px 22px rgba(0,0,0,.2);font-size:12px;font-weight:700;max-height:45vh;overflow-y:auto;';
             document.body.appendChild(bar);
         }
 
+        const maleSelected = selectedRequestIds.size
+            ? requests.filter(r => r.gender === 'male' && selectedRequestIds.has(r.id)).length
+            : 0;
+
+        const femaleSelected = selectedRequestIds.size
+            ? requests.filter(r => r.gender === 'female' && selectedRequestIds.has(r.id)).length
+            : 0;
+
         bar.innerHTML = `
-            <span>تم تحديد ${selectedRequestIds.size}</span>
-            <button onclick="exitRequestSelectionMode()" style="border:0;border-radius:8px;padding:8px 12px;background:#ffffff;color:#0f172a;font-weight:700;">
-                إلغاء التحديد
-            </button>
+            <div style="display:flex;justify-content:space-between;gap:8px;">
+                <span>الذكور: ${maleSelected} محدد</span>
+                <button onclick="toggleBulkGender('male')" style="border:1px solid #64748b;border-radius:8px;padding:6px 10px;background:${includeMaleInBulkDelete ? '#166534' : '#475569'};color:white;">
+                    ${includeMaleInBulkDelete ? '● مشمولون' : '○ مستثنون'}
+                </button>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;gap:8px;">
+                <span>الإناث: ${femaleSelected} محددة</span>
+                <button onclick="toggleBulkGender('female')" style="border:1px solid #64748b;border-radius:8px;padding:6px 10px;background:${includeFemaleInBulkDelete ? '#166534' : '#475569'};color:white;">
+                    ${includeFemaleInBulkDelete ? '● مشمولات' : '○ مستثنيات'}
+                </button>
+            </div>
+
+            <div style="display:flex;gap:8px;">
+                <button onclick="bulkDeleteSelectedRequests()" style="flex:1;border:0;border-radius:8px;padding:10px;background:#dc2626;color:white;font-weight:800;">
+                    إلغاء المحدد
+                </button>
+                <button onclick="exitRequestSelectionMode()" style="border:0;border-radius:8px;padding:10px;background:white;color:#0f172a;font-weight:700;">
+                    إلغاء التحديد
+                </button>
+            </div>
         `;
     }
 
