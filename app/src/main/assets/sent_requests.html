@@ -520,6 +520,24 @@
         renderAll();
     }
 
+        function selectAllRequestsByGender(gender) {
+        document.querySelectorAll(`.user-card[data-gender="${gender}"]`)
+            .forEach(card => {
+                selectedRequestIds.add(Number(card.dataset.requestId));
+            });
+
+        renderAll();
+    }
+
+    function clearAllRequestsByGender(gender) {
+        document.querySelectorAll(`.user-card[data-gender="${gender}"]`)
+            .forEach(card => {
+                selectedRequestIds.delete(Number(card.dataset.requestId));
+            });
+
+        renderAll();
+    }
+
     function renderRequestSelectionBar() {
         let bar = document.getElementById('requestSelectionBar');
 
@@ -535,27 +553,47 @@
             document.body.appendChild(bar);
         }
 
-        const maleSelected = selectedRequestIds.size
-            ? requests.filter(r => r.gender === 'male' && selectedRequestIds.has(r.id)).length
-            : 0;
+        const maleSelected = requests.filter(
+            r => r.gender === 'male' && selectedRequestIds.has(r.id)
+        ).length;
 
-        const femaleSelected = selectedRequestIds.size
-            ? requests.filter(r => r.gender === 'female' && selectedRequestIds.has(r.id)).length
-            : 0;
+        const femaleSelected = requests.filter(
+            r => r.gender === 'female' && selectedRequestIds.has(r.id)
+        ).length;
 
         bar.innerHTML = `
-            <div style="display:flex;justify-content:space-between;gap:8px;">
-                <span>الذكور: ${maleSelected} محدد</span>
-                <button onclick="toggleBulkGender('male')" style="border:1px solid #64748b;border-radius:8px;padding:6px 10px;background:${includeMaleInBulkDelete ? '#166534' : '#475569'};color:white;">
-                    ${includeMaleInBulkDelete ? '● مشمولون' : '○ مستثنون'}
-                </button>
+            <div style="display:flex;flex-direction:column;gap:7px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <span>الذكور: ${maleSelected} محدد</span>
+                    <button onclick="toggleBulkGender('male')" style="border:1px solid #64748b;border-radius:8px;padding:6px 10px;background:${includeMaleInBulkDelete ? '#166534' : '#475569'};color:white;">
+                        ${includeMaleInBulkDelete ? '● مشمولون' : '○ مستثنون'}
+                    </button>
+                </div>
+                <div style="display:flex;gap:7px;">
+                    <button onclick="selectAllRequestsByGender('male')" style="flex:1;border:1px solid #64748b;border-radius:8px;padding:7px;background:#334155;color:white;">
+                        تحديد كل الذكور
+                    </button>
+                    <button onclick="clearAllRequestsByGender('male')" style="flex:1;border:1px solid #64748b;border-radius:8px;padding:7px;background:#475569;color:white;">
+                        إلغاء تحديد الذكور
+                    </button>
+                </div>
             </div>
 
-            <div style="display:flex;justify-content:space-between;gap:8px;">
-                <span>الإناث: ${femaleSelected} محددة</span>
-                <button onclick="toggleBulkGender('female')" style="border:1px solid #64748b;border-radius:8px;padding:6px 10px;background:${includeFemaleInBulkDelete ? '#166534' : '#475569'};color:white;">
-                    ${includeFemaleInBulkDelete ? '● مشمولات' : '○ مستثنيات'}
-                </button>
+            <div style="display:flex;flex-direction:column;gap:7px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <span>الإناث: ${femaleSelected} محددة</span>
+                    <button onclick="toggleBulkGender('female')" style="border:1px solid #64748b;border-radius:8px;padding:6px 10px;background:${includeFemaleInBulkDelete ? '#166534' : '#475569'};color:white;">
+                        ${includeFemaleInBulkDelete ? '● مشمولات' : '○ مستثنيات'}
+                    </button>
+                </div>
+                <div style="display:flex;gap:7px;">
+                    <button onclick="selectAllRequestsByGender('female')" style="flex:1;border:1px solid #64748b;border-radius:8px;padding:7px;background:#334155;color:white;">
+                        تحديد كل الإناث
+                    </button>
+                    <button onclick="clearAllRequestsByGender('female')" style="flex:1;border:1px solid #64748b;border-radius:8px;padding:7px;background:#475569;color:white;">
+                        إلغاء تحديد الإناث
+                    </button>
+                </div>
             </div>
 
             <div style="display:flex;gap:8px;">
