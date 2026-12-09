@@ -1897,8 +1897,151 @@
       badge.textContent = Math.round(zoom * 100) + '%';
     }
 
-    function openLightbox(postId) {
-      const post
+        function openLightbox(postId) {
+      const post = posts.find(item => item.id === postId);
+      const lightbox = $('image-lightbox');
+      const wrapper = $('lightbox-content-wrapper');
+
+      if (!post || !lightbox || !wrapper) return;
+
+      $('lightbox-source').textContent = post.author;
+      wrapper.innerHTML = `
+        <div style="width:min(94vw,900px);">
+          ${mediaSVG(post.mediaType)}
+        </div>`;
+
+      zoom = 1;
+      panX = 0;
+      panY = 0;
+      applyZoom();
+      lightbox.classList.add('sf-open');
+    }
+
+    function closeLightbox() {
+      const lightbox = $('image-lightbox');
+      if (lightbox) lightbox.classList.remove('sf-open');
+      dragging = false;
+    }
+
+    function setLightboxZoom(value) {
+      zoom = Math.max(1, Math.min(4, Number(value) || 1));
+
+      if (zoom === 1) {
+        panX = 0;
+        panY = 0;
+      }
+
+      applyZoom();
+    }
+
+    function bindLightboxControls() {
+      const viewport = $('lightbox-viewport');
+      if (!viewport || viewport.dataset.sfBound === 'true') return;
+
+      viewport.dataset.sfBound = 'true';
+
+      viewport.addEventListener('wheel', event => {
+        if (!$('image-lightbox').classList.contains('sf-open')) return;
+        event.preventDefault();
+        setLightboxZoom(zoom + (event.deltaY < 0 ? 0.5 : -0.5));
+      }, { passive: false });
+
+      viewport.addEventListener('dblclick', () => {
+        setLightboxZoom(zoom > 1 ? 1 : 2.5);
+      });
+
+      viewport.addEventListener('pointerdown', event => {
+        if (zoom <= 1) return;
+
+        dragging = true;
+        dragX = event.clientX - panX;
+        dragY = event.clientY - panY;
+
+        if (viewport.setPointerCapture) {
+          viewport.setPointerCapture(event.pointerId);
+        }
+      });
+
+      viewport.addEventListener('pointermove', event => {
+        if (!dragging) return;
+
+        panX = event.clientX - dragX;
+        panY = event.clientY - dragY;
+        applyZoom();
+      });
+
+      const stopDragging = () => {
+        dragging = false;
+      };
+
+      viewport.addEventListener('pointerup', stopDragging);
+      viewport.addEventListener('pointercancel', stopDragging);
+    }
+
+    function initialize() {
+      installStyles();
+      bindLightboxControls();
+      renderFeed();
+    }
+
+    return {
+      initialize,
+      renderFeed,
+      setFilter,
+      toggleDensityMode,
+      togglePostExpand,
+      toggleReactionDock,
+      selectReaction,
+      addComment,
+      sharePost,
+      openLightbox,
+      closeLightbox,
+      setLightboxZoom
+    };
+  })();
+
+  function setFilter(value) {
+    window.MonolithSocialFeed.setFilter(value);
+  }
+
+  function toggleDensityMode() {
+    window.MonolithSocialFeed.toggleDensityMode();
+  }
+
+  function togglePostExpand(id) {
+    window.MonolithSocialFeed.togglePostExpand(id);
+  }
+
+  function toggleReactionDock(id, event) {
+    window.MonolithSocialFeed.toggleReactionDock(id, event);
+  }
+
+  function selectReaction(postId, reactionId, event) {
+    window.MonolithSocialFeed.selectReaction(postId, reactionId, event);
+  }
+
+  function addComment(event, postId) {
+    window.MonolithSocialFeed.addComment(event, postId);
+  }
+
+  function sharePost(postId) {
+    window.MonolithSocialFeed.sharePost(postId);
+  }
+
+  function openLightbox(postId) {
+    window.MonolithSocialFeed.openLightbox(postId);
+  }
+
+  function closeLightbox() {
+    window.MonolithSocialFeed.closeLightbox();
+  }
+
+  function setLightboxZoom(value) {
+    window.MonolithSocialFeed.setLightboxZoom(value);
+  }
+
+  renderSentRequests();
+  window.MonolithSocialFeed.initialize();
 </script>
 </body>
 </html>
