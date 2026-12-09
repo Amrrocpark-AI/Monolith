@@ -38,8 +38,7 @@ class SocialActivity : AppCompatActivity() {
 
             settings.apply {
                 javaScriptEnabled = true
-                domStorageEnabled = false
-
+                domStorageEnabled = true
                 allowFileAccess = true
                 allowContentAccess = false
 
