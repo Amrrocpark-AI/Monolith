@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>نبض | واجهة المنشورات الجراحية عالية الكثافة</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"IBM Plex Sans Arabic"', 'sans-serif'] },
+          colors: {
+            obsidian: '#080c14',
+            slateCard: '#111827',
+            slateElevated: '#182032',
+            slateBorder: '#1f2937',
+            lightBg: '#F4F5F7',
+            lightCard: '#FFFFFF',
+            lightBorder: '#E2E8F0',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'IBM Plex Sans Arabic', sans-serif; margin: 0; padding: 0; overflow-x: hidden; transition: background-color 0.2s ease, color 0.2s ease; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #334155; }
+    @keyframes pop3D {
+      0% { transform: scale(0.6) translateY(8px) rotate(-8deg); opacity: 0; }
+      65% { transform: scale(1.18) translateY(-3px) rotate(3deg); opacity: 1; }
+      100% { transform: scale(1) translateY(0) rotate(0deg); opacity: 1; }
+    }
+    .reaction-dock-enter { animation: pop3D 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .reaction-3d-btn { transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .reaction-3d-btn:hover { transform: scale(1.28) translateY(-5px); }
+    .reaction-3d-btn:active { transform: scale(0.95); }
+    .post-card { transition: background-color 0.2s ease, opacity 0.25s ease, border-color 0.2s ease; }
+    .clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .svg-3d-depth { filter: drop-shadow(0px 3px 3px rgba(0, 0, 0, 0.45)); }
+    #profile-view, #saved-view { animation: fadeSlide 0.22s ease-out; }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+    
+    /* شريط التحميل العائم */
+    .floating-download-bar {
+      position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 20px); max-width: 660px; z-index: 80;
+      background: rgba(17, 24, 39, 0.95); backdrop-filter: blur(8px);
+      border: 1px solid #1f2937; border-radius: 8px; padding: 10px 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      display: none; flex-direction: column; gap: 6px;
+      transition: all 0.3s ease;
+    }
+    .floating-download-bar.active { display: flex; }
+    .progress-track { height: 4px; background: #334155; border-radius: 2px; overflow: hidden; }
+    .progress-fill { height: 100%; background: #2563eb; width: 0%; transition: width 0.3s ease; }
+
+    /* أنماط المشغل المصغر (PiP) */
+    .pip-player {
+      position: fixed; bottom: 80px; left: 15px; width: 200px; z-index: 90;
+      background: #000; border-radius: 8px; overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8); border: 1px solid #333;
+      display: none; flex-direction: column; transition: all 0.3s ease;
+    }
+    .pip-player.active { display: flex; }
+    
+    /* إخفاء شريط التمرير الافتراضي للصوتيات */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    
+    input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 12px; width: 12px; border-radius: 50%; background: #fff; cursor: pointer; margin-top: -4px; }
+    input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: rgba(255,255,255,0.3); border-radius: 2px; }
+  </style>
+</head>
+<body class="bg-lightBg text-slate-900 dark:bg-obsidian dark:text-slate-100 antialiased selection:bg-blue-600 selection:text-white">
+
+  <header class="sticky top-0 z-40 h-[50px] w-full bg-lightCard dark:bg-slateCard border-b border-lightBorder dark:border-slateBorder px-3 flex items-center justify-between">
+    <div class="flex items-center gap-3 h-full">
+      <div class="flex items-center gap-1.5">
+        <span class="w-2 h-5 bg-blue-600 inline-block rounded-[2px]"></span>
+        <h1 class="text-[17px] font-bold tracking-tight leading-none">نبض</h1>
+      </div>
+      
+      <nav class="flex items-center h-full mr-2 text-[13px] font-semibold gap-1">
+        <button onclick="setFilter('all')" id="tab-all" class="h-full px-3 border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 transition-colors flex items-center gap-1.5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>الكل</span>
+        </button>
+        <button onclick="setFilter('reels')" id="tab-reels" class="h-full px-3 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors flex items-center gap-1.5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 3l14 9-14 9V3z"/></svg>
+          <span>ريلز</span>
+        </button>
+        <button onclick="setFilter('groups')" id="tab-groups" class="h-full px-3 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors flex items-center gap-1.5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>مجموعات</span>
+        </button>
+        <button onclick="setFilter('pages')" id="tab-pages" class="h-full px-3 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors flex items-center gap-1.5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+          <span>صفحات</span>
+        </button>
+      </nav>
+    </div>
+    
+    <div class="flex items-center gap-1.5">
+      <button onclick="openSavedView()" class="h-[28px] px-2 rounded-[4px] bg-slate-100 dark:bg-slateElevated border border-lightBorder dark:border-slateBorder flex items-center justify-center text-slate-700 dark:text-slate-200 hover:border-blue-500 transition-colors gap-1">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        <span class="text-[11px] font-bold hidden sm:block">المحفوظات</span>
+      </button>
+      <button onclick="toggleTheme()" class="h-[28px] w-[28px] rounded-[4px] bg-slate-100 dark:bg-slateElevated border border-lightBorder dark:border-slateBorder flex items-center justify-center text-slate-700 dark:text-slate-200 hover:border-blue-500 transition-colors">
+        <svg class="w-4 h-4 hidden dark:block text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+        <svg class="w-4 h-4 block dark:hidden text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="feed-container" class="w-full max-w-[680px] mx-auto bg-lightCard dark:bg-slateCard md:border-x border-lightBorder dark:border-slateBorder divide-y divide-lightBorder dark:divide-slateBorder"></main>
+
+  <!-- المشغل العائم (PiP) -->
+  <div id="pip-player" class="pip-player">
+    <div class="relative w-full h-[112px] bg-black flex items-center justify-center cursor-pointer" onclick="expandPip()">
+      <img src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" class="w-full h-full object-cover opacity-80" id="pip-image">
+      <!-- واجهة مشغل الصوت فقط -->
+      <div id="pip-audio-ui" class="absolute inset-0 bg-blue-900/90 hidden flex-col items-center justify-center p-2 text-center">
+        <svg class="w-6 h-6 text-white mb-1 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span class="text-[10px] text-white font-bold leading-tight truncate w-full px-1" id="pip-title">تشغيل صوتي فقط</span>
+      </div>
+      <div class="absolute inset-0 flex items-center justify-center">
+         <svg class="w-8 h-8 text-white/80" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      </div>
+    </div>
+    <div class="p-1.5 bg-[#111] flex flex-col gap-1">
+      <div class="flex items-center gap-1 text-[10px] text-white justify-between">
+         <button onclick="togglePipAudio(event)" class="p-1 hover:text-blue-400"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></button>
+         <button onclick="closePip(event)" class="p-1 hover:text-red-500"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <input type="range" min="0" max="100" value="35" class="w-full h-1">
+    </div>
+  </div>
+
+  <!-- SAVED & DOWNLOADS VIEW -->
+  <div id="saved-view" class="fixed inset-0 z-[60] hidden overflow-y-auto bg-lightBg dark:bg-obsidian">
+    <header class="sticky top-0 z-30 h-[48px] bg-lightCard/95 dark:bg-slateCard/95 backdrop-blur border-b border-lightBorder dark:border-slateBorder px-2 flex items-center gap-1">
+      <button onclick="closeSavedView()" class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slateElevated">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <span class="text-[15px] font-bold truncate flex-1">المحفوظات والتحميلات</span>
+    </header>
+
+    <div class="max-w-[680px] mx-auto bg-lightCard dark:bg-slateCard md:border-x border-lightBorder dark:border-slateBorder min-h-full pb-20">
+      <div class="px-4 py-3 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 border-b border-lightBorder dark:border-slateBorder">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[11px] font-bold text-blue-600 dark:text-blue-400">مساحة الذاكرة</span>
+          <span class="text-[11px] font-bold text-slate-700 dark:text-slate-300">وفّرت 45 ميجابايت</span>
+        </div>
+        <div class="h-1.5 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+          <div class="h-full bg-blue-600 rounded-full" style="width: 65%"></div>
+        </div>
+        <p class="text-[10px] text-slate-500 mt-1">يمكنك الوصول لهذه الملفات دون إنترنت</p>
+      </div>
+
+      <div class="sticky top-[48px] z-20 bg-lightCard dark:bg-slateCard border-y border-lightBorder dark:border-slateBorder flex">
+        <button onclick="switchSavedTab('saved', this)" class="saved-tab flex-1 h-[40px] text-[12px] font-bold border-b-2 border-blue-600 text-blue-600 dark:text-blue-400">المحفوظات</button>
+        <button onclick="switchSavedTab('downloads', this)" class="saved-tab flex-1 h-[40px] text-[12px] font-bold text-slate-500 dark:text-slate-400 border-b-2 border-transparent">التحميلات</button>
+      </div>
+
+      <div class="px-3 py-2 border-b border-lightBorder dark:border-slateBorder flex gap-2 overflow-x-auto no-scrollbar" id="smart-recall-filters">
+        <button onclick="setSmartRecallFilter('all', this)" class="smart-recall-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-bold bg-blue-600 text-white border border-blue-600">الكل</button>
+        <button onclick="setSmartRecallFilter('tech', this)" class="smart-recall-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slateElevated text-slate-600 dark:text-slate-300 border border-lightBorder dark:border-slateBorder">برمجة</button>
+        <button onclick="setSmartRecallFilter('design', this)" class="smart-recall-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slateElevated text-slate-600 dark:text-slate-300 border border-lightBorder dark:border-slateBorder">تصميم</button>
+        <button onclick="setSmartRecallFilter('fun', this)" class="smart-recall-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slateElevated text-slate-600 dark:text-slate-300 border border-lightBorder dark:border-slateBorder">ترفيه</button>
+      </div>
+
+      <div id="saved-content" class="pb-8"></div>
+    </div>
+  </div>
+
+  <!-- شريط التحميل العائم -->
+  <div id="floating-download-bar" class="floating-download-bar">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-[4px] bg-blue-600/20 flex items-center justify-center">
+          <svg class="w-4 h-4 text-blue-500 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </div>
+        <div>
+          <div class="text-[11px] font-bold text-white" id="dl-text">جاري تحميل الملف...</div>
+          <div class="text-[9px] text-slate-400" id="dl-subtext">0%</div>
+        </div>
+      </div>
+      <button onclick="closeFloatingBar()" class="text-slate-400 hover:text-white">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="dl-progress"></div>
+    </div>
+  </div>
+
+  <!-- PROFILE VIEW -->
+  <div id="profile-view" class="fixed inset-0 z-[60] hidden overflow-y-auto bg-lightBg dark:bg-obsidian">
+    <header class="sticky top-0 z-30 h-[48px] bg-lightCard/95 dark:bg-slateCard/95 backdrop-blur border-b border-lightBorder dark:border-slateBorder px-2 flex items-center gap-1">
+      <button onclick="closeProfile()" class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slateElevated">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <span id="profile-header-name" class="text-[15px] font-bold truncate flex-1"></span>
+      <button class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slateElevated">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>
+      </button>
+    </header>
+
+    <div class="max-w-[680px] mx-auto bg-lightCard dark:bg-slateCard md:border-x border-lightBorder dark:border-slateBorder min-h-full">
+      <div id="profile-cover" class="h-[140px] w-full relative overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-700 to-purple-800"></div>
+
+      <div class="px-4 pb-3">
+        <div id="profile-avatar" class="w-[84px] h-[84px] rounded-full border-4 border-lightCard dark:border-slateCard flex items-center justify-center text-white font-bold text-[34px] shadow-lg -mt-10 relative z-10"></div>
+        
+        <div class="flex gap-2 mt-3 mb-3">
+          <button class="flex-1 h-[34px] rounded-[6px] bg-slate-100 dark:bg-slateElevated border border-lightBorder dark:border-slateBorder text-[12px] font-bold flex items-center justify-center gap-1.5 text-slate-700 dark:text-slate-200">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            مراسلة
+          </button>
+          <button class="flex-1 h-[34px] rounded-[6px] bg-blue-600 text-white text-[12px] font-bold flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            متابعة
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 mb-1">
+          <h2 id="profile-name" class="text-[19px] font-extrabold truncate"></h2>
+          <svg id="profile-verified" class="w-4 h-4 text-blue-500 shrink-0 hidden" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2l2.4 2.1 3.1-.3.8 3 2.7 1.5-.8 3 1.4 2.7-2.2 2.2.2 3.1-3 .7-1.6 2.6-2.9-.9-2.9.9-1.6-2.6-3-.7.2-3.1-2.2-2.2 1.4-2.7-.8-3 2.7-1.5.8-3 3.1.3L12 2zm-1.2 13.4l5.2-5.2-1.4-1.4-3.8 3.8-1.8-1.8-1.4 1.4 3.2 3.2z"/>
+          </svg>
+        </div>
+
+        <div class="text-[12px] text-slate-500 dark:text-slate-400 mb-2">
+          <span id="profile-posts-count" class="font-semibold text-slate-700 dark:text-slate-200"></span> منشورات •
+          <span id="profile-followers" class="font-semibold text-slate-700 dark:text-slate-200"></span> متابع •
+          <span id="profile-following" class="font-semibold text-slate-700 dark:text-slate-200"></span> يتابع
+        </div>
+
+        <p id="profile-bio" class="text-[13px] leading-[1.5] text-slate-700 dark:text-slate-300 mb-2.5"></p>
+
+        <div class="flex flex-wrap gap-2 text-[11px]">
+          <span id="profile-handle" class="text-blue-600 dark:text-blue-400 font-semibold"></span>
+          <span id="profile-type" class="px-2 py-0.5 rounded-[3px] bg-slate-100 dark:bg-slateElevated text-slate-600 dark:text-slate-300 flex items-center gap-1"></span>
+        </div>
+      </div>
+
+      <div class="sticky top-[48px] z-20 bg-lightCard dark:bg-slateCard border-y border-lightBorder dark:border-slateBorder flex">
+        <button onclick="switchProfileTab('all', this)" class="profile-tab flex-1 h-[40px] text-[12px] font-bold border-b-2 border-blue-600 text-blue-600 dark:text-blue-400">الكل</button>
+        <button onclick="switchProfileTab('photos', this)" class="profile-tab flex-1 h-[40px] text-[12px] font-bold text-slate-500 dark:text-slate-400 border-b-2 border-transparent">الصور</button>
+        <button onclick="switchProfileTab('info', this)" class="profile-tab flex-1 h-[40px] text-[12px] font-bold text-slate-500 dark:text-slate-400 border-b-2 border-transparent">معلومات</button>
+      </div>
+
+      <div id="profile-content" class="pb-8"></div>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div id="image-lightbox" class="fixed inset-0 z-50 hidden bg-[#000000] flex-col select-none">
+    <div class="h-[44px] w-full bg-[#0b0f17] border-b border-[#1f2937] px-3 flex items-center justify-between text-white z-20">
+      <div class="flex items-center gap-2">
+        <span id="lightbox-source" class="text-[13px] font-bold text-slate-200 truncate max-w-[180px]">معاينة</span>
+        <span id="zoom-percentage-badge" class="px-1.5 py-0.5 text-[11px] font-mono bg-blue-600 text-white rounded-[3px]">100%</span>
+      </div>
+      <div class="flex items-center gap-1">
+        <button onclick="setLightboxZoom(1)" class="px-2 h-[26px] text-[11px] font-mono bg-[#182032] hover:bg-blue-600 border border-[#2d3748] rounded-[3px]">1x</button>
+        <button onclick="setLightboxZoom(2)" class="px-2 h-[26px] text-[11px] font-mono bg-[#182032] hover:bg-blue-600 border border-[#2d3748] rounded-[3px]">2x</button>
+        <button onclick="setLightboxZoom(3)" class="px-2 h-[26px] text-[11px] font-mono bg-[#182032] hover:bg-blue-600 border border-[#2d3748] rounded-[3px]">3x</button>
+        <button onclick="setLightboxZoom(4)" class="px-2 h-[26px] text-[11px] font-mono bg-[#182032] hover:bg-blue-600 border border-[#2d3748] rounded-[3px]">4x</button>
+        <div class="w-[1px] h-4 bg-[#2d3748] mx-1"></div>
+        <button onclick="closeLightbox()" class="h-[28px] px-2.5 bg-red-600 hover:bg-red-700 text-white text-[12px] font-bold rounded-[3px] flex items-center gap-1">
+          <span>إغلاق</span>
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="lightbox-viewport" class="relative flex-1 w-full h-full overflow-hidden flex items-center justify-center cursor-grab active:cursor-grabbing">
+      <div id="lightbox-content-wrapper" class="transition-transform duration-150 ease-out origin-center flex items-center justify-center"></div>
+    </div>
+    <div class="h-[28px] bg-[#0b0f17] border-t border-[#1f2937] px-3 flex items-center justify-between text-[11px] text-slate-400">
+      <span>اسحب للتحريك • انقر مرتين للتكبير</span>
+      <span class="font-mono">SOLID-VIEW 4.0x</span>
+    </div>
+  </div>
+
+  <div id="toast-msg" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-opacity duration-200 bg-slate-900 dark:bg-blue-600 text-white text-[12px] font-semibold px-3.5 py-1.5 rounded-[4px] border border-slate-700 dark:border-blue-400 shadow-lg">تم النسخ</div>
+
+  <script>
+    const REACTIONS = [
+      { id: 'like', label: 'إعجاب', color: '#2563eb', svg: (size = 26) => `<svg width="${size}" height="${size}" viewBox="0 0 48 48" class="svg-3d-depth shrink-0"><circle cx="24" cy="24" r="22" fill="#2563eb" stroke="#93c5fd" stroke-width="1.2"/><ellipse cx="18" cy="11" rx="9" ry="4" transform="rotate(-22 18 11)" fill="#ffffff" fill-opacity="0.32"/><path d="M15 22h4v13h-4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zm6 0l4.6-8.4c.7-1.2 2.4-1.3 3.2-.2.5.7.6 1.6.3 2.4L27.5 21H34c1.8 0 3.1 1.7 2.7 3.4l-2.1 8.8c-.3 1.3-1.5 2.2-2.8 2.2H21V22z" fill="#e2e8f0"/></svg>` },
+      { id: 'love', label: 'أحبه', color: '#e11d48', svg: (size = 26) => `<svg width="${size}" height="${size}" viewBox="0 0 48 48" class="svg-3d-depth shrink-0"><circle cx="24" cy="24" r="22" fill="#e11d48" stroke="#fda4af" stroke-width="1.2"/><ellipse cx="17" cy="11" rx="8" ry="3.5" transform="rotate(-24 17 11)" fill="#ffffff" fill-opacity="0.35"/><path d="M24 36.5C24 36.5 11.5 28.2 11.5 19.6c0-4.1 3.2-7.1 7.1-7.1 2.4 0 4.5 1.2 5.4 3 1-1.8 3-3 5.4-3 3.9 0 7.1 3 7.1 7.1 0 8.6-12.5 16.9-12.5 16.9z" fill="#ffe4e6"/></svg>` },
+      { id: 'star', label: 'مميز', color: '#d97706', svg: (size = 26) => `<svg width="${size}" height="${size}" viewBox="0 0 48 48" class="svg-3d-depth shrink-0"><circle cx="24" cy="24" r="22" fill="#1c0a00" stroke="#f59e0b" stroke-width="1.4"/><polygon points="24,6 29.3,17.2 41.5,18.8 32.5,27.2 34.8,39.4 24,33.4 13.2,39.4 15.5,27.2 6.5,18.8 18.7,17.2" fill="#f59e0b" stroke="#fef9c3" stroke-width="0.8"/><circle cx="15" cy="12" r="1.6" fill="#ffffff"/></svg>` },
+      { id: 'insightful', label: 'ملهم', color: '#ea580c', svg: (size = 26) => `<svg width="${size}" height="${size}" viewBox="0 0 48 48" class="svg-3d-depth shrink-0"><circle cx="24" cy="24" r="22" fill="#1e1b18" stroke="#fb923c" stroke-width="1.3"/><path d="M24 9c-6.6 0-12 5.1-12 11.4 0 4.2 2.3 7.8 5.8 9.8.8.5 1.2 1.3 1.2 2.2v1.6h10v-1.6c0-.9.4-1.7 1.2-2.2 3.5-2 5.8-5.6 5.8-9.8C36 14.1 30.6 9 24 9z" fill="#fde047"/><rect x="19" y="34.5" width="10" height="3" rx="1" fill="#94a3b8"/><rect x="20.5" y="38.2" width="7" height="2.6" rx="1.2" fill="#64748b"/></svg>` },
+      { id: 'celebrate', label: 'احتفال', color: '#9333ea', svg: (size = 26) => `<svg width="${size}" height="${size}" viewBox="0 0 48 48" class="svg-3d-depth shrink-0"><circle cx="24" cy="24" r="22" fill="#3b0764" stroke="#c084fc" stroke-width="1.2"/><polygon points="12,36 18,19 29,30" fill="#16a34a" stroke="#bbf7d0" stroke-width="0.9"/><line x1="16" y1="24" x2="24" y2="32" stroke="#fde047" stroke-width="2"/><circle cx="29" cy="14" r="2.4" fill="#4ade80"/><circle cx="36" cy="21" r="2.2" fill="#facc15"/><circle cx="23" cy="11" r="1.8" fill="#f472b6"/></svg>` },
+      { id: 'haha', label: 'هاها', color: '#eab308', svg: (size = 26) => `<svg width="${size}" height="${size}" viewBox="0 0 48 48" class="svg-3d-depth shrink-0"><circle cx="24" cy="24" r="22" fill="#eab308" stroke="#fde047" stroke-width="1.2"/><ellipse cx="17" cy="11" rx="8" ry="3.2" transform="rotate(-22 17 11)" fill="#ffffff" fill-opacity="0.4"/><path d="M13 19l4.5 2.2L13 23.4M35 19l-4.5 2.2L35 23.4" fill="none" stroke="#422006" stroke-width="2.4" stroke-linecap="round"/><path d="M13.5 26.5h21c0 6.5-4.7 11-10.5 11s-10.5-4.5-10.5-11z" fill="#7f1d1d"/></svg>` },
+      { id: 'sad', label: 'أحزنني', color: '#0284c7', svg: (size = 26) => `<svg width="${size}" height="${size}" viewBox="0 0 48 48" class="svg-3d-depth shrink-0"><circle cx="24" cy="24" r="22" fill="#38bdf8" stroke="#7dd3fc" stroke-width="1.2"/><ellipse cx="17" cy="11" rx="8" ry="3.2" transform="rotate(-22 17 11)" fill="#ffffff" fill-opacity="0.4"/><circle cx="17" cy="21" r="2.2" fill="#0c4a6e"/><circle cx="31" cy="21" r="2.2" fill="#0c4a6e"/><path d="M17 33c2.2-3 11.8-3 14 0" fill="none" stroke="#0c4a6e" stroke-width="2.4" stroke-linecap="round"/><path d="M34 24.5c0 0 3.5 4.2 3.5 6.4a3.5 3.5 0 1 1-7 0c0-2.2 3.5-6.4 3.5-6.4z" fill="#7dd3fc"/></svg>` }
+    ];
+
+    const PROFILES = {
+      'Ignis Core • إغنيس كود': {
+        name: 'Ignis Core', handle: '@ignis_arch', verified: true, avatarBg: '#2563eb', avatarText: 'IC',
+        cover: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #312e81 100%)',
+        bio: 'مهندس واجهات أمامية | مهتم بهندسة الأداء وتقليل البصمة البصرية | أشارك تجاربي في بناء تطبيقات عالية الكثافة المعلوماتية.',
+        type: 'منشئ محتوى تقني', followers: '24.6 ألف', following: '184', postsCount: 1,
+        contact: { phone: '+20 100 555 7890', email: 'core@ignis.dev' },
+        links: [{ icon: 'globe', label: 'ignis.dev', value: 'ignis.dev' }],
+        communities: [{ name: 'Frontend Architects', members: '12.4 ألف' }]
+      },
+      'أحمد المبدع': {
+        name: 'أحمد المبدع', handle: '@ahmed_creates', verified: true, avatarBg: '#dc2626', avatarText: 'أح',
+        cover: 'linear-gradient(135deg, #450a0a 0%, #991b1b 50%, #7f1d1d 100%)',
+        bio: 'صانع محتوى مرئي | أشارك أفضل المقاطع والريلز في التصميم والتقنية.',
+        type: 'صانع محتوى', followers: '120 ألف', following: '50', postsCount: 1,
+        contact: { phone: '+20 100 555 1111', email: 'ahmed@creates.dev' },
+        links: [{ icon: 'globe', label: 'ahmedcreates.com', value: 'ahmedcreates.com' }],
+        communities: [{ name: 'صناع المحتوى', members: '50 ألف' }]
+      }
+    };
+
+    let POSTS = [
+      { 
+        id: 'post-1', type: 'post', author: 'Ignis Core • إغنيس كود', verified: true, time: '3 س', avatarBg: '#2563eb', avatarText: 'IC', 
+        headline: 'هندسة الواجهات الجراحية: لماذا تستهلك البطاقات التقليدية 42% من مساحة الشاشة كفراغات ميتة دون أي قيمة معلوماتية؟', 
+        fullBody: 'هندسة الواجهات الجراحية: لماذا تستهلك البطاقات التقليدية 42% من مساحة الشاشة كفراغات ميتة دون أي قيمة معلوماتية؟ عند دمج شريط الإحصائيات وأزرار الفعل في سطر صلب واحد بارتفاع 34px مع إزالة الحواف المزدوجة، يرتفع معدل استيعاب المحتوى بمقدار 2.4x في التمرير الواحد.', 
+        mediaType: 'tech-diagram', userReaction: null, totalReactions: 1845, topReactions: ['insightful', 'star', 'like'], commentsCount: 214, sharesCount: 168, expanded: false, 
+        comments: [{ author: 'م. طارق العتيبي', time: 'منذ ساعة', text: 'الأسطح الصلبة بدون ضبابية أسرع بمراحل في الريندر على الهواتف المتوسطة.' }],
+        saved: false, downloaded: false, category: 'tech'
+      },
+      {
+        id: 'reel-1', type: 'reel', author: 'أحمد المبدع', verified: true, time: '1 س', avatarBg: '#dc2626', avatarText: 'أح',
+        headline: 'شاهد هذا المقطع الرائع عن التصميم الجراحي!',
+        mediaUrl: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
+        likesCount: 12400, commentsCount: 890, userReaction: null, totalReactions: 12400, saved: false, downloaded: false, category: 'design'
+      },
+      {
+        id: 'post-2', type: 'group', groupName: 'مطورو الويب العرب', groupAvatar: '#059669', author: 'سارة الخالدي', verified: false, time: '5 س', avatarBg: '#059669', avatarText: 'سا',
+        headline: 'كيف تتعاملون مع تحديات الأداء في React Native؟',
+        fullBody: 'كيف تتعاملون مع تحديات الأداء في React Native؟ لدي تطبيق كبير الحجم ويحتاج إلى تحسين الأداء بشكل ملحوظ.',
+        mediaType: null, userReaction: null, totalReactions: 340, topReactions: ['like', 'love'], commentsCount: 45, sharesCount: 12, expanded: false,
+        comments: [], saved: false, downloaded: false, category: 'tech'
+      },
+      {
+        id: 'post-3', type: 'page', pageName: 'TechCrunch Arabia', pageAvatar: '#ea580c', author: 'TechCrunch Arabia', verified: true, time: '8 س', avatarBg: '#ea580c', avatarText: 'TC',
+        headline: 'أبل تعلن عن أحدث ابتكاراتها في مؤتمر المطورين WWDC 2024!',
+        fullBody: 'أبل تعلن عن أحدث ابتكاراتها في مؤتمر المطورين WWDC 2024! تعرف على أبرز الميزات الجديدة التي ستغير تجربة المستخدم.',
+        mediaType: null, userReaction: null, totalReactions: 5600, topReactions: ['like', 'star'], commentsCount: 1200, sharesCount: 450, expanded: false,
+        comments: [], saved: false, downloaded: false, category: 'fun'
+      }
+    ];
+
+    let activeDockPostId = null;
+    let currentFilter = 'all';
+    let currentProfileName = null;
+    let currentProfileTab = 'all';
+    let currentSavedTab = 'saved';
+    let currentSmartRecall = 'all';
+    let downloadInterval = null;
+    let pipAudioOnly = false;
+
+    function formatArabicNumber(num) {
+      if (num >= 1000) return (num / 1000).toFixed(1).replace('.0', '') + ' ألف';
+      return num.toString();
+    }
+    function getReactionObj(id) { return REACTIONS.find(r => r.id === id) || REACTIONS[0]; }
+
+    function renderPostMediaSVG(mediaType, isExpanded) {
+      const heightClass = isExpanded ? 'h-[260px] sm:h-[320px]' : 'h-[138px] sm:h-[165px]';
+      if (mediaType === 'tech-diagram') {
+        return `<div class="w-full ${heightClass} bg-[#090d16] relative overflow-hidden border-y border-lightBorder dark:border-slateBorder"><svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" class="w-full h-full block"><rect width="800" height="320" fill="#090d16"/><rect x="60" y="45" width="310" height="230" rx="6" fill="#111827" stroke="#ef4444" stroke-width="1.5"/><text x="215" y="75" fill="#f87171" font-size="16" font-weight="700" text-anchor="middle">النمط التقليدي</text><rect x="430" y="45" width="310" height="230" rx="6" fill="#0f172a" stroke="#2563eb" stroke-width="2"/><text x="585" y="75" fill="#60a5fa" font-size="16" font-weight="700" text-anchor="middle">البنية الجراحية</text><text x="585" y="160" fill="#e2e8f0" font-size="15" font-weight="600" text-anchor="middle">+42% مساحة</text></svg></div>`;
+      }
+      return '';
+    }
+
+    function renderFeed() {
+      const container = document.getElementById('feed-container');
+      let visiblePosts = POSTS;
+      if (currentFilter === 'reels') visiblePosts = POSTS.filter(p => p.type === 'reel');
+      else if (currentFilter === 'groups') visiblePosts = POSTS.filter(p => p.type === 'group');
+      else if (currentFilter === 'pages') visiblePosts = POSTS.filter(p => p.type === 'page');
+
+      if (visiblePosts.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center text-[13px] text-slate-500 dark:text-slate-400">لا توجد منشورات في هذا القسم.</div>`;
+        return;
+      }
+
+      container.innerHTML = visiblePosts.map(post => {
+        const activeReactionObj = post.userReaction ? getReactionObj(post.userReaction) : null;
+        const isDockOpen = activeDockPostId === post.id;
+        const microIconsHtml = (post.topReactions || []).slice(0, 3).map((rId, idx) => {
+          const r = getReactionObj(rId);
+          return `<span class="inline-flex items-center justify-center rounded-full ring-1 ring-white dark:ring-slateCard ${idx > 0 ? '-mr-1.5' : ''}" style="z-index:${10 - idx}">${r.svg(17)}</span>`;
+        }).join('');
+
+        if (post.type === 'reel') {
+          return `<article id="${post.id}" class="post-card relative bg-lightCard dark:bg-slateCard">
+            <div class="px-3 pt-2 pb-1.5 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="openProfile('${post.author.replace(/'/g, "\\'")}')">
+                <div class="w-[30px] h-[30px] rounded-[6px] flex items-center justify-center text-white font-bold text-[15px] shrink-0" style="background-color: ${post.avatarBg}">${post.avatarText}</div>
+                <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                  <span class="text-[13px] font-bold truncate hover:underline">${post.author}</span>
+                  ${post.verified ? `<svg class="w-3.5 h-3.5 text-blue-500 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 2.1 3.1-.3.8 3 2.7 1.5-.8 3 1.4 2.7-2.2 2.2.2 3.1-3 .7-1.6 2.6-2.9-.9-2.9.9-1.6-2.6-3-.7.2-3.1-2.2-2.2 1.4-2.7-.8-3 2.7-1.5.8-3 3.1.3L12 2zm-1.2 13.4l5.2-5.2-1.4-1.4-3.8 3.8-1.8-1.8-1.4 1.4 3.2 3.2z"/></svg>` : ''}
+                  <span class="text-[11px] text-slate-400">• ${post.time}</span>
+                </div>
+              </div>
+            </div>
+            <div class="px-3 pb-2">
+              <p class="text-[13.5px] leading-[1.48] text-slate-800 dark:text-slate-100">${post.headline}</p>
+            </div>
+            
+            <!-- مشغل الريلز الاحترافي -->
+            <div class="px-3 pb-2">
+              <div class="relative w-full h-[380px] rounded-[6px] overflow-hidden group bg-black">
+                <img src="${post.mediaUrl}" class="w-full h-full object-cover opacity-80" alt="reel">
+                
+                <!-- أزرار 10 ثواني -->
+                <div class="absolute inset-0 flex items-center justify-center gap-8">
+                  <button class="w-10 h-10 rounded-full bg-black/50 flex items-center justify-center text-white hover:bg-black/70 transition-colors"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/></svg></button>
+                  <button onclick="openPip()" class="w-14 h-14 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/30 hover:bg-white/30 transition-colors"><svg class="w-7 h-7 text-white ml-1" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+                  <button class="w-10 h-10 rounded-full bg-black/50 flex items-center justify-center text-white hover:bg-black/70 transition-colors"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 17l5-5-5-5M6 17l5-5-5-5"/></svg></button>
+                </div>
+
+                <!-- شريط التمرير والوقت -->
+                <div class="absolute bottom-2 left-2 right-2 flex items-center gap-2 text-white text-[10px] font-mono">
+                  <span>12:48</span>
+                  <input type="range" min="0" max="100" value="45" class="flex-1 h-1 accent-blue-500">
+                  <span>0:00</span>
+                </div>
+                
+                <!-- زر الصوت -->
+                <button class="absolute top-2 left-2 w-8 h-8 rounded-full bg-black/50 flex items-center justify-center text-white"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></button>
+              </div>
+            </div>
+
+            <div class="h-[34px] px-3 bg-slate-50 dark:bg-[#0d1320] flex items-center justify-between text-[12px] select-none">
+              <div class="flex items-center gap-1 sm:gap-2 h-full">
+                <button onclick="toggleReactionDock('${post.id}', event)" class="h-[26px] px-2 rounded-[4px] flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/60">
+                  ${getReactionObj('like').svg(18)} <span>تفاعل</span>
+                </button>
+                <button onclick="togglePostExpand('${post.id}')" class="h-[26px] px-2 rounded-[4px] flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:bg-slate-200/60">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                  <span class="font-semibold text-[11.5px]">${formatArabicNumber(post.commentsCount)}</span>
+                </button>
+                <button onclick="savePost('${post.id}')" class="h-[26px] px-2 rounded-[4px] flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 ${post.saved ? 'text-blue-600 dark:text-blue-400' : ''}">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="${post.saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                  <span class="font-semibold text-[11.5px]">حفظ</span>
+                </button>
+                <!-- زر التحميل بصيغة صوت -->
+                <button onclick="downloadAudio('${post.id}')" class="h-[26px] px-2 rounded-[4px] flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 ${post.downloaded ? 'text-green-600 dark:text-green-400' : ''}">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span class="font-semibold text-[11.5px]">MP3</span>
+                </button>
+              </div>
+            </div>
+          </article>`;
+        }
+
+        const isGroup = post.type === 'group';
+        const isPage = post.type === 'page';
+        
+        return `<article id="${post.id}" class="post-card relative bg-lightCard dark:bg-slateCard">
+          <div class="px-3 pt-2 pb-1.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="openProfile('${post.author.replace(/'/g, "\\'")}')">
+              <div class="w-[30px] h-[30px] rounded-[6px] flex items-center justify-center text-white font-bold text-[15px] shrink-0" style="background-color: ${post.avatarBg}">${post.avatarText}</div>
+              <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                <span class="text-[13px] font-bold truncate hover:underline">${post.author}</span>
+                ${post.verified ? `<svg class="w-3.5 h-3.5 text-blue-500 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 2.1 3.1-.3.8 3 2.7 1.5-.8 3 1.4 2.7-2.2 2.2.2 3.1-3 .7-1.6 2.6-2.9-.9-2.9.9-1.6-2.6-3-.7.2-3.1-2.2-2.2 1.4-2.7-.8-3 2.7-1.5.8-3 3.1.3L12 2zm-1.2 13.4l5.2-5.2-1.4-1.4-3.8 3.8-1.8-1.8-1.4 1.4 3.2 3.2z"/></svg>` : ''}
+                ${isGroup ? `<span class="text-[11px] text-slate-400">• في <span class="font-bold text-slate-600 dark:text-slate-300">${post.groupName}</span></span>` : ''}
+                ${isPage ? `<span class="text-[11px] text-slate-400">• صفحة <span class="font-bold text-slate-600 dark:text-slate-300">${post.pageName}</span></span>` : ''}
+                <span class="text-[11px] text-slate-400">• ${post.time}</span>
+              </div>
+            </div>
+            <button onclick="togglePostExpand('${post.id}')" class="h-[26px] px-2 rounded-[4px] text-[11px] font-semibold flex items-center gap-1 border transition-colors shrink-0 ${post.expanded ? 'bg-blue-600 text-white border-blue-500' : 'bg-slate-100 dark:bg-slateElevated text-slate-600 dark:text-slate-300 border-lightBorder dark:border-slateBorder hover:border-blue-500'}">
+              <span>${post.expanded ? 'تصغير' : 'تكبير'}</span>
+            </button>
+          </div>
+          <div onclick="togglePostExpand('${post.id}')" class="px-3 pb-2 cursor-pointer group">
+            <p class="text-[13.5px] leading-[1.48] text-slate-800 dark:text-slate-100 ${post.expanded ? '' : 'clamp-2'}">${post.expanded ? post.fullBody : post.headline}</p>
+            ${!post.expanded ? `<span class="inline-block mt-0.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400 group-hover:underline">عرض النص الكامل...</span>` : ''}
+          </div>
+          ${post.mediaType ? `<div onclick="openLightbox('${post.id}')" class="cursor-zoom-in">${renderPostMediaSVG(post.mediaType, post.expanded)}</div>` : ''}
+          
+          ${isDockOpen ? `<div class="reaction-dock-enter absolute bottom-[38px] right-2 z-30 bg-lightCard dark:bg-slateElevated border border-slate-300 dark:border-slate-600 rounded-[6px] px-2 py-1.5 shadow-xl flex items-center gap-1.5">${REACTIONS.map(r => `<button onclick="selectReaction('${post.id}', '${r.id}')" class="reaction-3d-btn flex flex-col items-center justify-center px-1 py-0.5 rounded-[4px] ${post.userReaction === r.id ? 'bg-blue-600/15 ring-1 ring-blue-500' : ''}">${r.svg(30)}<span class="text-[10px] font-bold mt-0.5 text-slate-700 dark:text-slate-200 leading-none">${r.label}</span></button>`).join('')}</div>` : ''}
+          
+          <div class="h-[34px] px-3 bg-slate-50 dark:bg-[#0d1320] flex items-center justify-between text-[12px] select-none">
+            <div class="flex items-center gap-1 sm:gap-2 h-full">
+              <button onclick="toggleReactionDock('${post.id}', event)" class="h-[26px] px-2 rounded-[4px] flex items-center gap-1.5 font-bold transition-colors ${activeReactionObj ? 'bg-slate-200/80 dark:bg-slateElevated' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/60'}">
+                ${activeReactionObj ? activeReactionObj.svg(18) : getReactionObj('like').svg(18)}
+                <span style="${activeReactionObj ? `color: ${activeReactionObj.color}` : ''}">${activeReactionObj ? activeReactionObj.label : 'تفاعل'}</span>
+              </button>
+              <button onclick="togglePostExpand('${post.id}')" class="h-[26px] px-2 rounded-[4px] flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:bg-slate-200/60">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                <span class="font-semibold text-[11.5px]">${formatArabicNumber(post.commentsCount)}</span>
+              </button>
+              <button onclick="sharePost('${post.id}')" class="h-[26px] px-2 rounded-[4px] flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:bg-slate-200/60">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></svg>
+                <span class="font-semibold text-[11.5px]">${formatArabicNumber(post.sharesCount)}</span>
+              </button>
+              <button onclick="savePost('${post.id}')" class="h-[26px] px-2 rounded-[4px] flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 ${post.saved ? 'text-blue-600 dark:text-blue-400' : ''}">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="${post.saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                <span class="font-semibold text-[11.5px]">حفظ</span>
+              </button>
+              <button onclick="downloadPost('${post.id}')" class="h-[26px] px-2 rounded-[4px] flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 ${post.downloaded ? 'text-green-600 dark:text-green-400' : ''}">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span class="font-semibold text-[11.5px]">تحميل</span>
+              </button>
+            </div>
+            <button onclick="toggleReactionDock('${post.id}', event)" class="flex items-center gap-1.5 h-[26px] px-1.5 rounded-[4px] hover:bg-slate-200/60">
+              <div class="flex items-center">${microIconsHtml}</div>
+              <span class="text-[11.5px] font-bold text-slate-700 dark:text-slate-300">${formatArabicNumber(post.totalReactions)}</span>
+            </button>
+          </div>
+          ${post.expanded ? `
+            <div class="px-3 py-2.5 bg-slate-100/70 dark:bg-[#0a0f1a] border-t border-lightBorder dark:border-slateBorder space-y-2">
+              <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400">أبرز التعليقات (${post.comments.length})</div>
+              <div class="space-y-1.5">
+                ${post.comments.length > 0 ? post.comments.map(c => `<div class="p-2 rounded-[4px] bg-lightCard dark:bg-slateCard border border-lightBorder dark:border-slateBorder"><div class="flex items-center justify-between mb-0.5"><span class="text-[12px] font-bold">${c.author}</span><span class="text-[10px] text-slate-400">${c.time}</span></div><p class="text-[12px] leading-[1.45] text-slate-700 dark:text-slate-300">${c.text}</p></div>`).join('') : `<p class="text-[11.5px] text-slate-400">كن أول من يضيف تعليقاً.</p>`}
+              </div>
+              <form onsubmit="addComment(event, '${post.id}')" class="flex items-center gap-1.5 pt-1">
+                <input id="input-${post.id}" type="text" placeholder="أضف تعليقاً..." class="flex-1 h-[30px] px-2.5 text-[12px] rounded-[4px] bg-lightCard dark:bg-slateCard border border-lightBorder dark:border-slateBorder focus:outline-none focus:border-blue-500 text-slate-900 dark:text-white" />
+                <button type="submit" class="h-[30px] px-3 rounded-[4px] bg-blue-600 text-white text-[12px] font-bold">إرسال</button>
+              </form>
+            </div>` : ''}
+        </article>`;
+      }).join('');
+    }
+
+    // ============ PIP VIDEO PLAYER LOGIC ============
+    function openPip() {
+      document.getElementById('pip-player').classList.add('active');
+      showToast('تم تشغيل المشغل العائم');
+    }
+
+    function closePip(event) {
+      if(event) event.stopPropagation();
+      document.getElementById('pip-player').classList.remove('active');
+    }
+
+    function togglePipAudio(event) {
+      if(event) event.stopPropagation();
+      pipAudioOnly = !pipAudioOnly;
+      const audioUi = document.getElementById('pip-audio-ui');
+      const img = document.getElementById('pip-image');
+      if (pipAudioOnly) {
+        audioUi.classList.remove('hidden');
+        audioUi.classList.add('flex');
+        img.classList.add('opacity-0');
+      } else {
+        audioUi.classList.add('hidden');
+        audioUi.classList.remove('flex');
+        img.classList.remove('opacity-0');
+      }
+    }
+
+    function expandPip() {
+      closePip();
+      setFilter('reels');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ============ SAVED & DOWNLOADS LOGIC ============
+    function openSavedView() {
+      document.getElementById('saved-view').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      currentSavedTab = 'saved';
+      currentSmartRecall = 'all';
+      
+      document.querySelectorAll('.saved-tab').forEach((t, i) => {
+        t.className = 'saved-tab flex-1 h-[40px] text-[12px] font-bold ' + (i === 0 ? 'border-b-2 border-blue-600 text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400 border-b-2 border-transparent');
+      });
+      
+      document.querySelectorAll('.smart-recall-btn').forEach(t => {
+        t.className = 'smart-recall-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slateElevated text-slate-600 dark:text-slate-300 border border-lightBorder dark:border-slateBorder';
+      });
+      document.querySelectorAll('.smart-recall-btn')[0].className = 'smart-recall-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-bold bg-blue-600 text-white border border-blue-600';
+      
+      renderSavedContent();
+    }
+
+    function closeSavedView() {
+      document.getElementById('saved-view').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function switchSavedTab(tab, el) {
+      currentSavedTab = tab;
+      document.querySelectorAll('.saved-tab').forEach(t => {
+        t.className = 'saved-tab flex-1 h-[40px] text-[12px] font-bold text-slate-500 dark:text-slate-400 border-b-2 border-transparent';
+      });
+      el.className = 'saved-tab flex-1 h-[40px] text-[12px] font-bold border-b-2 border-blue-600 text-blue-600 dark:text-blue-400';
+      renderSavedContent();
+    }
+
+    function setSmartRecallFilter(filter, el) {
+      currentSmartRecall = filter;
+      document.querySelectorAll('.smart-recall-btn').forEach(t => {
+        t.className = 'smart-recall-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slateElevated text-slate-600 dark:text-slate-300 border border-lightBorder dark:border-slateBorder';
+      });
+      el.className = 'smart-recall-btn shrink-0 px-3 py-1 rounded-full text-[11px] font-bold bg-blue-600 text-white border border-blue-600';
+      renderSavedContent();
+    }
+
+    function renderSavedContent() {
+      const content = document.getElementById('saved-content');
+      let filtered = [];
+      
+      if (currentSavedTab === 'saved') {
+        filtered = POSTS.filter(p => p.saved);
+      } else {
+        filtered = POSTS.filter(p => p.downloaded);
+      }
+
+      if (currentSmartRecall !== 'all') {
+        filtered = filtered.filter(p => p.category === currentSmartRecall);
+      }
+
+      if (filtered.length === 0) {
+        content.innerHTML = `<div class="p-8 text-center text-[13px] text-slate-500 dark:text-slate-400">${currentSavedTab === 'saved' ? 'لا توجد منشورات محفوظة.' : 'لا توجد تحميلات.'}</div>`;
+        return;
+      }
+
+      content.innerHTML = `<div class="p-3 space-y-3">` + filtered.map(post => `
+        <div class="p-3 rounded-[6px] bg-slate-50 dark:bg-slateElevated border border-lightBorder dark:border-slateBorder flex gap-3 items-start">
+          <div class="w-[32px] h-[32px] rounded-[6px] flex items-center justify-center text-white font-bold text-[14px] shrink-0" style="background-color: ${post.avatarBg}">${post.avatarText}</div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-1 mb-1">
+              <span class="text-[12px] font-bold text-slate-800 dark:text-slate-200">${post.author}</span>
+              <span class="text-[10px] text-slate-400">• ${post.time}</span>
+            </div>
+            <p class="text-[12.5px] leading-[1.5] text-slate-700 dark:text-slate-300 clamp-2">${post.headline}</p>
+            ${post.mediaUrl ? `<div class="mt-2 h-[80px] w-[120px] rounded-[4px] overflow-hidden cursor-pointer" onclick="openLightbox('${post.id}')"><img src="${post.mediaUrl}" class="w-full h-full object-cover"></div>` : ''}
+            <div class="flex gap-2 mt-2">
+               <button onclick="unsavePost('${post.id}')" class="text-[11px] font-bold text-red-500 hover:underline">${currentSavedTab === 'saved' ? 'إزالة من المحفوظات' : 'إزالة من التحميلات'}</button>
+            </div>
+          </div>
+        </div>
+      `).join('') + `</div>`;
+    }
+
+    function savePost(postId) {
+      const post = POSTS.find(p => p.id === postId);
+      if (!post) return;
+      post.saved = !post.saved;
+      renderFeed();
+      showToast(post.saved ? 'تم الحفظ في المحفوظات' : 'تمت الإزالة من المحفوظات');
+      if (!document.getElementById('saved-view').classList.contains('hidden')) renderSavedContent();
+    }
+
+    function unsavePost(postId) {
+      const post = POSTS.find(p => p.id === postId);
+      if (!post) return;
+      if (currentSavedTab === 'saved') post.saved = false;
+      else post.downloaded = false;
+      renderFeed();
+      renderSavedContent();
+      showToast('تمت الإزالة بنجاح');
+    }
+
+    function downloadPost(postId) {
+      const post = POSTS.find(p => p.id === postId);
+      if (!post) return;
+      if (post.downloaded) { showToast('هذا العنصر محمل بالفعل'); return; }
+      
+      const bar = document.getElementById('floating-download-bar');
+      const progressFill = document.getElementById('dl-progress');
+      const dlText = document.getElementById('dl-text');
+      const dlSubtext = document.getElementById('dl-subtext');
+      
+      bar.classList.add('active');
+      progressFill.style.width = '0%';
+      dlText.textContent = 'جاري تحميل ' + post.author;
+      dlSubtext.textContent = '0%';
+      
+      let progress = 0;
+      if (downloadInterval) clearInterval(downloadInterval);
+      
+      downloadInterval = setInterval(() => {
+        progress += Math.random() * 15;
+        if (progress >= 100) {
+          progress = 100;
+          clearInterval(downloadInterval);
+          setTimeout(() => {
+            bar.classList.remove('active');
+            post.downloaded = true;
+            renderFeed();
+            showToast('تم التحميل بنجاح!');
+            if (!document.getElementById('saved-view').classList.contains('hidden')) renderSavedContent();
+          }, 500);
+        }
+        progressFill.style.width = progress + '%';
+        dlSubtext.textContent = Math.floor(progress) + '%';
+      }, 300);
+    }
+
+    function downloadAudio(postId) {
+      const post = POSTS.find(p => p.id === postId);
+      if (!post) return;
+      showToast('جاري استخراج الصوت كملف MP3...');
+      setTimeout(() => {
+        post.downloaded = true;
+        renderFeed();
+        showToast('تم التحميل كصوت MP3 بنجاح!');
+      }, 2000);
+    }
+
+    function closeFloatingBar() {
+      document.getElementById('floating-download-bar').classList.remove('active');
+      if (downloadInterval) clearInterval(downloadInterval);
+    }
+
+    // ============ PROFILE LOGIC ============
+    function openProfile(authorName) {
+      const data = PROFILES[authorName];
+      if (!data) return;
+      currentProfileName = authorName;
+      currentProfileTab = 'all';
+
+      document.getElementById('profile-header-name').textContent = data.name;
+      document.getElementById('profile-name').textContent = data.name;
+      document.getElementById('profile-avatar').style.background = data.avatarBg;
+      document.getElementById('profile-avatar').textContent = data.avatarText;
+      document.getElementById('profile-cover').style.background = data.cover;
+      document.getElementById('profile-bio').textContent = data.bio;
+      document.getElementById('profile-handle').textContent = data.handle;
+      document.getElementById('profile-type').textContent = data.type;
+      document.getElementById('profile-followers').textContent = data.followers;
+      document.getElementById('profile-following').textContent = data.following;
+      document.getElementById('profile-posts-count').textContent = data.postsCount;
+      document.getElementById('profile-verified').classList.toggle('hidden', !data.verified);
+
+      document.querySelectorAll('.profile-tab').forEach((t, i) => {
+        t.className = 'profile-tab flex-1 h-[40px] text-[12px] font-bold ' + (i === 0 ? 'border-b-2 border-blue-600 text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400 border-b-2 border-transparent');
+      });
+
+      renderProfileContent();
+      document.getElementById('profile-view').classList.remove('hidden');
+      document.getElementById('profile-view').scrollTop = 0;
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeProfile() {
+      document.getElementById('profile-view').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function switchProfileTab(tab, el) {
+      currentProfileTab = tab;
+      document.querySelectorAll('.profile-tab').forEach(t => {
+        t.className = 'profile-tab flex-1 h-[40px] text-[12px] font-bold text-slate-500 dark:text-slate-400 border-b-2 border-transparent';
+      });
+      el.className = 'profile-tab flex-1 h-[40px] text-[12px] font-bold border-b-2 border-blue-600 text-blue-600 dark:text-blue-400';
+      renderProfileContent();
+    }
+
+    function renderProfileContent() {
+      const content = document.getElementById('profile-content');
+      const data = PROFILES[currentProfileName];
+      if (!data) return;
+
+      if (currentProfileTab === 'info') {
+        content.innerHTML = `
+          <div class="p-4 space-y-4">
+            <div>
+              <h3 class="text-[13px] font-bold text-slate-800 dark:text-slate-200 mb-2">معلومات الاتصال</h3>
+              <div class="space-y-2">
+                <div class="flex items-center gap-2.5 p-2.5 rounded-[6px] bg-slate-50 dark:bg-slateElevated border border-lightBorder dark:border-slateBorder">
+                  <svg class="w-4 h-4 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                  <div class="flex-1 min-w-0"><div class="text-[10px] text-slate-400 font-semibold">الهاتف</div><div class="text-[12.5px] font-bold text-slate-800 dark:text-slate-200" dir="ltr">${data.contact.phone}</div></div>
+                </div>
+                <div class="flex items-center gap-2.5 p-2.5 rounded-[6px] bg-slate-50 dark:bg-slateElevated border border-lightBorder dark:border-slateBorder">
+                  <svg class="w-4 h-4 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                  <div class="flex-1 min-w-0"><div class="text-[10px] text-slate-400 font-semibold">البريد</div><div class="text-[12.5px] font-bold text-slate-800 dark:text-slate-200" dir="ltr">${data.contact.email}</div></div>
+                </div>
+                ${data.links.map(l => `<div class="flex items-center gap-2.5 p-2.5 rounded-[6px] bg-slate-50 dark:bg-slateElevated border border-lightBorder dark:border-slateBorder"><svg class="w-4 h-4 text-slate-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><div class="flex-1 min-w-0"><div class="text-[10px] text-slate-400 font-semibold">الموقع</div><div class="text-[12.5px] font-bold text-blue-600 dark:text-blue-400" dir="ltr">${l.value}</div></div></div>`).join('')}
+              </div>
+            </div>
+            <div>
+              <h3 class="text-[13px] font-bold text-slate-800 dark:text-slate-200 mb-2">المجتمعات</h3>
+              <div class="space-y-2">
+                ${data.communities.map(c => `<div class="flex items-center gap-2.5 p-2.5 rounded-[6px] bg-slate-50 dark:bg-slateElevated border border-lightBorder dark:border-slateBorder"><div class="w-9 h-9 rounded-[6px] bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shrink-0"><svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="flex-1 min-w-0"><div class="text-[12.5px] font-bold text-slate-800 dark:text-slate-200 truncate">${c.name}</div><div class="text-[10.5px] text-slate-500">${c.members} عضو</div></div></div>`).join('')}
+              </div>
+            </div>
+          </div>`;
+      } else if (currentProfileTab === 'photos') {
+        const photoPosts = POSTS.filter(p => p.author === currentProfileName && p.mediaType);
+        content.innerHTML = `
+          <div class="p-4">
+            ${photoPosts.length > 0 ? `<div class="grid grid-cols-2 gap-2">${photoPosts.map(p => `<div class="aspect-square rounded-[6px] overflow-hidden bg-slate-100 dark:bg-slateElevated cursor-zoom-in" onclick="openLightbox('${p.id}')">${renderPostMediaSVG(p.mediaType, false).replace(/class="w-full[^"]*"/, 'class="w-full h-full"')}</div>`).join('')}</div>` : `<div class="text-center text-[12px] text-slate-400 py-8">لا توجد صور بعد.</div>`}
+          </div>`;
+      } else {
+        const authorPosts = POSTS.filter(p => p.author === currentProfileName);
+        content.innerHTML = `
+          <div class="px-3 pt-2">
+            ${authorPosts.length > 0 ? authorPosts.map(p => `
+              <div class="py-2.5 border-b border-lightBorder dark:border-slateBorder last:border-0">
+                <div class="flex items-start gap-2.5">
+                  <div class="w-[36px] h-[36px] rounded-[6px] flex items-center justify-center text-white font-bold text-[14px] shrink-0" style="background-color: ${p.avatarBg}">${p.avatarText}</div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-1 mb-1">
+                      <span class="text-[12px] font-bold text-slate-800 dark:text-slate-200">${data.name}</span>
+                      <span class="text-[10px] text-slate-400">• ${p.time}</span>
+                    </div>
+                    <p class="text-[12.5px] leading-[1.5] text-slate-700 dark:text-slate-300 clamp-2 mb-2">${p.headline}</p>
+                    ${p.mediaType ? renderPostMediaSVG(p.mediaType, false).replace('h-[138px] sm:h-[165px]', 'h-[100px]') : ''}
+                    <div class="flex items-center gap-3 mt-2 text-[11px] text-slate-500">
+                      <span class="flex items-center gap-1"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>${formatArabicNumber(p.totalReactions)}</span>
+                      <span class="flex items-center gap-1"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>${formatArabicNumber(p.commentsCount)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `).join('') : `<div class="text-center text-[12px] text-slate-400 py-8">لا توجد منشورات.</div>`}
+          </div>`;
+      }
+    }
+
+    // ============ POST INTERACTIONS ============
+    function toggleReactionDock(postId, event) { event.stopPropagation(); activeDockPostId = (activeDockPostId === postId) ? null : postId; renderFeed(); }
+    function selectReaction(postId, reactionId) {
+      const post = POSTS.find(p => p.id === postId); if (!post) return;
+      if (post.userReaction === reactionId) { post.userReaction = null; post.totalReactions -= 1; }
+      else { if (!post.userReaction) post.totalReactions += 1; post.userReaction = reactionId; if (!post.topReactions.includes(reactionId)) post.topReactions = [reactionId, ...post.topReactions.slice(0, 2)]; }
+      activeDockPostId = null; renderFeed();
+    }
+    document.addEventListener('click', () => { if (activeDockPostId !== null) { activeDockPostId = null; renderFeed(); } });
+    function togglePostExpand(postId) { const post = POSTS.find(p => p.id === postId); if (!post) return; post.expanded = !post.expanded; activeDockPostId = null; renderFeed(); }
+    function addComment(event, postId) {
+      event.preventDefault(); const input = document.getElementById(`input-${postId}`); const text = input.value.trim(); if (!text) return;
+      const post = POSTS.find(p => p.id === postId); post.comments.unshift({ author: 'أنت', time: 'الآن', text }); post.commentsCount += 1; renderFeed(); showToast('تم نشر تعليقك');
+    }
+    function sharePost(postId) {
+      const post = POSTS.find(p => p.id === postId); if (post) { post.sharesCount += 1; renderFeed(); }
+      if (navigator.clipboard) { navigator.clipboard.writeText(`https://nabd.app/p/${postId}`).then(() => showToast('تم نسخ الرابط')).catch(() => showToast('فشل النسخ')); }
+      else { showToast('النسخ غير مدعوم'); }
+    }
+    function setFilter(filter) {
+      currentFilter = filter;
+      const tabs = ['all', 'reels', 'groups', 'pages'];
+      tabs.forEach(t => {
+        const tabEl = document.getElementById(`tab-${t}`);
+        if (t === filter) {
+          tabEl.className = 'h-full px-3 border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 transition-colors flex items-center gap-1.5';
+        } else {
+          tabEl.className = 'h-full px-3 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors flex items-center gap-1.5';
+        }
+      });
+      renderFeed();
+    }
+    function toggleTheme() { document.documentElement.classList.toggle('dark'); }
+    function showToast(msg) {
+      const toast = document.getElementById('toast-msg'); toast.textContent = msg; toast.classList.remove('opacity-0'); toast.classList.add('opacity-100');
+      setTimeout(() => { toast.classList.remove('opacity-100'); toast.classList.add('opacity-0'); }, 1800);
+    }
+
+    // ============ LIGHTBOX ============
+    let zoomLevel = 1, panX = 0, panY = 0, isDragging = false, startX = 0, startY = 0;
+    function openLightbox(postId) {
+      const post = POSTS.find(p => p.id === postId); if (!post) return;
+      document.getElementById('lightbox-source').textContent = post.author;
+      if (post.type === 'reel') {
+        document.getElementById('lightbox-content-wrapper').innerHTML = `<div class="w-[94vw] max-w-[900px] border border-[#2d3748] bg-black flex items-center justify-center"><img src="${post.mediaUrl}" class="w-full h-auto max-h-[80vh] object-contain"></div>`;
+      } else {
+        document.getElementById('lightbox-content-wrapper').innerHTML = `<div class="w-[94vw] max-w-[900px] border border-[#2d3748]">${renderPostMediaSVG(post.mediaType, true)}</div>`;
+      }
+      zoomLevel = 1; panX = 0; panY = 0; applyLightboxTransform();
+      document.getElementById('image-lightbox').classList.remove('hidden');
+      document.getElementById('image-lightbox').classList.add('flex');
+    }
+    function closeLightbox() { document.getElementById('image-lightbox').classList.add('hidden'); document.getElementById('image-lightbox').classList.remove('flex'); }
+    function setLightboxZoom(level) { zoomLevel = Math.min(4, Math.max(1, level)); if (zoomLevel === 1) { panX = 0; panY = 0; } applyLightboxTransform(); }
+    function applyLightboxTransform() {
+      document.getElementById('lightbox-content-wrapper').style.transform = `translate(${panX}px, ${panY}px) scale(${zoomLevel})`;
+      document.getElementById('zoom-percentage-badge').textContent = `${Math.round(zoomLevel * 100)}%`;
+    }
+    const viewport = document.getElementById('lightbox-viewport');
+    viewport.addEventListener('wheel', (e) => { e.preventDefault(); setLightboxZoom(zoomLevel + (e.deltaY < 0 ? 0.5 : -0.5)); }, { passive: false });
+    viewport.addEventListener('dblclick', () => setLightboxZoom(zoomLevel > 1 ? 1 : 2.5));
+    viewport.addEventListener('mousedown', (e) => { if (zoomLevel <= 1) return; isDragging = true; startX = e.clientX - panX; startY = e.clientY - panY; });
+    window.addEventListener('mousemove', (e) => { if (!isDragging) return; panX = e.clientX - startX; panY = e.clientY - startY; applyLightboxTransform(); });
+    window.addEventListener('mouseup', () => isDragging = false);
+    viewport.addEventListener('touchstart', (e) => { if (e.touches.length === 1 && zoomLevel > 1) { isDragging = true; startX = e.touches[0].clientX - panX; startY = e.touches[0].clientY - panY; } }, { passive: true });
+    viewport.addEventListener('touchmove', (e) => { if (!isDragging || e.touches.length !== 1) return; panX = e.touches[0].clientX - startX; panY = e.touches[0].clientY - startY; applyLightboxTransform(); }, { passive: true });
+    viewport.addEventListener('touchend', () => isDragging = false);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeLightbox(); closeProfile(); closeSavedView(); closePip(); } });
+
+    renderFeed();
+  </script>
+</body>
+</html>
