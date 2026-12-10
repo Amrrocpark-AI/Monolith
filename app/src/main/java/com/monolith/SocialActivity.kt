@@ -3,13 +3,16 @@ package com.monolith
 
 import android.annotation.SuppressLint
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.view.ViewGroup
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 
 /**
@@ -23,6 +26,16 @@ import androidx.appcompat.app.AppCompatActivity
 class SocialActivity : AppCompatActivity() {
 
     private lateinit var socialWebView: WebView
+
+    private var pendingImageCallback: ValueCallback<Array<Uri>>? = null
+
+    private val imagePickerLauncher =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            pendingImageCallback?.onReceiveValue(
+                uri?.let { arrayOf(it) }
+            )
+            pendingImageCallback = null
+        }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,7 +53,7 @@ class SocialActivity : AppCompatActivity() {
                 javaScriptEnabled = true
                 domStorageEnabled = true
                 allowFileAccess = true
-                allowContentAccess = false
+                allowContentAccess = true
 
                 allowFileAccessFromFileURLs = false
                 allowUniversalAccessFromFileURLs = false
@@ -55,7 +68,30 @@ class SocialActivity : AppCompatActivity() {
             }
 
             webViewClient = WebViewClient()
-            webChromeClient = WebChromeClient()
+
+            webChromeClient = object : WebChromeClient() {
+                override fun onShowFileChooser(
+                    webView: WebView?,
+                    filePathCallback: ValueCallback<Array<Uri>>?,
+                    fileChooserParams: FileChooserParams?
+                ): Boolean {
+                    pendingImageCallback?.onReceiveValue(null)
+                    pendingImageCallback = filePathCallback
+
+                    if (filePathCallback == null) {
+                        return false
+                    }
+
+                    return try {
+                        imagePickerLauncher.launch("image/*")
+                        true
+                    } catch (error: Exception) {
+                        pendingImageCallback?.onReceiveValue(null)
+                        pendingImageCallback = null
+                        false
+                    }
+                }
+            }
         }
 
         setContentView(socialWebView)
@@ -66,7 +102,7 @@ class SocialActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(
             this,
-                        object : OnBackPressedCallback(true) {
+            object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
                     if (::socialWebView.isInitialized &&
                         socialWebView.canGoBack()
@@ -76,11 +112,14 @@ class SocialActivity : AppCompatActivity() {
                         finish()
                     }
                 }
-                        }
+            }
         )
     }
 
     override fun onDestroy() {
+        pendingImageCallback?.onReceiveValue(null)
+        pendingImageCallback = null
+
         if (::socialWebView.isInitialized) {
             socialWebView.stopLoading()
             socialWebView.loadUrl("about:blank")
