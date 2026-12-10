@@ -133,11 +133,12 @@
         <span class="w-2 h-5 bg-blue-600 inline-block rounded-[2px]"></span>
         <h1 class="text-[17px] font-bold tracking-tight leading-none">نبض</h1>
       </div>
-      <nav class="flex items-center h-full mr-2 text-[12px] font-semibold">
-        <button onclick="setFilter('all')" id="tab-all" class="h-full px-2.5 border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 transition-colors">الكل</button>
-        <button onclick="setFilter('expanded')" id="tab-expanded" class="h-full px-2.5 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">موسّع</button>
-        <button onclick="setFilter('saved')" id="tab-saved" class="h-full px-2.5 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">المحفوظات</button>
-      </nav>
+<nav class="flex items-center h-full mr-2 text-[12px] font-semibold gap-1 overflow-x-auto whitespace-nowrap">
+  <button onclick="setFilter('all')" id="tab-all" class="h-full px-2.5 border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 transition-colors">الكل</button>
+  <button onclick="setFilter('reels')" id="tab-reels" class="h-full px-2.5 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">ريلز</button>
+  <button onclick="setFilter('groups')" id="tab-groups" class="h-full px-2.5 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">المجموعات</button>
+  <button onclick="setFilter('pages')" id="tab-pages" class="h-full px-2.5 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">الصفحات</button>
+</nav>
     </div>
 
     <div class="flex items-center gap-1.5">
