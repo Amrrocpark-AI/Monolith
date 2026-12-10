@@ -1088,7 +1088,8 @@
   function openQRShare() { document.querySelectorAll('.view').forEach(v => v.classList.remove('active')); document.getElementById('qrShareView').classList.add('active'); }
   function closeQRShare() { document.getElementById('qrShareView').classList.remove('active'); document.getElementById('profileView').classList.add('active'); }
   function copyQRCode() { alert('تم نسخ الرابط'); }
-      let profileAvatarObjectUrl = null;
+  let profileAvatarObjectUrl = null;
+  let profileCoverObjectUrl = null;
 
   function openProfileMediaDB() {
     return new Promise((resolve, reject) => {
@@ -1116,23 +1117,69 @@
     document.getElementById('profileAvatarImg').src = profileAvatarObjectUrl;
   }
 
-  async function loadSavedProfileAvatar() {
+  function displayProfileCover(blob) {
+    if (profileCoverObjectUrl) {
+      URL.revokeObjectURL(profileCoverObjectUrl);
+    }
+
+    profileCoverObjectUrl = URL.createObjectURL(blob);
+
+    const cover = document.querySelector('.profile-cover');
+    cover.style.backgroundImage = `url("${profileCoverObjectUrl}")`;
+    cover.style.backgroundSize = 'cover';
+    cover.style.backgroundPosition = 'center';
+  }
+
+  async function loadSavedProfileMedia() {
     try {
       const db = await openProfileMediaDB();
       const transaction = db.transaction('media', 'readonly');
-      const request = transaction.objectStore('media').get('profile-avatar');
+      const store = transaction.objectStore('media');
 
-      request.onsuccess = function() {
-        if (request.result instanceof Blob) {
-          displayProfileAvatar(request.result);
+      const avatarRequest = store.get('profile-avatar');
+      const coverRequest = store.get('profile-cover');
+
+      avatarRequest.onsuccess = function() {
+        if (avatarRequest.result instanceof Blob) {
+          displayProfileAvatar(avatarRequest.result);
         }
-        db.close();
       };
 
-      request.onerror = () => db.close();
+      coverRequest.onsuccess = function() {
+        if (coverRequest.result instanceof Blob) {
+          displayProfileCover(coverRequest.result);
+        }
+      };
+
+      transaction.oncomplete = () => db.close();
+      transaction.onerror = () => db.close();
     } catch (error) {
-      console.error('Profile avatar loading failed:', error);
+      console.error('Profile media loading failed:', error);
     }
+  }
+
+  async function saveProfileMedia(key, file) {
+    const db = await openProfileMediaDB();
+
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction('media', 'readwrite');
+      transaction.objectStore('media').put(file, key);
+
+      transaction.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+
+      transaction.onerror = () => {
+        db.close();
+        reject(transaction.error);
+      };
+
+      transaction.onabort = () => {
+        db.close();
+        reject(transaction.error);
+      };
+    });
   }
 
   document.getElementById('profileAvatarFileInput').addEventListener('change', async function(event) {
@@ -1145,27 +1192,38 @@
       return;
     }
 
-    displayProfileAvatar(file);
-
     try {
-      const db = await openProfileMediaDB();
-      const transaction = db.transaction('media', 'readwrite');
-
-      transaction.objectStore('media').put(file, 'profile-avatar');
-
-      transaction.oncomplete = () => db.close();
-      transaction.onerror = () => {
-        db.close();
-        alert('تعذر حفظ الصورة على الجهاز');
-      };
+      await saveProfileMedia('profile-avatar', file);
+      displayProfileAvatar(file);
     } catch (error) {
-      alert('تعذر الوصول إلى مساحة حفظ الصور');
+      alert('تعذر حفظ صورة البروفايل على الجهاز');
       console.error(error);
     }
 
     event.target.value = '';
   });
 
-  loadSavedProfileAvatar();
+  document.getElementById('profileCoverFileInput').addEventListener('change', async function(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      alert('الملف المختار ليس صورة صالحة');
+      event.target.value = '';
+      return;
+    }
+
+    try {
+      await saveProfileMedia('profile-cover', file);
+      displayProfileCover(file);
+    } catch (error) {
+      alert('تعذر حفظ صورة الغلاف على الجهاز');
+      console.error(error);
+    }
+
+    event.target.value = '';
+  });
+
+  loadSavedProfileMedia();
   renderSentRequests();
 </script>
