@@ -1076,5 +1076,28 @@
   function openQRShare() { document.querySelectorAll('.view').forEach(v => v.classList.remove('active')); document.getElementById('qrShareView').classList.add('active'); }
   function closeQRShare() { document.getElementById('qrShareView').classList.remove('active'); document.getElementById('profileView').classList.add('active'); }
   function copyQRCode() { alert('تم نسخ الرابط'); }
+    let profileAvatarObjectUrl = null;
+
+  document.getElementById('profileAvatarFileInput').addEventListener('change', function(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      alert('الملف المختار ليس صورة صالحة');
+      event.target.value = '';
+      return;
+    }
+
+    if (profileAvatarObjectUrl) {
+      URL.revokeObjectURL(profileAvatarObjectUrl);
+    }
+
+    profileAvatarObjectUrl = URL.createObjectURL(file);
+    currentUser.img = profileAvatarObjectUrl;
+    document.getElementById('profileAvatarImg').src = profileAvatarObjectUrl;
+
+    event.target.value = '';
+  });
+
   renderSentRequests();
 </script>
