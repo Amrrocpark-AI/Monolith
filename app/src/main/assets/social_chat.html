@@ -593,19 +593,7 @@
       <div class="role-list" id="roleList"></div>
     </div>
   </div>
-
-  <div class="create-event-modal" id="createEventModal" onclick="closeCreateEvent(event)">
-    <div class="create-event-panel" onclick="event.stopPropagation()">
-      <div class="create-event-header"><div class="create-event-header-title">إنشاء فعالية</div><button style="background:transparent;border:none;color:var(--text-main);" onclick="document.getElementById('createEventModal').classList.remove('active')">إغلاق</button></div>
-      <div style="padding: 20px;">
-        <div class="form-group"><label>اسم الفعالية</label><input class="modal-input" placeholder="مثال: بطولة X.O"></div>
-        <div class="form-group"><label>نوع اللعبة</label><select class="modal-input" style="background:var(--bg-surface)"><option>X.O</option><option>حجر ورقة مقص</option></select></div>
-        <div class="form-group"><label>الجائزة (XP)</label><input class="modal-input" type="number" value="500"></div>
-        <button class="event-btn" onclick="document.getElementById('createEventModal').classList.remove('active')">إنشاء الآن</button>
-      </div>
-    </div>
-  </div>
-
+  
   <div class="settings-modal" id="settingsModal" onclick="closeSettings(event)">
     <div class="settings-panel" onclick="event.stopPropagation()">
       <div class="settings-title">تخصيص التطبيق</div>
