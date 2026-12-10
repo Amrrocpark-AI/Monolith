@@ -133,11 +133,23 @@
         <span class="w-2 h-5 bg-blue-600 inline-block rounded-[2px]"></span>
         <h1 class="text-[17px] font-bold tracking-tight leading-none">نبض</h1>
       </div>
-<nav class="flex items-center h-full mr-2 text-[12px] font-semibold gap-1 overflow-x-auto whitespace-nowrap">
-  <button onclick="setFilter('all')" id="tab-all" class="h-full px-2.5 border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 transition-colors">الكل</button>
-  <button onclick="setFilter('reels')" id="tab-reels" class="h-full px-2.5 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">ريلز</button>
-  <button onclick="setFilter('groups')" id="tab-groups" class="h-full px-2.5 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">المجموعات</button>
-  <button onclick="setFilter('pages')" id="tab-pages" class="h-full px-2.5 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors">الصفحات</button>
+<nav class="flex items-center h-full mr-2 text-[13px] font-semibold gap-1 overflow-x-auto whitespace-nowrap">
+  <button onclick="setFilter('all')" id="tab-all" class="h-full px-3 border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 transition-colors flex items-center gap-1.5">
+    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    <span>الكل</span>
+  </button>
+  <button onclick="setFilter('reels')" id="tab-reels" class="h-full px-3 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors flex items-center gap-1.5">
+    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 3l14 9-14 9V3z"/></svg>
+    <span>ريلز</span>
+  </button>
+  <button onclick="setFilter('groups')" id="tab-groups" class="h-full px-3 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors flex items-center gap-1.5">
+    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    <span>المجموعات</span>
+  </button>
+  <button onclick="setFilter('pages')" id="tab-pages" class="h-full px-3 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors flex items-center gap-1.5">
+    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+    <span>الصفحات</span>
+  </button>
 </nav>
     </div>
 
