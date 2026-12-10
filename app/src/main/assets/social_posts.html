@@ -894,10 +894,13 @@
   tabs.forEach(t => {
     const el = document.getElementById(`tab-${t}`);
     if (!el) return;
+
+    const base = 'h-full px-3 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap';
+
     if (t === filter) {
-      el.className = 'h-full px-2.5 border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 transition-colors';
+      el.className = `${base} border-blue-600 text-blue-600 dark:text-blue-400`;
     } else {
-      el.className = 'h-full px-2.5 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors';
+      el.className = `${base} border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white`;
     }
   });
   renderFeed();
