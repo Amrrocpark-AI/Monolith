@@ -1076,9 +1076,54 @@
   function openQRShare() { document.querySelectorAll('.view').forEach(v => v.classList.remove('active')); document.getElementById('qrShareView').classList.add('active'); }
   function closeQRShare() { document.getElementById('qrShareView').classList.remove('active'); document.getElementById('profileView').classList.add('active'); }
   function copyQRCode() { alert('تم نسخ الرابط'); }
-    let profileAvatarObjectUrl = null;
+      let profileAvatarObjectUrl = null;
 
-  document.getElementById('profileAvatarFileInput').addEventListener('change', function(event) {
+  function openProfileMediaDB() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open('MonolithProfileMedia', 1);
+
+      request.onupgradeneeded = function() {
+        const db = request.result;
+        if (!db.objectStoreNames.contains('media')) {
+          db.createObjectStore('media');
+        }
+      };
+
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  function displayProfileAvatar(blob) {
+    if (profileAvatarObjectUrl) {
+      URL.revokeObjectURL(profileAvatarObjectUrl);
+    }
+
+    profileAvatarObjectUrl = URL.createObjectURL(blob);
+    currentUser.img = profileAvatarObjectUrl;
+    document.getElementById('profileAvatarImg').src = profileAvatarObjectUrl;
+  }
+
+  async function loadSavedProfileAvatar() {
+    try {
+      const db = await openProfileMediaDB();
+      const transaction = db.transaction('media', 'readonly');
+      const request = transaction.objectStore('media').get('profile-avatar');
+
+      request.onsuccess = function() {
+        if (request.result instanceof Blob) {
+          displayProfileAvatar(request.result);
+        }
+        db.close();
+      };
+
+      request.onerror = () => db.close();
+    } catch (error) {
+      console.error('Profile avatar loading failed:', error);
+    }
+  }
+
+  document.getElementById('profileAvatarFileInput').addEventListener('change', async function(event) {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
 
@@ -1088,16 +1133,27 @@
       return;
     }
 
-    if (profileAvatarObjectUrl) {
-      URL.revokeObjectURL(profileAvatarObjectUrl);
-    }
+    displayProfileAvatar(file);
 
-    profileAvatarObjectUrl = URL.createObjectURL(file);
-    currentUser.img = profileAvatarObjectUrl;
-    document.getElementById('profileAvatarImg').src = profileAvatarObjectUrl;
+    try {
+      const db = await openProfileMediaDB();
+      const transaction = db.transaction('media', 'readwrite');
+
+      transaction.objectStore('media').put(file, 'profile-avatar');
+
+      transaction.oncomplete = () => db.close();
+      transaction.onerror = () => {
+        db.close();
+        alert('تعذر حفظ الصورة على الجهاز');
+      };
+    } catch (error) {
+      alert('تعذر الوصول إلى مساحة حفظ الصور');
+      console.error(error);
+    }
 
     event.target.value = '';
   });
 
+  loadSavedProfileAvatar();
   renderSentRequests();
 </script>
