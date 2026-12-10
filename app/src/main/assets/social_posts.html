@@ -484,16 +484,16 @@
     }
 
     function renderFeed() {
-      const container = document.getElementById('feed-container');
-      const hasAnyExpanded = POSTS.some(p => p.expanded);
-      let visiblePosts = POSTS;
-      if (currentFilter === 'expanded') visiblePosts = POSTS.filter(p => p.expanded);
-      else if (currentFilter === 'saved') visiblePosts = POSTS.filter(p => p.saved);
+  const container = document.getElementById('feed-container');
+  const hasAnyExpanded = POSTS.some(p => p.expanded);
+  let visiblePosts = currentFilter === 'all'
+    ? POSTS
+    : POSTS.filter(p => p.type === currentFilter);
 
-      if (visiblePosts.length === 0) {
-        container.innerHTML = `<div class="p-10 text-center text-[13px] text-slate-500 dark:text-slate-400">لا توجد منشورات في هذا القسم حالياً.</div>`;
-        return;
-      }
+  if (visiblePosts.length === 0) {
+    container.innerHTML = `<div class="p-10 text-center text-[13px] text-slate-500 dark:text-slate-400">لا توجد منشورات في هذا القسم حالياً.</div>`;
+    return;
+  }
 
       container.innerHTML = visiblePosts.map(post => {
         const activeReactionObj = post.userReaction ? getReactionObj(post.userReaction) : null;
