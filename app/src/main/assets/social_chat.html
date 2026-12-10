@@ -746,10 +746,11 @@
   function renderProfile(user, isMe) {
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.getElementById('profileView').classList.add('active');
-        document.getElementById('profileTitle').textContent = isMe ? 'ملفي الشخصي' : 'الملف الشخصي';
+    document.getElementById('profileTitle').textContent = isMe ? 'ملفي الشخصي' : 'الملف الشخصي';
     document.getElementById('profileName').textContent = user.name;
     document.getElementById('profileAvatarImg').src = user.img;
     document.getElementById('profileAvatarEditButton').style.display = isMe ? 'flex' : 'none';
+    document.getElementById('profileCoverEditButton').style.display = isMe ? 'flex' : 'none';
     document.getElementById('profileHandle').textContent = '@' + user.handle;
     document.getElementById('profileBio').textContent = user.bio;
     const actionsContainer = document.getElementById('profileActionsContainer');
