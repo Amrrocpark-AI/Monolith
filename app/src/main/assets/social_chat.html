@@ -1005,8 +1005,6 @@
   floatingCall.addEventListener('pointerup', (e) => { isDragging = false; floatingCall.releasePointerCapture(e.pointerId); });
 
   // --- CREATE EVENT & GROUP ---
-  function openCreateEvent() { document.getElementById('createEventModal').classList.add('active'); }
-  function closeCreateEvent(e) { if (e.target.id === 'createEventModal') document.getElementById('createEventModal').classList.remove('active'); }
   function openCreateGroup() { selectedFriends = []; document.getElementById('friendSelectionGrid').innerHTML = mockFriends.map(f => `<div class="friend-opt" onclick="toggleFriend(${f.id}, this)"><img src="${f.img}"><div class="check"><svg viewBox="0 0 24 24" style="width:12px;height:12px;stroke:#000;"><use href="#i-check"/></svg></div><span>${f.name}</span></div>`).join(''); document.getElementById('createGroupModal').classList.add('active'); }
   function closeCreateGroup(e) { if (e.target.id === 'createGroupModal') document.getElementById('createGroupModal').classList.remove('active'); }
   function toggleFriend(id, el) { if (selectedFriends.includes(id)) { selectedFriends = selectedFriends.filter(f => f !== id); el.classList.remove('selected'); } else { selectedFriends.push(id); el.classList.add('selected'); } }
