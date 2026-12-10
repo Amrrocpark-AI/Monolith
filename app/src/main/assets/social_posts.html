@@ -877,18 +877,18 @@
     }
 
     function setFilter(filter) {
-      currentFilter = filter;
-      const tabs = ['all', 'expanded', 'saved'];
-      tabs.forEach(t => {
-        const el = document.getElementById(`tab-${t}`);
-        if (!el) return;
-        if (t === filter) {
-          el.className = 'h-full px-2.5 border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 transition-colors';
-        } else {
-          el.className = 'h-full px-2.5 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors';
-        }
-      });
-      renderFeed();
+  currentFilter = filter;
+  const tabs = ['all', 'reels', 'groups', 'pages'];
+  tabs.forEach(t => {
+    const el = document.getElementById(`tab-${t}`);
+    if (!el) return;
+    if (t === filter) {
+      el.className = 'h-full px-2.5 border-b-2 border-blue-600 text-blue-600 dark:text-blue-400 transition-colors';
+    } else {
+      el.className = 'h-full px-2.5 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors';
+    }
+  });
+  renderFeed();
     }
 
     function toggleDensityMode() {
