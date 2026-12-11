@@ -729,13 +729,40 @@
   ];
   let sentRequestsList = [...srInitialData]; let srSelected = new Set(); let srSelectionMode = false; let srFilter = 'all'; let srSearch = ''; let srUndoBuffer = null; let srUndoTimer = null;
 
-    // --- NAVIGATION ---
+      // --- NAVIGATION ---
   function switchTab(viewName, el) {
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
     if(viewName === 'chats') document.getElementById('chatsView').classList.add('active');
     if(viewName === 'calls') document.getElementById('callsView').classList.add('active');
     if(viewName === 'posts') document.getElementById('eventsView').classList.add('active');
+
+    if(viewName === 'updates') {
+      let managementView = document.getElementById('updatesView');
+
+      if(!managementView) {
+        managementView = document.createElement('div');
+        managementView.id = 'updatesView';
+        managementView.className = 'view';
+        managementView.setAttribute('aria-label', 'مركز إدارة الصفحات والمجموعات');
+
+        const frame = document.createElement('iframe');
+        frame.src = 'social_management_center.html';
+        frame.title = 'مركز إدارة الصفحات والمجموعات';
+        frame.loading = 'eager';
+        frame.style.cssText = 'position:absolute;top:0;right:0;width:100%;height:calc(100% - 70px - env(safe-area-inset-bottom));border:0;background:#fff;';
+
+        managementView.appendChild(frame);
+        document.getElementById('app').insertBefore(
+          managementView,
+          document.getElementById('mainBottomNav')
+        );
+      }
+
+      managementView.classList.add('active');
+    }
+
     if(el) el.classList.add('active');
   }
 
