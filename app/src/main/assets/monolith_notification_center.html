@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مركز الإشعارات - مطابقة تامة للنقاط</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f8fafc;
+            font-family: 'Cairo', sans-serif;
+            overflow: hidden;
+        }
+
+        .hub-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            aspect-ratio: 1 / 1;
+        }
+
+        svg.main-svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            overflow: visible;
+        }
+
+        .network-rotate {
+            animation: spin 90s linear infinite;
+            transform-origin: 250px 250px;
+        }
+
+        .hub-container:hover .network-rotate {
+            animation-play-state: paused;
+        }
+
+        .numbers-rotate {
+            animation: spin 90s linear infinite;
+            transform-origin: 250px 250px;
+        }
+        .hub-container:hover .numbers-rotate {
+            animation-play-state: paused;
+        }
+
+        .center-pulse {
+            animation: pulse 3s ease-in-out infinite;
+            transform-origin: 250px 250px;
+        }
+
+        .node {
+            cursor: pointer;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .node:hover {
+            transform: scale(1.15);
+        }
+
+        .node.has-notification .node-core {
+            fill: #ff4757;
+            animation: alertPulse 1.5s infinite alternate;
+        }
+        
+        .node.has-notification .node-ring {
+            stroke: #ff4757;
+            opacity: 0.8;
+        }
+
+        .data-line-flow {
+            stroke-dasharray: 6 12;
+            animation: dash 2s linear infinite;
+        }
+
+        .notification-card {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid #5df7de;
+            border-radius: 15px;
+            padding: 15px 20px;
+            box-shadow: 0 10px 30px rgba(93, 247, 222, 0.3);
+            pointer-events: none;
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.8);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center;
+            min-width: 180px;
+            z-index: 10;
+        }
+
+        .notification-card.active {
+            opacity: 1;
+            transform: translate(-50%, -120%) scale(1);
+            pointer-events: auto;
+        }
+
+        .notification-card h4 { margin: 0 0 5px 0; color: #0a1c1a; font-size: 16px; }
+        .notification-card p { margin: 0; color: #555; font-size: 13px; }
+        .notification-card .badge {
+            display: inline-block;
+            background: #ff4757; color: white; padding: 2px 10px;
+            border-radius: 20px; font-size: 12px; margin-bottom: 8px; font-weight: bold;
+        }
+
+        .center-icon-group {
+            cursor: pointer;
+        }
+
+        .icon-stroke-dark { stroke: #173838; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+        .icon-fill-teal { fill: #7de3da; stroke: #173838; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+        .icon-fill-white { fill: #ffffff; stroke: #173838; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+
+        .chart-arc {
+            fill: none;
+            stroke-width: 8;
+            stroke-linecap: round;
+            transition: stroke-dasharray 0.5s ease;
+        }
+
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes spin-reverse { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+        @keyframes pulse { 0% { transform: scale(1); opacity: 0.8; } 50% { transform: scale(1.03); opacity: 1; } 100% { transform: scale(1); opacity: 0.8; } }
+        @keyframes alertPulse { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(1.2); opacity: 1; } }
+        @keyframes dash { to { stroke-dashoffset: -18; } }
+    </style>
+</head>
+<body>
+
+    <div class="hub-container" id="hub">
+        <svg class="main-svg" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <radialGradient id="centerSphere" cx="40%" cy="40%" r="60%">
+                    <stop offset="0%" stop-color="#7dffeb" />
+                    <stop offset="50%" stop-color="#2ee6d6" />
+                    <stop offset="100%" stop-color="#1ab8aa" />
+                </radialGradient>
+                <radialGradient id="centerHalo" cx="50%" cy="50%" r="50%">
+                    <stop offset="60%" stop-color="#5df7de" stop-opacity="0.5" />
+                    <stop offset="100%" stop-color="#5df7de" stop-opacity="0" />
+                </radialGradient>
+                <filter id="glow">
+                    <feGaussianBlur stdDeviation="4" result="blur" />
+                    <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                </filter>
+            </defs>
+
+            <g class="network-rotate">
+                <g stroke="#60f2df" stroke-width="1.5" opacity="0.3">
+                    <line x1="250" y1="250" x2="250" y2="80" />
+                    <line x1="250" y1="250" x2="370" y2="130" />
+                    <line x1="250" y1="250" x2="420" y2="250" />
+                    <line x1="250" y1="250" x2="370" y2="370" />
+                    <line x1="250" y1="250" x2="250" y2="420" />
+                    <line x1="250" y1="250" x2="130" y2="370" />
+                    <line x1="250" y1="250" x2="80" y2="250" />
+                    <line x1="250" y1="250" x2="130" y2="130" />
+
+                    <line x1="250" y1="80" x2="370" y2="130" />
+                    <line x1="370" y1="130" x2="420" y2="250" />
+                    <line x1="420" y1="250" x2="370" y2="370" />
+                    <line x1="370" y1="370" x2="250" y2="420" />
+                    <line x1="250" y1="420" x2="130" y2="370" />
+                    <line x1="130" y1="370" x2="80" y2="250" />
+                    <line x1="80" y1="250" x2="130" y2="130" />
+                    <line x1="130" y1="130" x2="250" y2="80" />
+                </g>
+
+                <g id="dynamic-lines" stroke="#5df7de" stroke-width="2" opacity="0.8"></g>
+                <g id="nodes-container"></g>
+            </g>
+
+            <g class="center-pulse">
+                <circle cx="250" cy="250" r="75" fill="url(#centerHalo)" />
+                <circle cx="250" cy="250" r="50" fill="none" stroke="#0a1c1a" stroke-width="9" />
+                <circle cx="250" cy="250" r="45" fill="url(#centerSphere)" filter="url(#glow)" />
+                
+                <g id="inner-chart" transform="translate(250, 250)"></g>
+
+                <!-- 1. أيقونة المجموعة (أعلى) - نقطة بيضاء -->
+                <g class="center-icon-group" id="icon-group" transform="translate(250, 232) scale(0.35)">
+                    <g transform="translate(-32, -32)">
+                        <circle cx="32" cy="20" r="8" class="icon-fill-teal" />
+                        <path d="M 18 48 C 18 38, 24 34, 32 34 C 40 34, 46 38, 46 48 Z" class="icon-fill-teal" />
+                        <circle cx="14" cy="28" r="6" class="icon-stroke-dark" />
+                        <path d="M 6 46 C 6 38, 9 34, 14 34" class="icon-stroke-dark" />
+                        <circle cx="50" cy="28" r="6" class="icon-stroke-dark" />
+                        <path d="M 58 46 C 58 38, 55 34, 50 34" class="icon-stroke-dark" />
+                        
+                        <!-- النقطة البيضاء (مطابقة لكودك) -->
+                        <circle cx="60" cy="4" r="6" fill="#ffffff" stroke="#173838" stroke-width="1" />
+                    </g>
+                </g>
+
+                <!-- 2. أيقونة الراية/الصفحة (يسار) - نقطة داكنة -->
+                <g class="center-icon-group" id="icon-page" transform="translate(233, 262) scale(0.35)">
+                    <g transform="translate(-32, -32)">
+                        <line x1="12" y1="16" x2="12" y2="52" class="icon-stroke-dark" />
+                        <path d="M 12 44 V 18 C 12 15.8 13.8 14 16 14 H 52 C 54.2 14 56 15.8 56 18 V 40 C 56 42.2 54.2 44 52 44 H 12 Z" class="icon-fill-teal" />
+                        <rect x="22" y="22" width="24" height="8" rx="4" class="icon-fill-white" stroke-width="3" />
+                        <line x1="22" y1="36" x2="38" y2="36" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+                        
+                        <!-- النقطة الداكنة (مطابقة لكودك) -->
+                        <circle cx="60" cy="4" r="6" fill="#4a4a4a" />
+                    </g>
+                </g>
+
+                <!-- 3. أيقونة البروفايل/التفاعل (يمين) - نقطة حمراء -->
+                <g class="center-icon-group" id="icon-interaction" transform="translate(267, 262) scale(0.35)">
+                    <g transform="translate(-32, -32)">
+                        <rect x="10" y="10" width="44" height="44" rx="14" class="icon-fill-white" />
+                        <circle cx="32" cy="22" r="8" class="icon-fill-teal" />
+                        <path d="M 16 44 C 16 36, 22 32, 32 32 C 42 32, 48 36, 48 44 C 48 48.5, 44.5 52, 32 52 C 19.5 52, 16 48.5, 16 44 Z" class="icon-fill-teal" />
+                        
+                        <!-- النقطة الحمراء (مطابقة لكودك) -->
+                        <circle cx="60" cy="4" r="6" fill="#ff3b30" />
+                    </g>
+                </g>
+            </g>
+
+            <g id="numbers-container" class="numbers-rotate"></g>
+
+        </svg>
+
+        <div class="notification-card" id="notif-card">
+            <div class="badge" id="notif-badge">3 جديدة</div>
+            <h4 id="notif-title">اسم المجموعة</h4>
+            <p id="notif-desc">لديك إشعارات جديدة بانتظارك</p>
+        </div>
+    </div>
+
+    <script>
+        const nodesData = [
+            { id: 1, type: "group", name: "مجموعة المبرمجين", desc: "3 رسائل جديدة من أحمد", hasNew: true, count: 3, angle: -90 },
+            { id: 2, type: "page", name: "صفحة التصميم", desc: "منشور جديد تم إعجابه", hasNew: true, count: 1, angle: -45 },
+            { id: 3, type: "group", name: "العائلة", desc: "تم إضافة صورة جديدة", hasNew: true, count: 2, angle: 0 },
+            { id: 4, type: "page", name: "أخبار التقنية", desc: "5 أخبار عاجلة", hasNew: true, count: 5, angle: 45 },
+            { id: 5, type: "interaction", name: "الرياضة", desc: "نتيجة المباراة انتهت", hasNew: false, count: 0, angle: 90 },
+            { id: 6, type: "group", name: "الأصدقاء المقربون", desc: "رسالة من سارة", hasNew: true, count: 3, angle: 135 },
+            { id: 7, type: "interaction", name: "التسوق", desc: "خصم 50% على طلبك", hasNew: true, count: 1, angle: 180 },
+            { id: 8, type: "page", name: "الموسيقى", desc: "ألبوم جديد متاح", hasNew: false, count: 0, angle: -135 }
+        ];
+
+        const centerX = 250, centerY = 250, radius = 170;
+        const nodesContainer = document.getElementById('nodes-container');
+        const dynamicLines = document.getElementById('dynamic-lines');
+        const numbersContainer = document.getElementById('numbers-container');
+        const card = document.getElementById('notif-card');
+        const badge = document.getElementById('notif-badge');
+        const title = document.getElementById('notif-title');
+        const desc = document.getElementById('notif-desc');
+        const innerChart = document.getElementById('inner-chart');
+
+        function polarToCartesian(cx, cy, r, angleDeg) {
+            const rad = angleDeg * Math.PI / 180;
+            return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+        }
+
+        function renderInnerChart() {
+            innerChart.innerHTML = '';
+            
+            const totals = { group: 0, page: 0, interaction: 0 };
+            nodesData.forEach(n => {
+                if (n.hasNew) totals[n.type] += n.count;
+            });
+            const total = totals.group + totals.page + totals.interaction;
+            
+            if (total === 0) return;
+
+            // تم توحيد الألوان مع النقاط الجديدة
+            const colors = {
+                group: '#4a4a4a',       // داكن (مطابق للنقطة)
+                page: '#ffffff',        // أبيض (مطابق للنقطة)
+                interaction: '#ff3b30'  // أحمر (مطابق للنقطة)
+            };
+
+            const chartRadius = 40;
+            const circumference = 2 * Math.PI * chartRadius;
+            
+            let currentOffset = 0;
+            const gap = 8;
+
+            const order = ['group', 'page', 'interaction'];
+
+            order.forEach(type => {
+                const count = totals[type];
+                if (count === 0) return;
+
+                const fraction = count / total;
+                const arcLength = (fraction * circumference) - gap;
+                const finalArcLength = Math.max(arcLength, 2); 
+
+                const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                circle.setAttribute("cx", "0");
+                circle.setAttribute("cy", "0");
+                circle.setAttribute("r", chartRadius);
+                circle.setAttribute("class", "chart-arc");
+                circle.setAttribute("stroke", colors[type]);
+                
+                circle.setAttribute("stroke-dasharray", `${finalArcLength} ${circumference - finalArcLength}`);
+                circle.setAttribute("stroke-dashoffset", -currentOffset);
+                circle.setAttribute("transform", "rotate(-90)");
+
+                innerChart.appendChild(circle);
+
+                currentOffset += (fraction * circumference);
+            });
+        }
+
+        function renderHub() {
+            nodesContainer.innerHTML = '';
+            dynamicLines.innerHTML = '';
+            numbersContainer.innerHTML = '';
+
+            nodesData.forEach(node => {
+                const pos = polarToCartesian(centerX, centerY, radius, node.angle);
+                
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("class", `node ${node.hasNew ? 'has-notification' : ''}`);
+                g.setAttribute("transform", `translate(${pos.x}, ${pos.y})`);
+                g.dataset.id = node.id;
+
+                const halo = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                halo.setAttribute("cx", "0"); halo.setAttribute("cy", "0"); halo.setAttribute("r", "24");
+                halo.setAttribute("fill", node.hasNew ? "#ff4757" : "#5df7de");
+                halo.setAttribute("opacity", "0.3"); halo.setAttribute("class", "node-halo");
+
+                const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                ring.setAttribute("cx", "0"); ring.setAttribute("cy", "0"); ring.setAttribute("r", "16");
+                ring.setAttribute("fill", "none"); ring.setAttribute("stroke", "#0a1c1a");
+                ring.setAttribute("stroke-width", "6"); ring.setAttribute("class", "node-ring");
+
+                const core = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                core.setAttribute("cx", "0"); core.setAttribute("cy", "0"); core.setAttribute("r", "9");
+                core.setAttribute("fill", node.hasNew ? "#ff4757" : "#5df7de");
+                core.setAttribute("class", "node-core");
+
+                g.appendChild(halo);
+                g.appendChild(ring);
+                g.appendChild(core);
+
+                if (node.hasNew && node.count > 0) {
+                    const badgeCircle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    badgeCircle.setAttribute("cx", "16"); badgeCircle.setAttribute("cy", "-16"); badgeCircle.setAttribute("r", "9");
+                    badgeCircle.setAttribute("fill", "#ffffff"); badgeCircle.setAttribute("stroke", "#ff4757");
+                    badgeCircle.setAttribute("stroke-width", "1.5");
+                    g.appendChild(badgeCircle);
+                }
+                
+                g.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    showNotification(node, g, pos);
+                });
+
+                nodesContainer.appendChild(g);
+
+                if (node.hasNew && node.count > 0) {
+                    const numPos = { x: pos.x + 16, y: pos.y - 16 };
+                    const textGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                    textGroup.setAttribute("transform", `translate(${numPos.x}, ${numPos.y})`);
+                    textGroup.setAttribute("id", `num-group-${node.id}`);
+
+                    const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                    text.setAttribute("dominant-baseline", "central");
+                    text.setAttribute("text-anchor", "middle");
+                    text.setAttribute("fill", "#ff4757");
+                    text.setAttribute("font-size", "10");
+                    text.setAttribute("font-weight", "bold");
+                    text.setAttribute("font-family", "Cairo");
+                    text.textContent = node.count > 99 ? "+99" : node.count;
+                    text.style.animation = "spin-reverse 90s linear infinite";
+                    text.style.transformOrigin = "0 0";
+
+                    textGroup.appendChild(text);
+                    numbersContainer.appendChild(textGroup);
+                }
+
+                if (node.hasNew) {
+                    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    line.setAttribute("x1", centerX); line.setAttribute("y1", centerY);
+                    line.setAttribute("x2", pos.x); line.setAttribute("y2", pos.y);
+                    line.setAttribute("class", "data-line-flow");
+                    line.setAttribute("data-node-id", node.id);
+                    dynamicLines.appendChild(line);
+                }
+            });
+            
+            renderInnerChart();
+        }
+
+        function showNotification(node, element, pos) {
+            badge.textContent = node.hasNew ? "إشعارات جديدة" : "لا توجد إشعارات";
+            badge.style.background = node.hasNew ? "#ff4757" : "#2ee6d6";
+            title.textContent = node.name;
+            desc.textContent = node.desc;
+
+            const containerRect = document.getElementById('hub').getBoundingClientRect();
+            const scale = containerRect.width / 500;
+            
+            card.style.left = (pos.x * scale) + 'px';
+            card.style.top = (pos.y * scale) + 'px';
+            card.classList.add('active');
+
+            if (node.hasNew) {
+                node.hasNew = false;
+                element.classList.remove('has-notification');
+                element.querySelector('.node-halo').setAttribute('fill', '#5df7de');
+                element.querySelector('.node-core').setAttribute('fill', '#5df7de');
+                
+                const badgeCircle = element.querySelector('circle[cx="16"]');
+                if (badgeCircle) badgeCircle.remove();
+
+                const numGroup = document.getElementById(`num-group-${node.id}`);
+                if (numGroup) numGroup.remove();
+
+                const line = dynamicLines.querySelector(`[data-node-id="${node.id}"]`);
+                if (line) line.remove();
+                
+                renderInnerChart();
+            }
+        }
+
+        document.getElementById('icon-group').addEventListener('click', (e) => e.stopPropagation());
+        document.getElementById('icon-page').addEventListener('click', (e) => e.stopPropagation());
+        document.getElementById('icon-interaction').addEventListener('click', (e) => e.stopPropagation());
+
+        document.addEventListener('click', () => card.classList.remove('active'));
+        card.addEventListener('click', (e) => e.stopPropagation());
+
+        renderHub();
+    </script>
+    
+    <style>
+        @keyframes spin-reverse {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(-360deg); }
+        }
+    </style>
+</body>
+</html>
