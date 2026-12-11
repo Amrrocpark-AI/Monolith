@@ -695,9 +695,30 @@
      <div class="nav-item" onclick="switchTab('posts', this)"><svg viewBox="0 0 24 24"><use href="#i-circle"/></svg><span>المنشورات</span></div>
     <div class="nav-item" onclick="switchTab('updates', this)"><svg viewBox="0 0 24 24"><use href="#i-circle"/></svg><span>التحديثات</span></div>
     <div class="nav-item active" onclick="switchTab('chats', this)"><svg viewBox="0 0 24 24"><use href="#i-chat"/></svg><span>المحادثات</span></div>
+  
   </nav>
-</div>
 
+  <!-- MONOLITH Original Notification Network Icon -->
+  <iframe
+    id="monolithNotificationIcon"
+    src="monolith_notification_center.html"
+    title="MONOLITH Notification Network"
+    scrolling="no"
+    style="
+      position: fixed;
+      left: 18px;
+      bottom: calc(70px + env(safe-area-inset-bottom) + 22px);
+      width: 118px;
+      height: 118px;
+      border: 0;
+      background: #f8fafc;
+      overflow: hidden;
+      z-index: 95;
+    ">
+  </iframe>
+
+</div>
+  
 <script>
   // --- DATA ---
   const allInterests = [
