@@ -1262,9 +1262,7 @@
             if (isFilteredUnread) items = items.filter(i => i.unread);
 
             if (items.length === 0) {
-                filterBar.innerHTML = '';
-                notificationsList.innerHTML = `<div style="text-align:center; color:#94a3b8; font-size:12px; padding:20px;">لا توجد إشعارات</div>`;
-                return;
+    notificationsList.innerHTML = `<div style="text-align:center; color:#94a3b8; font-size:12px; padding:20px;">لا توجد إشعارات</div>`;
             }
 
             // بناء شريط التصفية
