@@ -1260,12 +1260,13 @@
                 return;
             }
 
-            // تجميع الإشعارات
+                        // تجميع الإشعارات حسب النوع المستقل
             const grouped = {
                 comments: filteredItems.filter(i => i.type === 'comment'),
                 reactions: filteredItems.filter(i => i.type === 'reaction' && i.reactionType !== 'share'),
                 shares: filteredItems.filter(i => i.type === 'reaction' && i.reactionType === 'share'),
-                replies_mentions: filteredItems.filter(i => i.type === 'reply' || i.type === 'mention')
+                replies: filteredItems.filter(i => i.type === 'reply'),
+                mentions: filteredItems.filter(i => i.type === 'mention')
             };
 
             // دالة مساعدة لرسم الإشعار
