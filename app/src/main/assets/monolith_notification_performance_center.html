@@ -1231,17 +1231,15 @@
             ];
 
             filterMap.forEach(f => {
-                if (counts[f.key] > 0) {
-                    const chip = document.createElement('div');
-                    chip.className = `filter-chip ${currentFilter === f.key ? 'active' : ''}`;
-                    chip.innerHTML = `${f.icon} ${f.label} <span class="count">(${counts[f.key]})</span>`;
-                    chip.addEventListener('click', () => {
-                        currentFilter = f.key;
-                        renderList(currentCategory);
-                    });
-                    filterBar.appendChild(chip);
-                }
-            });
+    const chip = document.createElement('div');
+    chip.className = `filter-chip ${currentFilter === f.key ? 'active' : ''}`;
+    chip.innerHTML = `${f.icon} ${f.label} <span class="count">(${counts[f.key] ?? 0})</span>`;
+    chip.addEventListener('click', () => {
+        currentFilter = f.key;
+        renderList(currentCategory);
+    });
+    filterBar.appendChild(chip);
+});
         }
 
         // ==========================================
