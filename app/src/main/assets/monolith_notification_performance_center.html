@@ -1499,12 +1499,18 @@
                 notificationsList.appendChild(createSectionHeader('المشاركات', reactionIcons.share));
                 grouped.shares.forEach(item => notificationsList.appendChild(createNotificationCard(item)));
             }
-
-            // 4. قسم الردود والإشارات
-            if (grouped.replies_mentions.length > 0) {
-                notificationsList.appendChild(createSectionHeader('الردود والإشارات', reactionIcons.reply));
-                grouped.replies_mentions.forEach(item => notificationsList.appendChild(createNotificationCard(item)));
+            
+            // 4. قسم الردود
+            if (grouped.replies.length > 0) {
+                notificationsList.appendChild(createSectionHeader('الردود', reactionIcons.reply));
+                grouped.replies.forEach(item => notificationsList.appendChild(createNotificationCard(item)));
             }
+
+            // 5. قسم المنشن
+            if (grouped.mentions.length > 0) {
+                notificationsList.appendChild(createSectionHeader('المنشن', reactionIcons.mention));
+                grouped.mentions.forEach(item => notificationsList.appendChild(createNotificationCard(item)));
+        }
         }
 
         // أحداث القائمة العائمة
