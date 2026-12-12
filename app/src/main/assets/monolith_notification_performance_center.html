@@ -1037,14 +1037,15 @@
         function renderFilterBar(items) {
             filterBar.innerHTML = '';
             if (items.length === 0) return;
-
-            // احتساب الأعداد
+            
+            // احتساب الأعداد لكل نوع مستقل
             const counts = {
                 all: items.length,
                 comments: items.filter(i => i.type === 'comment').length,
                 reactions: items.filter(i => i.type === 'reaction' && i.reactionType !== 'share').length,
                 shares: items.filter(i => i.type === 'reaction' && i.reactionType === 'share').length,
-                replies_mentions: items.filter(i => i.type === 'reply' || i.type === 'mention').length
+                replies: items.filter(i => i.type === 'reply').length,
+                mentions: items.filter(i => i.type === 'mention').length
             };
 
             // زر عرض الكل
