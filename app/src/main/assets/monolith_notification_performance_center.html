@@ -1059,7 +1059,47 @@
 
             // أزرار الأنواع الأخرى
             const filterMap = [
-                { key: 'reactions', label: 'تفاعلات', icon: reactionIcons.heart },
+                {
+    key: 'reactions',
+    label: '',
+    icon: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <linearGradient id="reactionMainGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#00BFFF"/>
+                <stop offset="100%" stop-color="#1E90FF"/>
+            </linearGradient>
+            <linearGradient id="reactionLightGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#B0E0E6"/>
+                <stop offset="100%" stop-color="#87CEEB"/>
+            </linearGradient>
+            <filter id="reactionBlur" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="3.5"/>
+            </filter>
+        </defs>
+        <g transform="translate(15,15)">
+            <circle cx="25" cy="25" r="22" fill="#FFFFFF" stroke="url(#reactionLightGrad)" stroke-width="5"/>
+            <g filter="url(#reactionBlur)">
+                <path d="M20 22 L20 32 C20 33 21 34 22 34 L30 34 C32 34 33 33 33 31 L35 23 C35 21 34 20 32 20 L26 20 L26 16 C26 14 24 13 23 14 L20 22Z" fill="url(#reactionLightGrad)"/>
+            </g>
+        </g>
+        <g transform="translate(55,15)">
+            <circle cx="25" cy="25" r="22" fill="#FFFFFF" stroke="url(#reactionLightGrad)" stroke-width="5"/>
+            <g filter="url(#reactionBlur)">
+                <circle cx="25" cy="25" r="12" fill="url(#reactionLightGrad)"/>
+            </g>
+        </g>
+        <g transform="translate(35,45)">
+            <circle cx="25" cy="25" r="24" fill="#FFFFFF" stroke="url(#reactionMainGrad)" stroke-width="5"/>
+            <g filter="url(#reactionBlur)">
+                <path d="M25 38 L18 30 C12 24 12 16 18 13 C22 11 25 14 25 17 C25 14 28 11 32 13 C38 16 38 24 32 30 L25 38Z" fill="url(#reactionMainGrad)"/>
+            </g>
+        </g>
+        <g transform="translate(88,18)">
+            <circle cx="12" cy="12" r="12" fill="url(#reactionMainGrad)" stroke="#FFFFFF" stroke-width="2"/>
+            <path d="M12 6V18 M6 12H18" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+    </svg>`
+},
                 { key: 'comments', label: 'تعليقات', icon: reactionIcons.comment },
                 { key: 'shares', label: 'مشاركات', icon: reactionIcons.share },
                 { key: 'replies_mentions', label: 'إشارات', icon: reactionIcons.mention }
