@@ -1035,11 +1035,10 @@
         // تحديث شريط التصفية
         // ==========================================
         function renderFilterBar(items) {
-            filterBar.innerHTML = '';
-            if (items.length === 0) return;
-            
-            // احتساب الأعداد لكل نوع مستقل
-            const counts = {
+    filterBar.innerHTML = '';
+
+           // احتساب الأعداد لكل نوع مستقل
+           const counts = {
                 all: items.length,
                 comments: items.filter(i => i.type === 'comment').length,
                 reactions: items.filter(i => i.type === 'reaction' && i.reactionType !== 'share').length,
