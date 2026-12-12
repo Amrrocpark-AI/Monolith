@@ -1116,10 +1116,42 @@
             <path d="M 65 50 C 55 45, 45 55, 50 65 C 60 75, 80 80, 95 80" />
             <path d="M 85 70 L 95 80 L 85 90" />
         </g>
+        </svg>`
+},
+{
+    key: 'comments',
+    label: '',
+    icon: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <linearGradient id="commentsMainGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#00BFFF"/>
+                <stop offset="100%" stop-color="#1E90FF"/>
+            </linearGradient>
+            <linearGradient id="commentsLightGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#B0E0E6"/>
+                <stop offset="100%" stop-color="#87CEEB"/>
+            </linearGradient>
+        </defs>
+
+        <path d="M25 20 C45 20 65 20 85 20 C95 20 105 30 105 45 C105 60 95 70 80 70 L55 70 L40 85 L42 70 L25 70 C10 70 5 60 5 45 C5 30 15 20 25 20 Z"
+              fill="#FFFFFF" stroke="url(#commentsLightGrad)" stroke-width="5" stroke-linejoin="round"/>
+
+        <circle cx="35" cy="45" r="5" fill="url(#commentsLightGrad)"/>
+        <circle cx="55" cy="45" r="5" fill="url(#commentsLightGrad)"/>
+        <circle cx="75" cy="45" r="5" fill="url(#commentsLightGrad)"/>
+
+        <g transform="translate(65 65)">
+            <path d="M10 0 C20 0 30 10 30 20 C30 30 20 40 10 40 L0 50 L2 40 L0 40 C-5 40 -10 30 -10 20 C-10 10 0 0 10 0 Z"
+                  fill="url(#commentsMainGrad)" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"/>
+            <circle cx="10" cy="20" r="3" fill="#FFFFFF"/>
+        </g>
+
+        <path d="M50 85 Q55 90 60 85" fill="none" stroke="url(#commentsMainGrad)" stroke-width="3" stroke-linecap="round"/>
+        <path d="M40 90 Q45 95 50 90" fill="none" stroke="url(#commentsMainGrad)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
     </svg>`
 },
-                                {
-                    key: 'shares',
+{
+    key: 'shares',
                     label: '',
                     icon: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
                         <defs>
