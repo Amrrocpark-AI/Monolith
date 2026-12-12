@@ -356,8 +356,16 @@
                     g.appendChild(badgeCircle);
                 }
                 
-                g.addEventListener('click', (e) => {
+                    g.addEventListener('click', (e) => {
                     e.stopPropagation();
+
+                    if (node.hasNew) {
+                        window.parent.postMessage({
+                            type: 'MONOLITH_OPEN_NOTIFICATION_CENTER'
+                        }, '*');
+                        return;
+                    }
+
                     showNotification(node, g, pos);
                 });
 
