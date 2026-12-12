@@ -1241,7 +1241,7 @@
             // بناء شريط التصفية
             renderFilterBar(items);
 
-            // تطبيق الفلتر
+                        // تطبيق الفلتر المستقل لكل نوع
             let filteredItems = items;
             if (currentFilter === 'comments') {
                 filteredItems = items.filter(i => i.type === 'comment');
@@ -1249,9 +1249,11 @@
                 filteredItems = items.filter(i => i.type === 'reaction' && i.reactionType !== 'share');
             } else if (currentFilter === 'shares') {
                 filteredItems = items.filter(i => i.type === 'reaction' && i.reactionType === 'share');
-            } else if (currentFilter === 'replies_mentions') {
-                filteredItems = items.filter(i => i.type === 'reply' || i.type === 'mention');
-            }
+            } else if (currentFilter === 'replies') {
+                filteredItems = items.filter(i => i.type === 'reply');
+            } else if (currentFilter === 'mentions') {
+                filteredItems = items.filter(i => i.type === 'mention');
+        }
 
             if (filteredItems.length === 0) {
                 notificationsList.innerHTML = `<div style="text-align:center; color:#94a3b8; font-size:12px; padding:20px;">لا توجد إشعارات من هذا النوع</div>`;
