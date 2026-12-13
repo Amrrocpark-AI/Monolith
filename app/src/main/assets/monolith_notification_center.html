@@ -361,8 +361,10 @@
 
                     if (node.hasNew) {
                         window.parent.postMessage({
-                            type: 'MONOLITH_OPEN_NOTIFICATION_CENTER'
-                        }, '*');
+    type: 'MONOLITH_OPEN_NOTIFICATION_CENTER',
+    category: node.type === 'interaction' ? 'profile' :
+              node.type === 'page' ? 'pages' : 'groups'
+}, '*');
                         return;
                     }
 
