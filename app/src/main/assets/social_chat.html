@@ -715,10 +715,14 @@
   </iframe>
 
   <script>
-    window.addEventListener('message', function(event) {
+        window.addEventListener('message', function(event) {
       if (event.source !== document.getElementById('monolithNotificationIcon').contentWindow) return;
       if (event.data?.type === 'MONOLITH_OPEN_NOTIFICATION_CENTER') {
-        document.getElementById('notificationPerformanceCenter').style.display = 'block';
+        const center = document.getElementById('notificationPerformanceCenter');
+        center.style.display = 'block';
+        center.contentWindow.postMessage({
+          type: 'MONOLITH_SHOW_NOTIFICATION_DASHBOARD'
+        }, '*');
       }
     });
   </script>
