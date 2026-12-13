@@ -1642,7 +1642,12 @@
             tabBtns[0].click(); dash.classList.add('active'); dash.style.left = '50%'; dash.style.top = '50%'; dash.style.transform = 'translate(-50%, -50%) scale(1)';
             renderPanels();
         });
-       closeBtn.addEventListener('click', () => dash.classList.remove('active'));
+       closeBtn.addEventListener('click', () => {
+    dash.classList.remove('active');
+    window.parent.postMessage({
+        type: 'MONOLITH_CLOSE_NOTIFICATION_CENTER'
+    }, '*');
+});
 
         window.addEventListener('message', (event) => {
             if (event.source !== window.parent) return;
