@@ -724,9 +724,10 @@
         event.data?.type === 'MONOLITH_OPEN_NOTIFICATION_CENTER'
       ) {
         center.style.display = 'block';
-        center.contentWindow.postMessage({
-          type: 'MONOLITH_SHOW_NOTIFICATION_DASHBOARD'
-        }, '*');
+center.contentWindow.postMessage({
+  type: 'MONOLITH_SHOW_NOTIFICATION_DASHBOARD',
+  category: event.data.category
+}, '*');
         return;
       }
 
