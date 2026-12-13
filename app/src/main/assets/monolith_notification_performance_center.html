@@ -1642,8 +1642,14 @@
             tabBtns[0].click(); dash.classList.add('active'); dash.style.left = '50%'; dash.style.top = '50%'; dash.style.transform = 'translate(-50%, -50%) scale(1)';
             renderPanels();
         });
-        closeBtn.addEventListener('click', () => dash.classList.remove('active'));
+       closeBtn.addEventListener('click', () => dash.classList.remove('active'));
 
+        window.addEventListener('message', (event) => {
+            if (event.source !== window.parent) return;
+            if (event.data?.type === 'MONOLITH_SHOW_NOTIFICATION_DASHBOARD') {
+                openBtn.click();
+            }
+        });
         let isDraggingWindow = false; let offsetX, offsetY;
         function startDragWindow(e) {
             if (e.target.closest('.icon-btn') || e.target.closest('.custom-icon-btn') || e.target.closest('.tab-btn') || e.target.closest('.action-btn') || e.target.closest('.story-circle') || e.target.closest('.toggle-btn') || e.target.closest('.user-avatar') || e.target.closest('.audience-modal-content') || e.target.closest('.side-panel') || e.target.closest('.global-dropdown') || e.target.closest('.title-report-btn') || e.target.closest('.swipe-content')) return;
