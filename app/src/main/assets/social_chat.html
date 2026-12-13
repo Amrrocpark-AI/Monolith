@@ -715,14 +715,26 @@
   </iframe>
 
   <script>
-        window.addEventListener('message', function(event) {
-      if (event.source !== document.getElementById('monolithNotificationIcon').contentWindow) return;
-      if (event.data?.type === 'MONOLITH_OPEN_NOTIFICATION_CENTER') {
-        const center = document.getElementById('notificationPerformanceCenter');
+            window.addEventListener('message', function(event) {
+      const center = document.getElementById('notificationPerformanceCenter');
+      const icon = document.getElementById('monolithNotificationIcon');
+
+      if (
+        event.source === icon.contentWindow &&
+        event.data?.type === 'MONOLITH_OPEN_NOTIFICATION_CENTER'
+      ) {
         center.style.display = 'block';
         center.contentWindow.postMessage({
           type: 'MONOLITH_SHOW_NOTIFICATION_DASHBOARD'
         }, '*');
+        return;
+      }
+
+      if (
+        event.source === center.contentWindow &&
+        event.data?.type === 'MONOLITH_CLOSE_NOTIFICATION_CENTER'
+      ) {
+        center.style.display = 'none';
       }
     });
   </script>
