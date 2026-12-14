@@ -593,9 +593,19 @@
                 core.setAttribute("class", "node-core");
                 g.appendChild(halo); g.appendChild(ring); g.appendChild(core);
                 g.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    showNotification(node, g);
-                });
+    e.stopPropagation();
+
+    if (node.hasNew) {
+        window.parent.postMessage({
+            type: 'MONOLITH_OPEN_NOTIFICATION_CENTER',
+            category: node.type === 'interaction' ? 'profile' :
+                      node.type === 'page' ? 'pages' : 'groups'
+        }, '*');
+        return;
+    }
+
+    showNotification(node, g);
+});
                 nodesContainer.appendChild(g);
                 if (node.hasNew && node.count > 0) {
                     const textGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
