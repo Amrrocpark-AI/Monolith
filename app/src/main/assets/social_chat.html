@@ -964,17 +964,47 @@ center.contentWindow.postMessage({
   function updateInterestsSummary() { document.getElementById('val-interestsSummary').textContent = tempInterests.map(id => allInterests.find(i => i.id === id)?.name).join(' • ') || 'اختر اهتماماتك...'; }
 
   // --- CHAT & GAMES ---
-  function openChat(name, img, isGroup) {
+    function openChat(name, img, isGroup) {
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-    document.getElementById('activeChatView').classList.add('active');
+
+    const chatView = document.getElementById('activeChatView');
+    const legacyChat = document.getElementById('legacyChatShell');
+    const advancedChat = document.getElementById('advancedChatFrame');
+
+    chatView.classList.add('active');
     document.getElementById('mainBottomNav').classList.add('hidden');
+
     document.getElementById('chatHeaderName').textContent = name;
     document.getElementById('chatHeaderAvatar').src = img;
+
+    legacyChat.style.display = 'none';
+    advancedChat.style.display = 'block';
+
     currentGroup = isGroup ? groupsData[0] : null;
   }
-  function closeChat() { document.getElementById('activeChatView').classList.remove('active'); document.getElementById('mainBottomNav').classList.remove('hidden'); switchTab('chats', document.querySelectorAll('.nav-item')[3]); }
-  function openActiveChatProfile() { if(currentGroup) openGroupInfo(); else openOtherProfile(document.getElementById('chatHeaderName').textContent, document.getElementById('chatHeaderAvatar').src, 'user', 'مرحباً'); }
 
+  function closeChat() {
+    document.getElementById('advancedChatFrame').style.display = 'none';
+    document.getElementById('legacyChatShell').style.display = 'flex';
+
+    document.getElementById('activeChatView').classList.remove('active');
+    document.getElementById('mainBottomNav').classList.remove('hidden');
+
+    switchTab('chats', document.querySelectorAll('.nav-item')[3]);
+  }
+
+  function openActiveChatProfile() {
+    if (currentGroup) {
+      openGroupInfo();
+    } else {
+      openOtherProfile(
+        document.getElementById('chatHeaderName').textContent,
+        document.getElementById('chatHeaderAvatar').src,
+        'user',
+        'مرحباً'
+      );
+    }
+  }
   document.getElementById('sendBtn').onclick = function() {
     const input = document.getElementById('chatInput'); const text = input.value.trim();
     if (!text) return;
