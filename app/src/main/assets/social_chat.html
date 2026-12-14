@@ -649,23 +649,37 @@
     </div>
   </div>
 
-  <div id="activeChatView" class="view">
-    <header class="chat-header">
-      <button class="icon-btn" onclick="closeChat()"><svg viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
-      <img src="" id="chatHeaderAvatar" class="item-avatar" style="width: 40px; height: 40px;" alt="Avatar">
-      <div class="chat-header-info" id="chatHeaderInfo" onclick="openActiveChatProfile()">
-        <div class="chat-header-name" id="chatHeaderName">اسم</div>
-        <div class="chat-header-status" id="chatHeaderStatus">متصل الآن</div>
-      </div>
-      <button class="icon-btn" onclick="openGames()"><svg viewBox="0 0 24 24"><use href="#i-gamepad"/></svg></button>
-      <button class="icon-btn" onclick="startCallFromChat()"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg></button>
-    </header>
-    <div class="chat-body" id="chatBody"><div class="msg-row in"><div class="msg-bubble in">مرحباً، كيف حالك؟<div class="msg-time">10:30</div></div></div></div>
-    <footer class="chat-footer">
-      <div class="chat-input-wrapper"><input type="text" id="chatInput" placeholder="اكتب رسالة..." autocomplete="off"></div>
-      <button class="send-btn" id="sendBtn"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></button>
-    </footer>
-  </div>
+    <div id="activeChatView" class="view">
+
+    <!-- LEGACY CHAT: محفوظة للتوافق والرجوع -->
+    <div id="legacyChatShell" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+      <header class="chat-header">
+        <button class="icon-btn" onclick="closeChat()"><svg viewBox="0 0 24 24"><use href="#i-back"/></svg></button>
+        <img src="" id="chatHeaderAvatar" class="item-avatar" style="width: 40px; height: 40px;" alt="Avatar">
+        <div class="chat-header-info" id="chatHeaderInfo" onclick="openActiveChatProfile()">
+          <div class="chat-header-name" id="chatHeaderName">اسم</div>
+          <div class="chat-header-status" id="chatHeaderStatus">متصل الآن</div>
+        </div>
+        <button class="icon-btn" onclick="openGames()"><svg viewBox="0 0 24 24"><use href="#i-gamepad"/></svg></button>
+        <button class="icon-btn" onclick="startCallFromChat()"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg></button>
+      </header>
+      <div class="chat-body" id="chatBody"><div class="msg-row in"><div class="msg-bubble in">مرحباً، كيف حالك؟<div class="msg-time">10:30</div></div></div></div>
+      <footer class="chat-footer">
+        <div class="chat-input-wrapper"><input type="text" id="chatInput" placeholder="اكتب رسالة..." autocomplete="off"></div>
+        <button class="send-btn" id="sendBtn"><svg viewBox="0 0 24 24"><use href="#i-send"/></svg></button>
+      </footer>
+    </div>
+
+    <!-- ADVANCED CHAT: الواجهة الجديدة -->
+    <iframe
+      id="advancedChatFrame"
+      src="monolith_advanced_chat.html"
+      title="MONOLITH Advanced Chat"
+      style="display:none;width:100%;height:100%;flex:1;min-height:0;border:0;background:#f8fafc;"
+      scrolling="no">
+    </iframe>
+
+    </div>
 
   <div id="callsView" class="view">
     <header class="header"><div class="header-title">المكالمات</div></header>
