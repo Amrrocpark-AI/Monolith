@@ -6803,15 +6803,37 @@
       `;
     }
 
-    /* =========================================================================
-       INITIALIZATION ON LOAD
+        /* =========================================================================
+       MONOLITH PARENT BRIDGE + INITIALIZATION
        ========================================================================= */
+
+    window.addEventListener('message', (event) => {
+      if (event.origin !== window.location.origin) return;
+
+      const data = event.data;
+
+      if (!data || data.type !== 'MONOLITH_CHAT_CONTEXT') return;
+
+      const nameElement = document.getElementById('chatHeaderName');
+      const avatarElement = document.getElementById('chatHeaderAvatar');
+
+      if (nameElement && typeof data.name === 'string') {
+        nameElement.textContent = data.name;
+      }
+
+      if (avatarElement && typeof data.img === 'string') {
+        avatarElement.src = data.img;
+      }
+    });
+
     window.addEventListener('DOMContentLoaded', () => {
       const chatInput = document.getElementById('chatInput');
+
       if (chatInput) {
         chatInput.addEventListener('input', syncSendButtonFlapState);
         syncSendButtonFlapState();
       }
+
       setupVoiceGestureListeners();
       seedInitialSimulatedVoiceDemo();
       startXO(true);
