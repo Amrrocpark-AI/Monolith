@@ -53,6 +53,15 @@
     .center-divider { width: 1px; background-color: var(--border-color); z-index: 5; }
     .column { flex: 1; display: flex; flex-direction: column; overflow-y: auto; background-color: var(--bg-color); }
     
+        /* خط El Messiri مخصص لاسمي نوع المستخدم فقط */
+    @font-face {
+        font-family: 'El Messiri';
+        src: url('./ElMessiri.ttf') format('truetype');
+        font-style: normal;
+        font-weight: 500 700;
+        font-display: swap;
+    }
+
     /* رأس العمود */
     .col-header { 
         display: flex; 
@@ -67,6 +76,12 @@
         position: sticky; 
         top: 0; 
         z-index: 2; 
+    }
+
+    /* تطبيق الخط على كلمتي ذكور وإناث فقط */
+    .col-header span {
+        font-family: 'El Messiri', sans-serif;
+        font-weight: 700;
     }
     
     /* تنسيق أيقونات الجنس الجديدة */
