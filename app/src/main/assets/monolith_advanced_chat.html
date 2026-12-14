@@ -2984,7 +2984,7 @@
       }
     }
 
-    function closeGameOverlay() {
+        function closeGameOverlay() {
       cleanupTimers();
       sessionState.activeGame = null;
       sessionState.settingsOpen = false;
@@ -2994,6 +2994,36 @@
       if (slot) slot.innerHTML = '';
     }
 
+    function handleSmartBack() {
+      // 1. إغلاق إعدادات اللعبة أولاً
+      if (sessionState.settingsOpen) {
+        toggleGameSettings();
+        return;
+      }
+
+      const overlay = document.getElementById('gameOverlay');
+      const overlayIsOpen = !!overlay && overlay.classList.contains('active');
+
+      // 2. العودة من اللعبة إلى قائمة الألعاب
+      if (overlayIsOpen && sessionState.activeGame !== 'menu') {
+        openGames();
+        return;
+      }
+
+      // 3. إغلاق قائمة الألعاب فقط
+      if (overlayIsOpen && sessionState.activeGame === 'menu') {
+        closeGameOverlay();
+        return;
+      }
+
+      // 4. العودة إلى قائمة المحادثات الأساسية
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(
+          { type: 'MONOLITH_CLOSE_CHAT' },
+          window.location.origin
+        );
+      }
+    }
     function escapeHtml(str) {
       const div = document.createElement('div');
       div.textContent = str;
