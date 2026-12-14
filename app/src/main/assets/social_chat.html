@@ -730,9 +730,18 @@
 
   <script>
             window.addEventListener('message', function(event) {
-      const center = document.getElementById('notificationPerformanceCenter');
-      const icon = document.getElementById('monolithNotificationIcon');
+  const center = document.getElementById('notificationPerformanceCenter');
+  const icon = document.getElementById('monolithNotificationIcon');
+  const advancedChat = document.getElementById('advancedChatFrame');
 
+  if (
+    event.origin === window.location.origin &&
+    event.source === advancedChat.contentWindow &&
+    event.data?.type === 'MONOLITH_CLOSE_CHAT'
+  ) {
+    closeChat();
+    return;
+    }
       if (
         event.source === icon.contentWindow &&
         event.data?.type === 'MONOLITH_OPEN_NOTIFICATION_CENTER'
