@@ -8,10 +8,10 @@
     android:viewportHeight="256">
 
     <group
-        android:scaleX="0.31"
-        android:scaleY="0.31"
-        android:translateX="14.32"
-        android:translateY="14.32">
+    android:scaleX="0.75"
+    android:scaleY="0.75"
+    android:translateX="32"
+    android:translateY="32">
 
         <path
             android:pathData="M68,104 L68,78 Q68,67 78,61 L118,38 Q128,32 138,38 L178,61 Q188,67 188,78 L188,104"
