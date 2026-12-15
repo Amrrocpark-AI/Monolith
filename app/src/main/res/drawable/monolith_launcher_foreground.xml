@@ -22,10 +22,10 @@
             <aapt:attr name="android:strokeColor">
                 <gradient
                     android:type="linear"
-                    android:startX="0"
-                    android:startY="0"
-                    android:endX="256"
-                    android:endY="256">
+                    android:startX="68"
+                    android:startY="32"
+                    android:endX="188"
+                    android:endY="104">
                     <item android:offset="0" android:color="#00A8FF"/>
                     <item android:offset="0.5" android:color="#0066FF"/>
                     <item android:offset="1" android:color="#0044CC"/>
@@ -42,10 +42,10 @@
             <aapt:attr name="android:strokeColor">
                 <gradient
                     android:type="linear"
-                    android:startX="0"
-                    android:startY="0"
-                    android:endX="256"
-                    android:endY="256">
+                    android:startX="68"
+                    android:startY="152"
+                    android:endX="188"
+                    android:endY="224">
                     <item android:offset="0" android:color="#00A8FF"/>
                     <item android:offset="0.5" android:color="#0066FF"/>
                     <item android:offset="1" android:color="#0044CC"/>
@@ -75,10 +75,10 @@
             <aapt:attr name="android:strokeColor">
                 <gradient
                     android:type="linear"
-                    android:startX="0"
-                    android:startY="0"
-                    android:endX="256"
-                    android:endY="256">
+                    android:startX="100"
+                    android:startY="100"
+                    android:endX="156"
+                    android:endY="156">
                     <item android:offset="0" android:color="#00A8FF"/>
                     <item android:offset="0.5" android:color="#0066FF"/>
                     <item android:offset="1" android:color="#0044CC"/>
@@ -92,8 +92,8 @@
                 <gradient
                     android:type="radial"
                     android:centerX="128"
-                    android:centerY="81.92"
-                    android:gradientRadius="174.08">
+                    android:centerY="121.52"
+                    android:gradientRadius="24.48">
                     <item android:offset="0" android:color="#99D6FF"/>
                     <item android:offset="0.45" android:color="#0088FF"/>
                     <item android:offset="1" android:color="#0044CC"/>
