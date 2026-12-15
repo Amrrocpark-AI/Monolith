@@ -1,0 +1,953 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>مونولوث</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* متغيرات الألوان النقية المتناسقة مع الهوية */
+    :root {
+      --bg-page: #e8f4f2;
+      --text-title: #1877F2;
+      --teal: #0f9d8a;
+      --black: #000000;
+      --danger: #d92d20;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Tajawal', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-page);
+      min-height: 100dvh;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    /* حاوية الجوال النظيفة مع مساحة تنفس واسعة حول الأيقونة */
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100dvh;
+      padding: 22px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    /* أعلى اليمين: العنوان وأيقونة مدير الملفات والوسائط */
+    .title-block {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .title {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text-title);
+      text-align: right;
+      letter-spacing: -0.3px;
+    }
+
+    .file-manager {
+      width: 36px;
+      height: 36px;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      color: var(--black);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s ease;
+    }
+
+    .file-manager:active {
+      transform: scale(0.92);
+    }
+
+    .file-manager svg {
+      display: block;
+      width: 28px;
+      height: 28px;
+    }
+
+    /* أعلى اليسار: زر الإعدادات المربع وأيقونة الدردشة */
+    .settings-edge {
+      position: fixed;
+      top: 16px;
+      left: 10px;
+      width: 36px;
+      height: 36px;
+      background: #ffffff;
+      border: 1.5px solid var(--black);
+      border-radius: 4px;
+      box-shadow: 3px 3px 0px var(--black);
+      color: var(--black);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+      z-index: 25;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .settings-edge:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--black);
+    }
+
+    .ai-chat {
+      position: fixed;
+      top: 16px;
+      left: 56px;
+      width: 36px;
+      height: 36px;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      color: var(--black);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+      z-index: 25;
+      transition: transform 0.12s ease;
+    }
+
+    .ai-chat:active {
+      transform: scale(0.92);
+    }
+
+    .ai-chat svg {
+      display: block;
+      width: 28px;
+      height: 28px;
+    }
+
+    /* الأيقونة الكبيرة: شفافة بالكامل بدون أي خلفية أو إطار */
+    .center-area {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 0 28px;
+    }
+
+    #bigChatIcon {
+      width: 240px;
+      height: 240px;
+      display: block;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.15s ease;
+    }
+
+    #bigChatIcon:active {
+      transform: scale(0.95);
+    }
+
+    /* --- قسم الحسابات بأسلوب فيسبوك البسيط والنظيف --- */
+    .fb-accounts-section {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      z-index: 20;
+    }
+
+    /* صف الحساب النشط في الأسفل */
+    .fb-current-row {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 8px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-align: right;
+      border-top: 1px solid rgba(0, 0, 0, 0.14);
+    }
+
+    .fb-user-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .fb-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1.5px solid var(--black);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .fb-avatar svg,
+    .fb-row-avatar svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .fb-user-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .fb-user-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--black);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .fb-user-hint {
+      font-size: 11px;
+      font-weight: 500;
+      color: #334155;
+    }
+
+    .fb-switch-icon {
+      width: 28px;
+      height: 28px;
+      color: var(--black);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: transform 0.16s ease;
+    }
+
+    .fb-switch-icon.rotated {
+      transform: rotate(180deg);
+    }
+
+    /* قائمة تبديل الحسابات المستوحاة من فيسبوك */
+    .fb-switcher-panel {
+      display: none;
+      flex-direction: column;
+      padding: 6px 2px 4px;
+      gap: 2px;
+    }
+
+    .fb-switcher-panel.open {
+      display: flex;
+    }
+
+    .fb-account-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .fb-account-row:hover,
+    .fb-account-row.active {
+      background: rgba(15, 157, 138, 0.11);
+    }
+
+    .fb-row-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .fb-row-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1.5px solid var(--black);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .fb-row-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--black);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .fb-active-mark {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--teal);
+      margin-inline-start: 6px;
+    }
+
+    .fb-row-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .fb-tiny-action {
+      background: transparent;
+      border: none;
+      color: var(--black);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .fb-tiny-action:hover {
+      background: rgba(0, 0, 0, 0.06);
+    }
+
+    .fb-tiny-action.remove {
+      color: var(--danger);
+    }
+
+    .fb-divider {
+      height: 1px;
+      background: rgba(0, 0, 0, 0.12);
+      margin: 4px 0;
+    }
+
+    /* زر إضافة حساب بأسلوب صف فيسبوك */
+    .fb-add-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 6px;
+      background: transparent;
+      border: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-title);
+      cursor: pointer;
+      text-align: right;
+      border-radius: 6px;
+    }
+
+    .fb-add-row:hover {
+      background: rgba(24, 119, 242, 0.08);
+    }
+
+    .fb-plus-circle {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1.5px solid var(--black);
+      background: #ffffff;
+      color: var(--text-title);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    /* نموذج بسيط لإضافة أو تخصيص حساب */
+    .fb-editor-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 8px 6px;
+      border-top: 1px solid rgba(0, 0, 0, 0.12);
+    }
+
+    .fb-editor-box.open {
+      display: flex;
+    }
+
+    .fb-input {
+      width: 100%;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--black);
+      background: #ffffff;
+      border: 1.5px solid var(--black);
+      border-radius: 6px;
+      padding: 7px 10px;
+      outline: none;
+    }
+
+    .fb-editor-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .fb-colors {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .fb-color-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1.5px solid var(--black);
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .fb-color-dot.selected {
+      box-shadow: 0 0 0 2px var(--bg-page), 0 0 0 3.5px var(--black);
+    }
+
+    .fb-editor-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .fb-save-btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--text-title);
+      color: #ffffff;
+      border: 1.5px solid var(--black);
+      border-radius: 6px;
+      padding: 5px 12px;
+      cursor: pointer;
+    }
+
+    .fb-cancel-btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      background: transparent;
+      color: var(--black);
+      border: 1px solid rgba(0, 0, 0, 0.35);
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+
+    /* إشعار خفيف غير مزعج */
+    .subtle-toast {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ffffff;
+      color: var(--black);
+      border: 1.5px solid var(--black);
+      border-radius: 6px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+      z-index: 40;
+      white-space: nowrap;
+    }
+
+    .subtle-toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="subtle-toast" id="subtleToast"></div>
+
+    <!-- أعلى اليمين: مونولوث + مدير الملفات والوسائط -->
+    <div class="title-block">
+      <h1 class="title">مونولوث</h1>
+
+      <button type="button" class="file-manager" aria-label="مدير الملفات والوسائط" onclick="notify('مدير الملفات والوسائط')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 5v14"/>
+          <path d="M4 8h4M4 12h3M4 16h4"/>
+          <rect x="10" y="6" width="10" height="7" rx="1.5"/>
+          <path d="m11.8 11 2-2 1.5 1.5 1.2-1 1.5 1.5"/>
+          <path d="M11.2 16.6v3.6l3.2-1.8-3.2-1.8Z" fill="currentColor" stroke="none"/>
+          <path d="M15.5 17.3a2.2 2.2 0 0 1 0 2.4"/>
+          <path d="M17.6 16a4 4 0 0 1 0 5"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- الأيقونة الخاصة الكبيرة الشفافة بالكامل بدون أي خلفية أو إطار -->
+    <div class="center-area">
+      <svg id="bigChatIcon" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" onclick="triggerBigIcon()">
+        <defs>
+          <radialGradient id="c4" cx="50%" cy="32%" r="68%">
+            <stop offset="0%" stop-color="#7dd3fc"/>
+            <stop offset="45%" stop-color="#0088ff"/>
+            <stop offset="100%" stop-color="#0044cc"/>
+          </radialGradient>
+        </defs>
+
+        <!-- الإطار العلوي -->
+        <path d="M 68 104 L 68 78 Q 68 67 78 61 L 118 38 Q 128 32 138 38 L 178 61 Q 188 67 188 78 L 188 104"
+              fill="none" stroke="#000000" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- الإطار السفلي مع ذيل الدردشة -->
+        <path d="M 188 152 L 188 178 Q 188 189 178 195 L 138 218 Q 128 224 118 218 L 92 203 L 58 222 L 74 186 L 68 176 L 68 152"
+              fill="none" stroke="#000000" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- عقدة علوية -->
+        <line x1="128" y1="100" x2="128" y2="78" stroke="#000000" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="128" cy="74" r="10" fill="#000000"/>
+
+        <!-- عقدة يمينية -->
+        <path d="M 156 134 L 170 134 L 178 124 L 210 124" fill="none" stroke="#000000" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="212" cy="124" r="10" fill="#000000"/>
+
+        <!-- النواة المركزية مع الدائرة الأصلية -->
+        <circle cx="128" cy="126" r="28" fill="#ffffff" stroke="#000000" stroke-width="8"/>
+        <g transform="translate(128,126)" data-delay="0">
+          <g>
+            <animateTransform attributeName="transform" type="scale"
+              values="1; 1.28; 1" keyTimes="0; 0.45; 1"
+              dur="0.55s" begin="indefinite"/>
+            <circle cx="0" cy="0" r="18" fill="url(#c4)"/>
+          </g>
+        </g>
+
+        <!-- النقطة 1 -->
+        <g transform="translate(106,184)" data-delay="50">
+          <g>
+            <animateTransform attributeName="transform" type="translate"
+              values="0 0; 0 -9; 0 0" keyTimes="0; 0.45; 1"
+              dur="0.6s" begin="indefinite"/>
+            <g>
+              <animateTransform attributeName="transform" type="scale"
+                values="1; 1.28; 1" keyTimes="0; 0.45; 1"
+                dur="0.6s" begin="indefinite"/>
+              <circle cx="0" cy="0" r="6" fill="#000000">
+                <animate attributeName="fill"
+                  values="#000000; #0088ff; #000000" keyTimes="0; 0.45; 1"
+                  dur="0.6s" begin="indefinite"/>
+              </circle>
+            </g>
+          </g>
+        </g>
+
+        <!-- النقطة 2 -->
+        <g transform="translate(128,184)" data-delay="170">
+          <g>
+            <animateTransform attributeName="transform" type="translate"
+              values="0 0; 0 -9; 0 0" keyTimes="0; 0.45; 1"
+              dur="0.6s" begin="indefinite"/>
+            <g>
+              <animateTransform attributeName="transform" type="scale"
+                values="1; 1.28; 1" keyTimes="0; 0.45; 1"
+                dur="0.6s" begin="indefinite"/>
+              <circle cx="0" cy="0" r="6" fill="#000000">
+                <animate attributeName="fill"
+                  values="#000000; #0088ff; #000000" keyTimes="0; 0.45; 1"
+                  dur="0.6s" begin="indefinite"/>
+              </circle>
+            </g>
+          </g>
+        </g>
+
+        <!-- النقطة 3 -->
+        <g transform="translate(150,184)" data-delay="290">
+          <g>
+            <animateTransform attributeName="transform" type="translate"
+              values="0 0; 0 -9; 0 0" keyTimes="0; 0.45; 1"
+              dur="0.6s" begin="indefinite"/>
+            <g>
+              <animateTransform attributeName="transform" type="scale"
+                values="1; 1.28; 1" keyTimes="0; 0.45; 1"
+                dur="0.6s" begin="indefinite"/>
+              <circle cx="0" cy="0" r="6" fill="#000000">
+                <animate attributeName="fill"
+                  values="#000000; #0088ff; #000000" keyTimes="0; 0.45; 1"
+                  dur="0.6s" begin="indefinite"/>
+              </circle>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- قسم الحسابات بأسلوب فيسبوك البسيط -->
+    <div class="fb-accounts-section">
+      <!-- قائمة تبديل الحسابات وإدارتها -->
+      <div class="fb-switcher-panel" id="fbSwitcherPanel">
+        <div id="fbAccountsList"></div>
+
+        <div class="fb-divider"></div>
+
+        <!-- زر إضافة حساب مثل فيسبوك -->
+        <button type="button" class="fb-add-row" onclick="startAddAccount()">
+          <span class="fb-plus-circle">+</span>
+          <span>إضافة حساب</span>
+        </button>
+
+        <!-- خيار خروج بنفس أيقونة الباب والسهم -->
+        <button type="button" class="fb-add-row" style="color: var(--black);" onclick="exitCurrentAccount()">
+          <span aria-hidden="true" style="width: 30px; height: 30px; display: grid; place-items: center; flex-shrink: 0;">
+            <svg width="22" height="22" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M5 3.5h8.5a2 2 0 0 1 2 2V9h-2V5.5H5v13h8.5V15h2v3.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z" fill="#000000"/>
+              <path d="M8.5 5.2 13 6.8v11.8l-4.5-1.4V5.2Z" fill="#000000"/>
+              <path d="M12.5 11h6.2l-2.1-2.1 1.4-1.4 4.5 4.5-4.5 4.5-1.4-1.4 2.1-2.1h-6.2v-2Z" fill="#000000"/>
+            </svg>
+          </span>
+          <span>خروج من الحساب</span>
+        </button>
+
+        <!-- محرر الاسم واللون البسيط للإضافة أو التخصيص -->
+        <div class="fb-editor-box" id="fbEditorBox">
+          <input type="text" id="fbNameInput" class="fb-input" placeholder="اسم الحساب" maxlength="24" />
+          <div class="fb-editor-bottom">
+            <div class="fb-colors" id="fbColors">
+              <button type="button" class="fb-color-dot selected" data-color="#1877F2" style="background:#1877F2;" aria-label="أزرق"></button>
+              <button type="button" class="fb-color-dot" data-color="#0f9d8a" style="background:#0f9d8a;" aria-label="تيل"></button>
+              <button type="button" class="fb-color-dot" data-color="#000000" style="background:#000000;" aria-label="أسود"></button>
+            </div>
+            <div class="fb-editor-btns">
+              <button type="button" class="fb-cancel-btn" onclick="closeEditor()">إلغاء</button>
+              <button type="button" class="fb-save-btn" onclick="saveAccount()">حفظ</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- صف الحساب النشط الحالي -->
+      <button type="button" class="fb-current-row" onclick="toggleSwitcher()" aria-expanded="false" id="fbCurrentTrigger">
+        <div class="fb-user-left">
+          <div class="fb-avatar" id="fbActiveAvatar"></div>
+          <div class="fb-user-meta">
+            <span class="fb-user-name" id="fbActiveName">الحساب الرئيسي</span>
+            <span class="fb-user-hint">تبديل أو إدارة الحسابات</span>
+          </div>
+        </div>
+
+        <span class="fb-switch-icon" id="fbChevron">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m18 15-6-6-6 6"/>
+          </svg>
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <!-- أعلى اليسار: زر الإعدادات المربع وأيقونة الدردشة -->
+  <button type="button" class="settings-edge" aria-label="الإعدادات" onclick="notify('الإعدادات')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+    </svg>
+  </button>
+
+  <button type="button" class="ai-chat" aria-label="دردشة الذكاء الاصطناعي" onclick="triggerBigIcon(); notify('دردشة الذكاء الاصطناعي')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7.8 7.5h8.4a4.25 4.25 0 0 1 4.25 4.25v0a4.25 4.25 0 0 1-4.25 4.25h-7l-3.2 2.5v-2.5a4.25 4.25 0 0 1-4.25-4.25v0A4.25 4.25 0 0 1 7.8 7.5Z"/>
+      <path d="M4.2 11.75H2.5M19.8 11.75h1.7"/>
+      <path d="M12 7.5V5.2"/>
+      <path d="M12 3.4l1.2 1.4L12 6.2 10.8 4.8 12 3.4Z" fill="currentColor" stroke="none"/>
+      <circle cx="9" cy="11.75" r="1.05" fill="currentColor" stroke="none"/>
+      <circle cx="15" cy="11.75" r="1.05" fill="currentColor" stroke="none"/>
+    </svg>
+  </button>
+
+  <script>
+    let toastTimeout = null;
+
+    // إشعار خفيف بدون استخدام alert أو confirm
+    function notify(msg) {
+      const el = document.getElementById('subtleToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.classList.remove('show');
+      }, 1500);
+    }
+
+    // تشغيل حركة الأيقونة المركزية
+    function triggerBigIcon() {
+      const svg = document.getElementById('bigChatIcon');
+      if (!svg) return;
+      svg.querySelectorAll('[data-delay]').forEach(group => {
+        const delay = parseInt(group.getAttribute('data-delay'), 10) || 0;
+        setTimeout(() => {
+          group.querySelectorAll('animate, animateTransform').forEach(anim => {
+            if (typeof anim.beginElement === 'function') {
+              anim.beginElement();
+            }
+          });
+        }, delay);
+      });
+    }
+
+    // بيانات الحسابات المحفوظة
+    let accounts = [
+      { id: 1, name: 'الحساب الرئيسي', color: '#1877F2', styleId: 1 },
+      { id: 2, name: 'حساب العمل', color: '#0f9d8a', styleId: 2 }
+    ];
+    let activeAccountId = 1;
+    let editingAccountId = null;
+    let selectedColor = '#1877F2';
+    let pendingDeleteId = null;
+
+    // توليد صورة حساب وهمية نظيفة بملامح بورتريه بسيطة
+    function buildDummyAvatar(color, styleId = 1) {
+      const variant = ((Number(styleId) || 1) % 3) + 1;
+      const hair = variant === 1 ? '#111827' : variant === 2 ? '#1e293b' : '#0f172a';
+      const shirt = color || '#1877F2';
+      const extra =
+        variant === 2
+          ? '<path d="M9 12.2h5.2M17.8 12.2H23M14.2 12.2h3.6" stroke="#000000" stroke-width="1.5" fill="none"/>'
+          : variant === 3
+          ? '<path d="M10.5 7.5c1.5-2.6 8.5-2.6 10.5 1" stroke="#000000" stroke-width="1.8" fill="none" stroke-linecap="round"/>'
+          : '';
+
+      return `
+        <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="32" height="32" fill="#e8f4f2"/>
+          <path d="M5 32c1.2-6.8 5.6-10.2 11-10.2S25.8 25.2 27 32" fill="${shirt}" stroke="#000000" stroke-width="1.6"/>
+          <circle cx="16" cy="12.5" r="6.2" fill="#fde68a" stroke="#000000" stroke-width="1.6"/>
+          <path d="M10 11.2c.3-3.6 3.1-5.7 6.2-5.7 3.2 0 5.8 2.1 5.9 5.7-1.6-1.4-4-2-6.1-2-2.2 0-4.4.6-6 2Z" fill="${hair}"/>
+          <circle cx="13.8" cy="12.8" r="1" fill="#000000"/>
+          <circle cx="18.2" cy="12.8" r="1" fill="#000000"/>
+          <path d="M14 15.8c1.2 1 2.8 1 4 0" stroke="#000000" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+          ${extra}
+        </svg>
+      `;
+    }
+
+    function renderAccounts() {
+      try {
+        const current = accounts.find(a => a.id === activeAccountId) || accounts[0];
+        if (!current) return;
+        activeAccountId = current.id;
+
+        document.getElementById('fbActiveName').textContent = current.name;
+        const activeAvatar = document.getElementById('fbActiveAvatar');
+        activeAvatar.innerHTML = buildDummyAvatar(current.color, current.styleId);
+
+        const listEl = document.getElementById('fbAccountsList');
+        listEl.innerHTML = '';
+
+        accounts.forEach(acc => {
+          const row = document.createElement('div');
+          row.className = 'fb-account-row' + (acc.id === activeAccountId ? ' active' : '');
+          row.onclick = () => selectAccount(acc.id);
+
+          const main = document.createElement('div');
+          main.className = 'fb-row-main';
+
+          const av = document.createElement('div');
+          av.className = 'fb-row-avatar';
+          av.innerHTML = buildDummyAvatar(acc.color, acc.styleId);
+
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'fb-row-title';
+          titleSpan.textContent = acc.name;
+
+          main.appendChild(av);
+          main.appendChild(titleSpan);
+
+          if (acc.id === activeAccountId) {
+            const mark = document.createElement('span');
+            mark.className = 'fb-active-mark';
+            mark.textContent = 'نشط';
+            main.appendChild(mark);
+          }
+
+          const actions = document.createElement('div');
+          actions.className = 'fb-row-actions';
+          actions.onclick = e => e.stopPropagation();
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'fb-tiny-action';
+          editBtn.textContent = 'تخصيص';
+          editBtn.onclick = () => startEditAccount(acc.id);
+          actions.appendChild(editBtn);
+
+          if (accounts.length > 1) {
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'fb-tiny-action remove';
+            delBtn.textContent = pendingDeleteId === acc.id ? 'تأكيد؟' : 'إزالة';
+            delBtn.onclick = () => handleRemoveAccount(acc.id);
+            actions.appendChild(delBtn);
+          }
+
+          row.appendChild(main);
+          row.appendChild(actions);
+          listEl.appendChild(row);
+        });
+      } catch (e) {
+        notify('تعذر عرض الحسابات');
+      }
+    }
+
+    function toggleSwitcher() {
+      const panel = document.getElementById('fbSwitcherPanel');
+      const chevron = document.getElementById('fbChevron');
+      const trigger = document.getElementById('fbCurrentTrigger');
+      const isOpen = panel.classList.toggle('open');
+      chevron.classList.toggle('rotated', isOpen);
+      trigger.setAttribute('aria-expanded', String(isOpen));
+      pendingDeleteId = null;
+      if (!isOpen) closeEditor();
+      renderAccounts();
+    }
+
+    function selectAccount(id) {
+      activeAccountId = id;
+      pendingDeleteId = null;
+      renderAccounts();
+      triggerBigIcon();
+      const chosen = accounts.find(a => a.id === id);
+      if (chosen) notify(`تم التبديل إلى ${chosen.name}`);
+    }
+
+    function setColor(color) {
+      selectedColor = color;
+      document.querySelectorAll('.fb-color-dot').forEach(dot => {
+        dot.classList.toggle('selected', dot.dataset.color === color);
+      });
+    }
+
+    document.querySelectorAll('.fb-color-dot').forEach(dot => {
+      dot.onclick = () => setColor(dot.dataset.color);
+    });
+
+    function startAddAccount() {
+      editingAccountId = null;
+      pendingDeleteId = null;
+      const box = document.getElementById('fbEditorBox');
+      const input = document.getElementById('fbNameInput');
+      box.classList.add('open');
+      input.value = '';
+      setColor('#0f9d8a');
+      input.focus();
+      renderAccounts();
+    }
+
+    function startEditAccount(id) {
+      const acc = accounts.find(a => a.id === id);
+      if (!acc) return;
+      editingAccountId = id;
+      pendingDeleteId = null;
+      const box = document.getElementById('fbEditorBox');
+      const input = document.getElementById('fbNameInput');
+      box.classList.add('open');
+      input.value = acc.name;
+      setColor(acc.color);
+      input.focus();
+      renderAccounts();
+    }
+
+    function closeEditor() {
+      editingAccountId = null;
+      document.getElementById('fbEditorBox').classList.remove('open');
+      document.getElementById('fbNameInput').value = '';
+    }
+
+    function saveAccount() {
+      const input = document.getElementById('fbNameInput');
+      const name = input.value.trim();
+      if (!name) {
+        input.focus();
+        notify('اكتب اسم الحساب أولاً');
+        return;
+      }
+
+      if (editingAccountId !== null) {
+        const target = accounts.find(a => a.id === editingAccountId);
+        if (target) {
+          target.name = name;
+          target.color = selectedColor;
+        }
+        notify('تم تحديث الحساب');
+      } else {
+        const newId = Date.now();
+        accounts.push({ id: newId, name, color: selectedColor, styleId: accounts.length + 1 });
+        activeAccountId = newId;
+        notify('تمت إضافة الحساب');
+        triggerBigIcon();
+      }
+
+      closeEditor();
+      renderAccounts();
+    }
+
+    // التبديل إلى حساب آخر أو إشعار عند محاولة الخروج من آخر حساب متبقي
+    function exitCurrentAccount() {
+      if (accounts.length > 1) {
+        const nextAcc = accounts.find(a => a.id !== activeAccountId);
+        if (nextAcc) {
+          activeAccountId = nextAcc.id;
+          pendingDeleteId = null;
+          renderAccounts();
+          triggerBigIcon();
+          notify(`تم الخروج والتبديل إلى ${nextAcc.name}`);
+          return;
+        }
+      }
+      notify('هذا هو الحساب الوحيد النشط');
+    }
+
+    function handleRemoveAccount(id) {
+      if (accounts.length <= 1) return;
+      if (pendingDeleteId !== id) {
+        pendingDeleteId = id;
+        renderAccounts();
+        return;
+      }
+      accounts = accounts.filter(a => a.id !== id);
+      if (activeAccountId === id) {
+        activeAccountId = accounts[0].id;
+      }
+      pendingDeleteId = null;
+      renderAccounts();
+      notify('تمت إزالة الحساب');
+    }
+
+    renderAccounts();
+  </script>
+</body>
+</html>
+```
