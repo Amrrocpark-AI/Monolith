@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MONOLITH Advanced Tools</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:28px 18px;min-height:100vh;
+ background:#080d18;color:#edf5ff;
+ font-family:Arial,sans-serif
+}
+main{max-width:900px;margin:auto}
+header{text-align:center;margin-bottom:30px}
+h1{font-size:30px}
+p{color:#9aabc0;line-height:1.8}
+.status{
+ display:inline-block;padding:8px 15px;
+ border:1px solid #80632e;border-radius:30px;
+ color:#ffd58a;font-size:12px
+}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+ gap:15px
+}
+article{
+ padding:22px;border:1px solid #26364b;
+ border-radius:18px;background:#111b2b
+}
+.symbol{font-size:32px;color:#36d7ef}
+h2{font-size:19px}
+button{
+ width:100%;padding:12px;margin-top:12px;
+ border:1px solid #46566a;border-radius:9px;
+ background:#202c3d;color:#aab8c9;
+ cursor:not-allowed
+}
+footer{
+ margin-top:25px;padding:17px;
+ border:1px dashed #35465c;border-radius:12px;
+ color:#9aabc0;font-size:13px;line-height:2
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div style="color:#36d7ef;letter-spacing:3px">
+ MONOLITH / TOOL REGISTRY
+ </div>
+ <h1>مركز الأدوات المتقدمة</h1>
+ <p>المركز المستقبلي لاستدعاء أدوات MONOLITH المستقلة.</p>
+ <span class="status">غير مفعّل — ملف مستقل</span>
+</header>
+
+<section class="grid">
+
+<article>
+ <div class="symbol">▧</div>
+ <h2>محرر الصور</h2>
+ <p>تحرير الصور والقص والنصوص والطبقات والألوان.</p>
+ <button disabled>غير مربوط حاليًا</button>
+</article>
+
+<article>
+ <div class="symbol">⌕</div>
+ <h2>العدسة الجراحية</h2>
+ <p>تحديد العناصر ومعالجة الأقنعة وأدوات التحديد الدقيقة.</p>
+ <button disabled>غير مربوط حاليًا</button>
+</article>
+
+<article>
+ <div class="symbol">✳</div>
+ <h2>أداة التشتت</h2>
+ <p>الفرشاة والاتجاه والحجم والمزج وتأثيرات التشتت.</p>
+ <button disabled>غير مربوط حاليًا</button>
+</article>
+
+</section>
+
+<footer>
+ <strong>ملاحظة معمارية:</strong>
+ هذا الملف مرجعي مستقل، ولا يحتوي على جسر Android
+ أو أوامر تشغيل، ولا يتم استدعاؤه من أي شاشة.
+ وجوده خارج مجلد app يمنع تضمينه في APK.
+</footer>
+</main>
+
+<!--
+MONOLITH INTERNAL NOTES — DO NOT ACTIVATE YET
+
+1. محرر الصور:
+   Activity: ImageEditorActivity
+   File: app/src/main/java/com/monolith/ImageEditorActivity.kt
+   ملاحظة: اختيار الصورة موجود، لكن الحفظ وبعض أدوات الصندوق
+   العائم ما زالت تعرض رسائل مؤقتة.
+
+2. العدسة الجراحية:
+   Activity: SurgicalLensActivity
+   File: app/src/main/java/com/monolith/SurgicalLensActivity.kt
+   ملاحظة: توجد أدوات القناع والتراجع والإعادة والعدسة المكبرة
+   والقص الذكي. يجب اختبار مسارات ML Kit والأدوات قبل الربط.
+
+3. أداة التشتت:
+   Activity: DispersionEditorActivity
+   File: app/src/main/java/com/monolith/DispersionEditorActivity.kt
+   ملاحظة: توجد أدوات التشتت والتراجع والإعادة والحفظ
+   والتنبيه عند الخروج بتعديلات غير محفوظة.
+
+شروط التفعيل مستقبلًا:
+- إعادة قراءة الملفات الفعلية والحصول على SHA جديد.
+- عدم إنشاء أنشطة بديلة أو نسخ وظائف المحررات.
+- ربط كل بطاقة بالنشاط الأصلي الصحيح.
+- اختبار فتح الأداة والعودة واختيار الصور والحفظ على الجهاز.
+- عدم لمس واجهة الحسابات التجريبية أو نظام التواصل الاجتماعي.
+- لا تُفعّل هذا الملف ولا تضفه إلى أي مسار تشغيل دون طلب صريح.
+-->
+</body>
+</html>
