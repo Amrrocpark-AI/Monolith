@@ -624,17 +624,8 @@
   <script>
     let toastTimeout = null;
 
-    // إشعار خفيف بدون استخدام alert أو confirm
-    function notify(msg) {
-      const el = document.getElementById('subtleToast');
-      if (!el) return;
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        el.classList.remove('show');
-      }, 1500);
-    }
+    // تعطيل إشعارات Toast الوهمية مع إبقاء استدعاءات الحسابات متوافقة
+function notify() {}
 
     // تشغيل حركة الأيقونة المركزية
     function triggerBigIcon() {
