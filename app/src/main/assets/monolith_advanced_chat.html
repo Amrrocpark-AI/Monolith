@@ -3312,51 +3312,37 @@
       });
     }
 
-    
-function appendVoiceMessageBubble(durationSec, barsArr, freqBase = 440) {
+ function appendVoiceMessageBubble(durationSec, barsArr, freqBase = 440) {
   const body = document.getElementById('chatBody');
   if (!body) return;
 
   const msgId = `voice-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-  const safeDur = Math.max(1, Math.round(durationSec));
-  const safeBars = (barsArr && barsArr.length > 0)
-    ? barsArr.slice(0, 20)
-    : [35, 65, 85, 50, 75, 90, 45, 70, 60, 80, 55, 72, 42, 68, 84, 52, 60, 76, 46, 38];
 
   const now = new Date();
   const hh = String(now.getHours()).padStart(2, '0');
   const mm = String(now.getMinutes()).padStart(2, '0');
 
-  const barsHTML = safeBars.map((pct) => {
-    const h = Math.max(5, Math.min(20, Math.round((pct / 100) * 20)));
-    return `<span class="voice-msg-bar" style="height:${h}px;"></span>`;
-  }).join('');
-
   const row = document.createElement('div');
   row.className = 'msg-row out';
+
   row.innerHTML = `
     <div class="msg-bubble out">
-      <div class="voice-msg-card"
-           data-voice-id="${msgId}"
-           data-voice-dur="${safeDur}">
-        <button
-          type="button"
-          class="voice-play-btn"
-          aria-label="تشغيل المقطع الصوتي"
-          onclick="toggleVoiceBubblePlayback('${msgId}', ${safeDur}, ${freqBase})">
-          <svg viewBox="0 0 24 24">
-            <use href="#i-play-tri"></use>
-          </svg>
-        </button>
-
-        <div class="voice-msg-track-col">
-          <div class="voice-msg-bars">${barsHTML}</div>
-          <div class="voice-msg-meta">
-            <span>MONOLITH • VOICE</span>
-            <span class="voice-msg-sec">${formatVoiceDuration(safeDur)}</span>
-          </div>
-        </div>
-      </div>
+      <iframe
+        class="monolith-original-voice-card"
+        title="MONOLITH Original Voice Card"
+        src="audio_message_card.html?embed=1&instance=${encodeURIComponent(msgId)}"
+        loading="eager"
+        scrolling="no"
+        style="
+          display:block;
+          width:310px;
+          max-width:100%;
+          height:220px;
+          border:0;
+          background:transparent;
+          overflow:visible;
+        ">
+      </iframe>
 
       <div class="msg-time">
         ${hh}:${mm}
@@ -3369,7 +3355,7 @@ function appendVoiceMessageBubble(durationSec, barsArr, freqBase = 440) {
 
   body.appendChild(row);
   body.scrollTop = body.scrollHeight;
-}
+    }
 
     function updateVoiceHudVisuals() {
       const hud = document.getElementById('voiceGestureHud');
