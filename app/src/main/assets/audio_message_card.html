@@ -814,6 +814,26 @@
   <div class="toast" id="toast">تم حفظ التخصيص ✓</div>
 
 <script>
+  // MONOLITH EMBED MODE — preserve the original card design.
+  if (new URLSearchParams(location.search).get('embed') === '1') {
+    const embedStyle = document.createElement('style');
+    embedStyle.textContent = `
+      html, body {
+        width: 100%;
+        min-height: 220px !important;
+        height: 220px;
+        overflow: visible !important;
+        box-sizing: border-box;
+      }
+      body {
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+    `;
+    document.head.appendChild(embedStyle);
+  }
+
   const playToggle = document.getElementById('playToggle');
   const tensDigit = document.getElementById('tensDigit');
   const unitsDigit = document.getElementById('unitsDigit');
