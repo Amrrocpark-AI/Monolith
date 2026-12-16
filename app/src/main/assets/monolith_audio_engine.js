@@ -421,11 +421,17 @@
         : Promise.resolve(null);
     }
 
-    cancelRecording() {
-      return this.session
-        ? this.session.finish(true)
-        : Promise.resolve(null);
-    }
+        cancelRecording() {
+      if (this.session) {
+        return this.session.finish(true);
+      }
+
+      if (this.starting) {
+        this.cancelStarting = true;
+      }
+
+      return Promise.resolve(null);
+        }
 
     listRecordings() {
       return databaseOperation('readonly', store =>
