@@ -967,9 +967,18 @@
     voiceAudioUrl = data.audioUrl;
     voiceAudio = new Audio(voiceAudioUrl);
     voiceAudio.volume = volume / 100;
+    voiceAudio.defaultPlaybackRate = 1;
+    voiceAudio.playbackRate = 1;
+
+    voiceAudio.addEventListener('ratechange', () => {
+      if (voiceAudio.playbackRate !== 1) {
+        voiceAudio.playbackRate = 1;
+      }
+    });
 
     voiceAudio.addEventListener('timeupdate', updatePlaybackProgress);
     voiceAudio.addEventListener('loadedmetadata', updatePlaybackProgress);
+    voiceAudio.addEventListener('ended', stopPlaybackUI);
     voiceAudio.addEventListener('ended', stopPlaybackUI);
     voiceAudio.addEventListener('error', () => {
       console.error('MONOLITH voice audio could not be decoded.');
