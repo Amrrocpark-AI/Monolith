@@ -619,80 +619,125 @@
       color: #ffffff;
     }
 
-    /* Voice Message Bubble in Chat Feed */
+    
+    /* MONOLITH GOLDEN THREAD — VOICE MESSAGE CARD */
     .voice-msg-card {
+      position: relative;
       display: flex;
       align-items: center;
-      gap: 9px;
-      min-width: 215px;
-      max-width: 270px;
-      padding: 2px 0;
+      gap: 11px;
+      direction: ltr;
+      width: 270px;
+      max-width: 100%;
+      min-height: 66px;
+      padding: 12px 14px;
+      border: 1px solid rgba(253, 230, 138, .38);
+      border-radius: 20px;
+      background: linear-gradient(110deg, #78350f, #b45309 52%, #92400e);
+      box-shadow: 0 5px 16px rgba(120, 53, 15, .24);
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .voice-msg-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: linear-gradient(
+        105deg,
+        transparent 25%,
+        rgba(253, 230, 138, .17) 48%,
+        transparent 70%
+      );
+      transform: translateX(-100%);
+      animation: monolithAudioShimmer 4s linear infinite;
+    }
+
+    @keyframes monolithAudioShimmer {
+      to { transform: translateX(100%); }
     }
 
     .voice-play-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      border: none;
-      background-color: var(--brand-color);
-      color: #ffffff;
+      position: relative;
+      flex: 0 0 38px;
+      width: 38px;
+      height: 38px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      border: 1px solid rgba(253, 230, 138, .55);
+      border-radius: 50%;
+      background: rgba(28, 25, 23, .72);
+      color: #fde68a;
       cursor: pointer;
-      flex-shrink: 0;
-      transition: background-color 0.14s ease, transform 0.1s ease;
-    }
-
-    .voice-play-btn:hover {
-      background-color: var(--brand-dark);
+      transition: transform .2s ease, background .2s ease;
     }
 
     .voice-play-btn:active {
-      transform: scale(0.94);
+      transform: scale(.91);
     }
 
     .voice-play-btn svg {
-      width: 15px;
-      height: 15px;
+      width: 17px;
+      height: 17px;
       fill: currentColor;
       stroke: none;
+      filter: drop-shadow(0 0 4px rgba(253, 230, 138, .5));
     }
 
     .voice-msg-track-col {
       flex: 1;
+      min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      min-width: 0;
+      gap: 8px;
     }
 
     .voice-msg-bars {
       display: flex;
       align-items: center;
-      gap: 2.5px;
-      height: 22px;
+      justify-content: space-between;
+      gap: 3px;
+      height: 27px;
+      width: 100%;
     }
 
     .voice-msg-bar {
-      width: 3px;
+      flex: 1;
+      min-width: 2px;
+      max-width: 4px;
       border-radius: 999px;
-      background-color: rgba(15, 23, 42, 0.24);
-      transition: background-color 0.12s ease;
+      background: rgba(255, 255, 255, .38);
+      box-shadow: 0 0 3px rgba(253, 230, 138, .12);
+      transition: background .18s ease, box-shadow .18s ease;
     }
 
     .voice-msg-bar.played {
-      background-color: var(--brand-dark);
+      background: #fde68a;
+      box-shadow: 0 0 7px rgba(253, 230, 138, .65);
     }
 
     .voice-msg-meta {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 10.5px;
-      font-weight: 800;
-      color: var(--text-muted);
+      gap: 8px;
       direction: ltr;
+      color: #fde68a;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .45px;
+    }
+
+    .voice-msg-meta span:first-child {
+      opacity: .78;
+    }
+
+    .voice-msg-sec {
+      font-variant-numeric: tabular-nums;
+      color: #fff7d6;
     }
 
     /* =========================================================================
