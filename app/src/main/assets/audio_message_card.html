@@ -882,51 +882,103 @@
   const waveSpans = document.querySelectorAll('#wave span');
 
   const MAX_SECONDS = 9;
+  const voiceInstanceId = new URLSearchParams(location.search).get('instance');
   let currentSec = 0;
-  let timer = null;
+  let voiceAudio = null;
+  let voiceAudioUrl = null;
 
   function updateDigits(num) {
-    const tens = Math.floor(num / 10);
-    const units = num % 10;
+    const safe = Math.min(99, Math.max(0, Math.floor(num)));
+    const tens = Math.floor(safe / 10);
+    const units = safe % 10;
     tensDigit.className = 'digit digit-' + tens;
     unitsDigit.className = 'digit digit-' + units;
   }
 
   function updateWave(num) {
-    const playedCount = Math.floor((num / MAX_SECONDS) * waveSpans.length);
+    const duration = voiceAudio && Number.isFinite(voiceAudio.duration)
+      ? voiceAudio.duration
+      : MAX_SECONDS;
+    const progress = duration > 0 ? Math.min(1, num / duration) : 0;
+    const playedCount = Math.floor(progress * waveSpans.length);
+
     waveSpans.forEach((span, i) => {
       span.classList.toggle('played', i < playedCount);
     });
   }
 
-  function startCounter() {
-    clearInterval(timer);
-    timer = setInterval(() => {
-      currentSec++;
-      if (currentSec >= MAX_SECONDS) {
-        currentSec = MAX_SECONDS;
-        updateDigits(currentSec);
-        updateWave(currentSec);
-        clearInterval(timer);
-        playToggle.checked = false;
-        return;
-      }
-      updateDigits(currentSec);
-      updateWave(currentSec);
-    }, 1000);
+  function updatePlaybackProgress() {
+    if (!voiceAudio) return;
+    currentSec = voiceAudio.currentTime || 0;
+    updateDigits(currentSec);
+    updateWave(currentSec);
   }
 
-  playToggle.addEventListener('change', () => {
-    if (playToggle.checked) {
-      if (currentSec >= MAX_SECONDS) {
-        currentSec = 0;
-        updateDigits(0);
-        updateWave(0);
-      }
-      startCounter();
-    } else {
-      clearInterval(timer);
+  function stopPlaybackUI() {
+    playToggle.checked = false;
+    updatePlaybackProgress();
+  }
+
+  playToggle.addEventListener('change', async () => {
+    if (!voiceAudio || !voiceAudio.src) {
+      playToggle.checked = false;
+      return;
     }
+
+    if (playToggle.checked) {
+      try {
+        await voiceAudio.play();
+      } catch (error) {
+        console.warn('MONOLITH voice playback failed:', error);
+        stopPlaybackUI();
+      }
+    } else {
+      voiceAudio.pause();
+    }
+  });
+
+  window.addEventListener('message', event => {
+    const data = event.data;
+
+    if (
+      event.origin !== location.origin ||
+      event.source !== parent ||
+      !data ||
+      data.type !== 'MONOLITH_VOICE_AUDIO' ||
+      !voiceInstanceId ||
+      data.id !== voiceInstanceId ||
+      typeof data.audioUrl !== 'string' ||
+      !data.audioUrl.startsWith('blob:')
+    ) return;
+
+    if (voiceAudio) {
+      voiceAudio.pause();
+      voiceAudio.removeAttribute('src');
+      voiceAudio.load();
+    }
+
+    if (voiceAudioUrl) URL.revokeObjectURL(voiceAudioUrl);
+
+    voiceAudioUrl = data.audioUrl;
+    voiceAudio = new Audio(voiceAudioUrl);
+    voiceAudio.volume = 0.6;
+
+    voiceAudio.addEventListener('timeupdate', updatePlaybackProgress);
+    voiceAudio.addEventListener('loadedmetadata', updatePlaybackProgress);
+    voiceAudio.addEventListener('ended', stopPlaybackUI);
+    voiceAudio.addEventListener('error', () => {
+      console.error('MONOLITH voice audio could not be decoded.');
+      stopPlaybackUI();
+    });
+
+    currentSec = 0;
+    updateDigits(0);
+    updateWave(0);
+  });
+
+  window.addEventListener('pagehide', () => {
+    if (voiceAudio) voiceAudio.pause();
+    if (voiceAudioUrl) URL.revokeObjectURL(voiceAudioUrl);
   });
 
   updateDigits(0);
