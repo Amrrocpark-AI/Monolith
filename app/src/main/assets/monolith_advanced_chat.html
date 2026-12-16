@@ -3617,7 +3617,6 @@
       if (voiceState.isStarting) {
         voiceState.cancelPending = true;
         voiceState.releasePending = false;
-        voiceState.isStarting = false;
         updateVoiceHudVisuals();
 
         if (showFeedback) appendSystemNote('تم إلغاء طلب التسجيل.');
