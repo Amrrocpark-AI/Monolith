@@ -307,6 +307,16 @@
           return record;
         };
 
+                const finishAutomatically = () => {
+          session.finish(false).catch(error => {
+            emit('recordingerror', {
+              id: session.id,
+              code: error.code || 'RECORDING_FINALIZATION_FAILED',
+              message: error.message || 'Recording could not be saved.'
+            });
+          });
+        };
+
         processor.onaudioprocess = event => {
           if (this.session !== session || session.finishing) {
             return;
@@ -316,7 +326,7 @@
           const remaining = maxSamples - session.captured;
 
           if (remaining <= 0) {
-            session.finish(false);
+            finishAutomatically();
             return;
           }
 
@@ -337,7 +347,7 @@
           });
 
           if (session.captured >= maxSamples) {
-            session.finish(false);
+            finishAutomatically();
           }
         };
 
