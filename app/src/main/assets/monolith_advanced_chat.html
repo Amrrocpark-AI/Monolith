@@ -3453,7 +3453,7 @@
             id,
             blob,
             mimeType: blob.type,
-            duration: Math.max(1, Math.round(duration)),
+            duration: Math.min(60, Math.max(1, Math.ceil(duration))),
             bars,
             createdAt: Date.now()
           };
