@@ -8,7 +8,7 @@
   'use strict';
 
   const MAX_SECONDS = 60;
-  const DB_NAME = 'MonolithAudioEngine';
+  const DB_NAME = 'MONOLITH_VOICE_STORE';
   const STORE = 'recordings';
   const BUFFER_SIZE = 4096;
 
