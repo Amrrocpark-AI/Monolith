@@ -3271,7 +3271,8 @@
       if (voiceState.samples.length > 1800) voiceState.samples.shift();
     }
 
-    function updateVoiceHudVisuals() {
+     function updateVoiceHudVisuals() {
+      const hud = document.getElementById('voiceGestureHud');
       const micBtn = document.getElementById('voiceMicBtn');
       const modeLabel = document.getElementById('voiceHudModeLabel');
       const timerEl = document.getElementById('voiceHudTimer');
