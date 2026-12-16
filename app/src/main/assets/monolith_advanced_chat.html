@@ -3501,12 +3501,21 @@
 
         voiceState.waveIntervalId = setInterval(animateVoiceWave, 120);
 
-        voiceState.timerId = setInterval(() => {
+          voiceState.timerId = setInterval(() => {
           if (!voiceState.isRecording) return;
-          voiceState.elapsedSeconds = Math.floor((Date.now() - voiceState.startedAt) / 1000);
+
+          voiceState.elapsedSeconds = Math.min(
+            60,
+            Math.floor((Date.now() - voiceState.startedAt) / 1000)
+          );
+
           const timerEl = document.getElementById('voiceHudTimer');
           if (timerEl) timerEl.textContent = formatVoiceDuration(voiceState.elapsedSeconds);
-        }, 250);
+
+          if (voiceState.elapsedSeconds >= 60) {
+            finishVoiceRecording(true);
+          }
+        }, 50);
 
         if (voiceState.releasePending) finishVoiceRecording(false);
 
