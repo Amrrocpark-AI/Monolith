@@ -3480,6 +3480,11 @@
           console.warn('Voice waveform analyser unavailable:', error);
         }
 
+         if (voiceState.cancelPending) {
+          resetVoiceCaptureState();
+          return;
+        }
+
         voiceState.isStarting = false;
         voiceState.isRecording = true;
         voiceState.startedAt = Date.now();
