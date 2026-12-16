@@ -169,7 +169,7 @@
     }
 
     async startRecording() {
-        if (this.session || this.starting) {
+      if (this.session || this.starting) {
         throw new AudioEngineError(
           'BUSY', 'A recording is already active.'
         );
