@@ -239,6 +239,7 @@
 
         session.finish = async cancelled => {
           if (session.finishing) return null;
+
           session.finishing = true;
           session.state = cancelled ? 'cancelled' : 'finalizing';
 
@@ -248,65 +249,80 @@
           try { processor.disconnect(); } catch (_) {}
           try { mute.disconnect(); } catch (_) {}
 
-          stream.getTracks().forEach(track => track.stop());
+          try {
+            stream.getTracks().forEach(track => {
+              try { track.stop(); } catch (_) {}
+            });
+          } catch (_) {}
 
           if (context.state !== 'closed') {
             try { await context.close(); } catch (_) {}
           }
 
-          if (this.session === session) {
-            this.session = null;
-          }
+          try {
+            if (cancelled || session.captured === 0) {
+              emit('recordingcancelled', { id: session.id });
+              return null;
+            }
 
-          if (cancelled || session.captured === 0) {
-            emit('recordingcancelled', { id: session.id });
-            return null;
-          }
-
-          const count = Math.min(
-            session.captured, session.maxSamples
-          );
-
-          const samples = new Float32Array(count);
-          let offset = 0;
-
-          for (const chunk of chunks) {
-            const remaining = count - offset;
-            if (remaining <= 0) break;
-
-            const length = Math.min(
-              chunk.length, remaining
+            const count = Math.min(
+              session.captured, session.maxSamples
             );
 
-            samples.set(chunk.subarray(0, length), offset);
-            offset += length;
-          }
+            const samples = new Float32Array(count);
+            let offset = 0;
 
-          const blob = encodeWav(samples, sampleRate);
-          const duration = count / sampleRate;
+            for (const chunk of chunks) {
+              const remaining = count - offset;
+              if (remaining <= 0) break;
 
-          if (duration <= 0 || duration > MAX_SECONDS) {
-            throw new AudioEngineError(
-              'INVALID_DURATION', 'Audio duration validation failed.'
+              const length = Math.min(
+                chunk.length, remaining
+              );
+
+              samples.set(chunk.subarray(0, length), offset);
+              offset += length;
+            }
+
+            if (offset !== count) {
+              throw new AudioEngineError(
+                'INVALID_SAMPLE_DATA',
+                'Audio sample data is incomplete.'
+              );
+            }
+
+            const blob = encodeWav(samples, sampleRate);
+            const duration = count / sampleRate;
+
+            if (duration <= 0 || duration > MAX_SECONDS) {
+              throw new AudioEngineError(
+                'INVALID_DURATION',
+                'Audio duration validation failed.'
+              );
+            }
+
+            const record = {
+              id: session.id,
+              blob,
+              mimeType: 'audio/wav',
+              duration,
+              sampleRate,
+              sampleCount: count,
+              createdAt: Date.now()
+            };
+
+            await databaseOperation('readwrite', store =>
+              store.put(record)
             );
+
+            emit('recordingcomplete', { record });
+            return record;
+
+          } finally {
+            if (this.session === session) {
+              this.session = null;
+            }
           }
-
-          const record = {
-            id: session.id,
-            blob,
-            mimeType: 'audio/wav',
-            duration,
-            sampleRate,
-            sampleCount: count,
-            createdAt: Date.now()
-          };
-
-          await databaseOperation('readwrite', store =>
-            store.put(record)
-          );
-
-          emit('recordingcomplete', { record });
-          return record;
         };
 
                 const finishAutomatically = () => {
