@@ -181,6 +181,7 @@
         );
       }
 
+     this.starting = true;
       let stream;
       let context;
 
