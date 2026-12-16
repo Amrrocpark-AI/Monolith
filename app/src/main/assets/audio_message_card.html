@@ -876,21 +876,26 @@
     document.head.appendChild(embedStyle);
   }
 
-  const playToggle = document.getElementById('playToggle');
+    const playToggle = document.getElementById('playToggle');
+  const minutesDigit = document.getElementById('minutesDigit');
   const tensDigit = document.getElementById('tensDigit');
   const unitsDigit = document.getElementById('unitsDigit');
   const waveSpans = document.querySelectorAll('#wave span');
 
-  const MAX_SECONDS = 9;
+  const MAX_SECONDS = 60;
   const voiceInstanceId = new URLSearchParams(location.search).get('instance');
   let currentSec = 0;
   let voiceAudio = null;
   let voiceAudioUrl = null;
 
   function updateDigits(num) {
-    const safe = Math.min(99, Math.max(0, Math.floor(num)));
-    const tens = Math.floor(safe / 10);
-    const units = safe % 10;
+    const safe = Math.min(60, Math.max(0, Math.floor(num)));
+    const minutes = Math.floor(safe / 60);
+    const seconds = safe % 60;
+    const tens = Math.floor(seconds / 10);
+    const units = seconds % 10;
+
+    minutesDigit.className = 'digit digit-' + minutes;
     tensDigit.className = 'digit digit-' + tens;
     unitsDigit.className = 'digit digit-' + units;
   }
