@@ -912,12 +912,21 @@
     });
   }
 
-  function updatePlaybackProgress() {
+    function updatePlaybackProgress() {
     if (!voiceAudio) return;
+
+    if (voiceAudio.currentTime >= 60) {
+      voiceAudio.pause();
+      voiceAudio.currentTime = 60;
+      currentSec = 60;
+      stopPlaybackUI();
+      return;
+    }
+
     currentSec = voiceAudio.currentTime || 0;
     updateDigits(currentSec);
     updateWave(currentSec);
-  }
+    }
 
   function stopPlaybackUI() {
     playToggle.checked = false;
