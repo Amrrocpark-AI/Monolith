@@ -1,3 +1,4 @@
+
 package com.monolith
 
 import android.Manifest
@@ -12,21 +13,19 @@ import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.WebViewClientCompat
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 
-/**
- * MONOLITH Social Hub
- *
- * Hosts the existing independent human-social interface.
- * Isolated from AI Chat and its database.
- */
 class SocialActivity : AppCompatActivity() {
 
     private lateinit var socialWebView: WebView
+    private lateinit var assetLoader: WebViewAssetLoader
 
     private var pendingImageCallback: ValueCallback<Array<Uri>>? = null
     private var pendingAudioRequest: PermissionRequest? = null
@@ -46,10 +45,7 @@ class SocialActivity : AppCompatActivity() {
 
             if (request == null) return@registerForActivityResult
 
-            if (
-                granted &&
-                isTrustedAudioRequest(request)
-            ) {
+            if (granted && isTrustedAudioRequest(request)) {
                 request.grant(
                     arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
                 )
@@ -63,21 +59,29 @@ class SocialActivity : AppCompatActivity() {
     ): Boolean {
         val origin = request.origin
 
-        val isLocalAsset =
-            origin.scheme == "file" &&
-            origin.path?.startsWith("/android_asset/") == true
+        val trustedOrigin =
+            origin.scheme == "https" &&
+            origin.host == "appassets.androidplatform.net" &&
+            (origin.port == -1 || origin.port == 443)
 
         val onlyAudioRequested =
             request.resources.size == 1 &&
             request.resources[0] ==
                 PermissionRequest.RESOURCE_AUDIO_CAPTURE
 
-        return isLocalAsset && onlyAudioRequested
+        return trustedOrigin && onlyAudioRequested
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler(
+                "/assets/",
+                WebViewAssetLoader.AssetsPathHandler(this)
+            )
+            .build()
 
         socialWebView = WebView(this).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -90,7 +94,8 @@ class SocialActivity : AppCompatActivity() {
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
-                allowFileAccess = true
+
+                allowFileAccess = false
                 allowContentAccess = true
 
                 allowFileAccessFromFileURLs = false
@@ -105,7 +110,16 @@ class SocialActivity : AppCompatActivity() {
                 setSupportZoom(false)
             }
 
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClientCompat() {
+
+                override fun shouldInterceptRequest(
+                    view: WebView,
+                    request: WebResourceRequest
+                ): WebResourceResponse? {
+                    return assetLoader.shouldInterceptRequest(request.url)
+                        ?: super.shouldInterceptRequest(view, request)
+                }
+            }
 
             webChromeClient = object : WebChromeClient() {
 
@@ -117,9 +131,7 @@ class SocialActivity : AppCompatActivity() {
                     pendingImageCallback?.onReceiveValue(null)
                     pendingImageCallback = filePathCallback
 
-                    if (filePathCallback == null) {
-                        return false
-                    }
+                    if (filePathCallback == null) return false
 
                     return try {
                         imagePickerLauncher.launch("image/*")
@@ -175,7 +187,7 @@ class SocialActivity : AppCompatActivity() {
         setContentView(socialWebView)
 
         socialWebView.loadUrl(
-            "file:///android_asset/social_chat.html"
+            "https://appassets.androidplatform.net/assets/social_chat.html"
         )
 
         onBackPressedDispatcher.addCallback(
