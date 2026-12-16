@@ -362,6 +362,7 @@
           maxDurationSeconds: MAX_SECONDS
         });
 
+       this.starting = false;
         return { id: session.id };
             } catch (error) {
         const failedSession = this.session;
