@@ -211,10 +211,21 @@
           throw new Error('Web Audio is unavailable.');
         }
 
-        context = new AudioContextClass();
+                context = new AudioContext();
 
         if (context.state === 'suspended') {
           await context.resume();
+        }
+
+        if (this.cancelStarting) {
+          stream.getTracks().forEach(track => track.stop());
+          if (context.state !== 'closed') {
+            await context.close();
+          }
+          this.cancelStarting = false;
+          this.starting = false;
+          emit('recordingcancelled', {});
+          return null;
         }
 
         const source = context.createMediaStreamSource(stream);
