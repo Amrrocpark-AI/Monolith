@@ -361,16 +361,32 @@
         });
 
         return { id: session.id };
-      } catch (error) {
+            } catch (error) {
+        const failedSession = this.session;
+
+        if (failedSession) {
+          failedSession.processor.onaudioprocess = null;
+
+          try { failedSession.source.disconnect(); } catch (_) {}
+          try { failedSession.processor.disconnect(); } catch (_) {}
+          try { failedSession.mute.disconnect(); } catch (_) {}
+        }
+
         if (stream) {
-          stream.getTracks().forEach(track => track.stop());
+          try {
+            stream.getTracks().forEach(track => {
+              try { track.stop(); } catch (_) {}
+            });
+          } catch (_) {}
         }
 
         if (context && context.state !== 'closed') {
           try { await context.close(); } catch (_) {}
         }
 
-        this.session = null;
+        if (this.session === failedSession) {
+          this.session = null;
+        }
 
         throw new AudioEngineError(
           'START_FAILED', 'Could not start recording.', error
