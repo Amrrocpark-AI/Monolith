@@ -187,7 +187,7 @@
       let context;
 
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
+       stream = await navigator.mediaDevices.getUserMedia({
           audio: {
             channelCount: 1,
             echoCancellation: true,
@@ -195,6 +195,14 @@
             autoGainControl: true
           }
         });
+
+        if (this.cancelStarting) {
+          stream.getTracks().forEach(track => track.stop());
+          this.cancelStarting = false;
+          this.starting = false;
+          emit('recordingcancelled', {});
+          return null;
+        }
 
         const AudioContextClass =
           window.AudioContext || window.webkitAudioContext;
