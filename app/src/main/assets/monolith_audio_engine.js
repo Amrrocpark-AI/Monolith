@@ -152,7 +152,7 @@
     constructor() {
       super();
       this.session = null;
-      this.starting = false;
+      this.cancelStarting = false;
       this.player = null;
       this.playbackUrl = null;
       this.lastPlaybackTime = 0;
