@@ -391,6 +391,7 @@
           this.session = null;
         }
 
+        this.starting = false;
         throw new AudioEngineError(
           'START_FAILED', 'Could not start recording.', error
         );
