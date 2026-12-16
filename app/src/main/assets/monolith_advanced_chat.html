@@ -3318,44 +3318,30 @@
 
   const msgId = `voice-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
-  const now = new Date();
-  const hh = String(now.getHours()).padStart(2, '0');
-  const mm = String(now.getMinutes()).padStart(2, '0');
-
   const row = document.createElement('div');
   row.className = 'msg-row out';
 
   row.innerHTML = `
-    <div class="msg-bubble out" style="background:transparent;border:0;padding:0;max-width:none;box-shadow:none;">
-      <iframe
-        class="monolith-original-voice-card"
-        title="MONOLITH Original Voice Card"
-        src="audio_message_card.html?embed=1&instance=${encodeURIComponent(msgId)}"
-        loading="eager"
-        scrolling="no"
-        style="
-          display:block;
-          width:310px;
-          max-width:100%;
-          height:390px;
-          border:0;
-          background:transparent;
-          overflow:visible;
-        ">
-      </iframe>
-
-      <div class="msg-time">
-        ${hh}:${mm}
-        <svg viewBox="0 0 24 24">
-          <use href="#i-check-double"></use>
-        </svg>
-      </div>
-    </div>
+    <iframe
+      class="monolith-original-voice-card"
+      title="MONOLITH Original Voice Card"
+      src="audio_message_card.html?embed=1&instance=${encodeURIComponent(msgId)}"
+      loading="eager"
+      scrolling="no"
+      style="
+        display:block;
+        width:310px;
+        max-width:100%;
+        height:390px;
+        border:0;
+        background:transparent;
+        overflow:visible;
+      ">
+    </iframe>
   `;
 
   body.appendChild(row);
   body.scrollTop = body.scrollHeight;
-    }
 
     function updateVoiceHudVisuals() {
       const hud = document.getElementById('voiceGestureHud');
