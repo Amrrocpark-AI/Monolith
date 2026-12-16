@@ -991,11 +991,15 @@
   let volume = 60;
   let isDragging = false;
 
-  function setVolume(v) {
+    function setVolume(v) {
     volume = Math.max(0, Math.min(100, v));
     fill.style.width = volume + '%';
     knob.style.left = volume + '%';
-  }
+
+    if (voiceAudio) {
+      voiceAudio.volume = volume / 100;
+    }
+    }
 
   function getVolumeFromEvent(e) {
     const rect = slider.getBoundingClientRect();
