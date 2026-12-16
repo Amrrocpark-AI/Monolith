@@ -3441,7 +3441,13 @@
             return;
           }
 
-          const id = 'voice-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+          const id = 'voice-' + (
+          typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : Array.from(crypto.getRandomValues(new Uint8Array(16)))
+          .map(byte => byte.toString(16).padStart(2, '0'))
+          .join('')
+           );
 
           const record = {
             id,
