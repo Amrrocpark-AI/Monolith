@@ -559,7 +559,7 @@
     }
 
     destroy() {
-      if (this.session) this.cancelRecording();
+     if (this.session || this.starting) this.cancelRecording();
       this.stopPlayback();
     }
   }
