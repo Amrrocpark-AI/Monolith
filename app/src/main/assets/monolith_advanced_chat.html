@@ -3145,147 +3145,7 @@
       }
     }
 
-    /* =========================================================================
-       VOICE RECORDING GESTURE SYSTEM & SIMULATED AUDIO PLAYBACK
-       ========================================================================= */
-    const voiceState = {
-      isRecording: false,
-      isLocked: false,
-      isOverCancelZone: false,
-      isOverLockZone: false,
-      pointerId: null,
-      startX: 0,
-      startY: 0,
-      elapsedSeconds: 0,
-      timerId: null,
-      waveIntervalId: null,
-      samples: [],
-      playingId: null,
-      playTimerId: null,
-      playElapsed: 0,
-      audioCtx: null
-    };
-
-    const DUMMY_VOICE_SAMPLES = [
-      {
-        id: 'sample-voice-1',
-        duration: 6,
-        bars: [32, 68, 90, 52, 84, 96, 44, 72, 88, 60, 40, 78, 92, 56, 48, 82, 64, 36, 70, 50],
-        freqBase: 392
-      }
-    ];
-
-    function formatVoiceDuration(sec) {
-      const safe = Math.max(0, Math.floor(sec));
-      const m = String(Math.floor(safe / 60)).padStart(2, '0');
-      const s = String(safe % 60).padStart(2, '0');
-      return `${m}:${s}`;
-    }
-
-    function ensureVoiceWaveBars() {
-      const waveEl = document.getElementById('voiceLiveWave');
-      if (!waveEl) return;
-      if (waveEl.children.length === 0) {
-        for (let i = 0; i < 24; i++) {
-          const bar = document.createElement('span');
-          bar.className = 'voice-wave-bar';
-          bar.style.height = '8px';
-          waveEl.appendChild(bar);
-        }
-      }
-    }
-
-    function animateVoiceWave() {
-      const waveEl = document.getElementById('voiceLiveWave');
-      if (!waveEl) return;
-      const bars = Array.from(waveEl.children);
-      let frameSum = 0;
-      bars.forEach((bar, idx) => {
-        const waveVal = Math.abs(Math.sin((Date.now() / 150) + idx * 0.55)) * 0.65 + Math.random() * 0.35;
-        const px = Math.max(5, Math.min(24, Math.round(5 + waveVal * 19)));
-        bar.style.height = `${px}px`;
-        frameSum += Math.round(waveVal * 100);
-      });
-      voiceState.samples.push(Math.min(100, Math.max(22, Math.round(frameSum / Math.max(1, bars.length)))));
-    }
-
-    function playSimulatedVoiceTone(durationSec = 4, freqBase = 440) {
-      stopSimulatedVoiceTone();
-      try {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextClass) return;
-        if (!voiceState.audioCtx) {
-          voiceState.audioCtx = new AudioContextClass();
-        }
-        if (voiceState.audioCtx.state === 'suspended') {
-          voiceState.audioCtx.resume();
-        }
-
-        const ctx = voiceState.audioCtx;
-        const now = ctx.currentTime;
-        const notes = [freqBase, freqBase * 1.18, freqBase * 1.33, freqBase * 1.12];
-        const step = Math.max(0.22, Math.min(0.65, durationSec / notes.length));
-
-        notes.forEach((freq, idx) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          const startAt = now + idx * step;
-          osc.frequency.setValueAtTime(freq, startAt);
-
-          gain.gain.setValueAtTime(0.0001, startAt);
-          gain.gain.exponentialRampToValueAtTime(0.045, startAt + 0.03);
-          gain.gain.exponentialRampToValueAtTime(0.0001, startAt + step * 0.9);
-
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(startAt);
-          osc.stop(startAt + step);
-        });
-      } catch (err) {
-        // Fallback silently if audio context is blocked
-      }
-    }
-
-    function stopSimulatedVoiceTone() {
-      if (voiceState.playTimerId !== null) {
-        clearInterval(voiceState.playTimerId);
-        voiceState.playTimerId = null;
-      }
-      voiceState.playingId = null;
-      voiceState.playElapsed = 0;
-    }
-
-    function toggleVoiceBubblePlayback(msgId, durationSec, freqBase) {
-      const card = document.querySelector(`[data-voice-id="${msgId}"]`);
-      if (!card) return;
-
-      if (voiceState.playingId === msgId) {
-        stopSimulatedVoiceTone();
-        refreshAllVoiceCardsUI();
-        return;
-      }
-
-      stopSimulatedVoiceTone();
-      voiceState.playingId = msgId;
-      voiceState.playElapsed = 0;
-      playSimulatedVoiceTone(durationSec, freqBase);
-      refreshAllVoiceCardsUI();
-
-      voiceState.playTimerId = setInterval(() => {
-        voiceState.playElapsed += 0.25;
-        if (voiceState.playElapsed >= durationSec) {
-          stopSimulatedVoiceTone();
-          refreshAllVoiceCardsUI();
-          return;
-        }
-        refreshAllVoiceCardsUI();
-      }, 250);
-    }
-
-    function refreshAllVoiceCardsUI() {
-      document.querySelectorAll('[data-voice-id]').forEach((card) => {
-        const id = card.getAttribute('data-voice-id');
+'data-voice-id');
         const totalDur = Number(card.getAttribute('data-voice-dur') || '4');
         const isPlaying = voiceState.playingId === id;
         const progressRatio = isPlaying ? Math.min(1, voiceState.playElapsed / Math.max(1, totalDur)) : 0;
@@ -3416,23 +3276,426 @@ function updateVoiceHudVisuals() {
       voiceState.elapsedSeconds = 0;
       voiceState.samples = [];
 
-      ensureVoiceWaveBars();
-      animateVoiceWave();
+      ensu
+    /* =========================================================================
+       MONOLITH REAL VOICE ENGINE — MediaRecorder + IndexedDB
+       ========================================================================= */
+
+    const voiceState = {
+      isStarting: false,
+      isRecording: false,
+      isLocked: false,
+      isOverCancelZone: false,
+      isOverLockZone: false,
+      pointerId: null,
+      startX: 0,
+      startY: 0,
+      startedAt: 0,
+      elapsedSeconds: 0,
+      timerId: null,
+      waveIntervalId: null,
+      samples: [],
+      mediaRecorder: null,
+      mediaStream: null,
+      mediaChunks: [],
+      audioContext: null,
+      analyser: null,
+      analyserData: null,
+      sourceNode: null,
+      releasePending: false,
+      cancelPending: false,
+      discardCurrent: false,
+      databasePromise: null
+    };
+
+    function formatVoiceDuration(sec) {
+      const safe = Math.max(0, Math.floor(sec));
+      return String(Math.floor(safe / 60)).padStart(2, '0') + ':' +
+        String(safe % 60).padStart(2, '0');
+    }
+
+    function openVoiceDatabase() {
+      if (voiceState.databasePromise) return voiceState.databasePromise;
+
+      voiceState.databasePromise = new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error('التخزين المحلي للصوت غير مدعوم.'));
+          return;
+        }
+
+        const request = indexedDB.open('MONOLITH_VOICE_STORE', 1);
+
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains('recordings')) {
+            db.createObjectStore('recordings', { keyPath: 'id' });
+          }
+        };
+
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+
+      return voiceState.databasePromise;
+    }
+
+    async function saveVoiceRecording(record) {
+      const db = await openVoiceDatabase();
+
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('recordings', 'readwrite');
+        tx.objectStore('recordings').put(record);
+        tx.oncomplete = () => resolve(record);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+    }
+
+    async function getAllVoiceRecordings() {
+      const db = await openVoiceDatabase();
+
+      return new Promise((resolve, reject) => {
+        const request = db.transaction('recordings', 'readonly')
+          .objectStore('recordings').getAll();
+
+        request.onsuccess = () => {
+          resolve((request.result || []).sort((a, b) => a.createdAt - b.createdAt));
+        };
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    function ensureVoiceWaveBars() {
+      const waveEl = document.getElementById('voiceLiveWave');
+      if (!waveEl || waveEl.children.length) return;
+
+      for (let i = 0; i < 24; i++) {
+        const bar = document.createElement('span');
+        bar.className = 'voice-wave-bar';
+        bar.style.height = '5px';
+        waveEl.appendChild(bar);
+      }
+    }
+
+    function animateVoiceWave() {
+      const waveEl = document.getElementById('voiceLiveWave');
+      if (!waveEl || !voiceState.analyser || !voiceState.analyserData) return;
+
+      voiceState.analyser.getByteTimeDomainData(voiceState.analyserData);
+
+      let sum = 0;
+      for (let i = 0; i < voiceState.analyserData.length; i++) {
+        const sample = (voiceState.analyserData[i] - 128) / 128;
+        sum += sample * sample;
+      }
+
+      const rms = Math.sqrt(sum / voiceState.analyserData.length);
+      const bars = Array.from(waveEl.children);
+
+      bars.forEach((bar, index) => {
+        const offset = Math.floor(index * voiceState.analyserData.length / Math.max(1, bars.length));
+        const sample = Math.abs((voiceState.analyserData[offset] || 128) - 128) / 128;
+        bar.style.height = Math.max(4, Math.min(25, 4 + sample * 42 + rms * 12)) + 'px';
+      });
+
+      voiceState.samples.push(Math.min(100, Math.round(rms * 320)));
+      if (voiceState.samples.length > 1800) voiceState.samples.shift();
+    }
+
+    function updateVoiceHudVisuals() {
+      const micBtn = document.getElementById('voiceMicBtn');
+      const modeLabel = document.getElementById('voiceHudModeLabel');
+      const timerEl = document.getElementById('voiceHudTimer');
+      const zonesRow = document.getElementById('voiceGestureZones');
+      const lockZone = document.getElementById('voiceLockZone');
+      const cancelZone = document.getElementById('voiceCancelZone');
+      const lockedActions = document.getElementById('voiceLockedActions');
+
+      if (!hud || !micBtn) return;
+
+      hud.classList.toggle('active', voiceState.isRecording || voiceState.isStarting);
+      hud.classList.toggle('locked', voiceState.isLocked);
+      hud.classList.toggle('cancel-hover', voiceState.isOverCancelZone);
+
+      micBtn.classList.toggle('recording', voiceState.isRecording && !voiceState.isLocked);
+      micBtn.classList.toggle('locked', voiceState.isRecording && voiceState.isLocked);
+
+      if (timerEl) timerEl.textContent = formatVoiceDuration(voiceState.elapsedSeconds);
+
+      if (modeLabel) {
+        if (voiceState.isStarting) modeLabel.textContent = 'بانتظار إذن الميكروفون...';
+        else if (voiceState.isOverCancelZone) modeLabel.textContent = 'أفلت داخل مركز الإلغاء للحذف';
+        else if (voiceState.isLocked) modeLabel.textContent = 'التسجيل مقفل — اضغط للإرسال';
+        else if (voiceState.isOverLockZone) modeLabel.textContent = 'اسحب للأعلى لتثبيت القفل';
+        else modeLabel.textContent = 'جاري تسجيل الصوت الحقيقي...';
+      }
+
+      if (zonesRow) zonesRow.style.display = voiceState.isLocked ? 'none' : 'grid';
+      if (lockedActions) lockedActions.style.display = voiceState.isLocked ? 'flex' : 'none';
+      if (lockZone) lockZone.classList.toggle('highlighted', voiceState.isOverLockZone);
+      if (cancelZone) cancelZone.classList.toggle('highlighted', voiceState.isOverCancelZone);
+    }
+
+    function clearVoiceRecordingLoops() {
+      if (voiceState.timerId !== null) clearInterval(voiceState.timerId);
+      if (voiceState.waveIntervalId !== null) clearInterval(voiceState.waveIntervalId);
+      voiceState.timerId = null;
+      voiceState.waveIntervalId = null;
+    }
+
+    function stopVoiceCaptureResources() {
+      if (voiceState.mediaStream) {
+        voiceState.mediaStream.getTracks().forEach(track => track.stop());
+        voiceState.mediaStream = null;
+      }
+
+      if (voiceState.sourceNode) {
+        try { voiceState.sourceNode.disconnect(); } catch (_) {}
+        voiceState.sourceNode = null;
+      }
+
+      if (voiceState.audioContext) {
+        const ctx = voiceState.audioContext;
+        voiceState.audioContext = null;
+        voiceState.analyser = null;
+        voiceState.analyserData = null;
+        if (ctx.state !== 'closed') ctx.close().catch(() => {});
+      }
+    }
+
+    function resetVoiceCaptureState() {
+      clearVoiceRecordingLoops();
+      stopVoiceCaptureResources();
+
+      voiceState.isStarting = false;
+      voiceState.isRecording = false;
+      voiceState.isLocked = false;
+      voiceState.isOverCancelZone = false;
+      voiceState.isOverLockZone = false;
+      voiceState.pointerId = null;
+      voiceState.startedAt = 0;
+      voiceState.elapsedSeconds = 0;
+      voiceState.samples = [];
+      voiceState.mediaRecorder = null;
+      voiceState.mediaChunks = [];
+      voiceState.releasePending = false;
+      voiceState.cancelPending = false;
+      voiceState.discardCurrent = false;
+
+      updateVoiceHudVisuals();
+    }
+
+    function chooseVoiceMimeType() {
+      if (!window.MediaRecorder) return '';
+
+      const choices = [
+        'audio/webm;codecs=opus',
+        'audio/webm',
+        'audio/mp4',
+        'audio/ogg;codecs=opus'
+      ];
+
+      return choices.find(type => MediaRecorder.isTypeSupported(type)) || '';
+    }
+
+    async function beginVoiceRecording(clientX, clientY, pointerId = null) {
+      if (voiceState.isRecording || voiceState.isStarting) return;
+
+      voiceState.isStarting = true;
+      voiceState.cancelPending = false;
+      voiceState.releasePending = false;
+      voiceState.discardCurrent = false;
+      voiceState.pointerId = pointerId;
+      voiceState.startX = clientX;
+      voiceState.startY = clientY;
+      voiceState.elapsedSeconds = 0;
+      voiceState.samples = [];
+
       updateVoiceHudVisuals();
 
-      voiceState.waveIntervalId = setInterval(() => {
-        if (!voiceState.isRecording) return;
-        animateVoiceWave();
-      }, 130);
-
-      voiceState.timerId = setInterval(() => {
-        if (!voiceState.isRecording) return;
-        voiceState.elapsedSeconds++;
-        const timerEl = document.getElementById('voiceHudTimer');
-        if (timerEl) {
-          timerEl.textContent = formatVoiceDuration(voiceState.elapsedSeconds);
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('التسجيل غير متاح في بيئة التشغيل الحالية.');
         }
-      }, 1000);
+
+        if (!window.MediaRecorder) {
+          throw new Error('مسجل الصوت غير مدعوم في إصدار WebView الحالي.');
+        }
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+
+        if (voiceState.cancelPending) {
+          stream.getTracks().forEach(track => track.stop());
+          resetVoiceCaptureState();
+          return;
+        }
+
+        voiceState.mediaStream = stream;
+
+        const mimeType = chooseVoiceMimeType();
+        const recorder = mimeType
+          ? new MediaRecorder(stream, { mimeType })
+          : new MediaRecorder(stream);
+
+        voiceState.mediaRecorder = recorder;
+        voiceState.mediaChunks = [];
+
+        recorder.ondataavailable = event => {
+          if (event.data && event.data.size > 0) {
+            voiceState.mediaChunks.push(event.data);
+          }
+        };
+
+        recorder.onerror = () => {
+          voiceState.discardCurrent = true;
+          appendSystemNote('حدث خطأ أثناء التقاط الصوت.');
+        };
+
+        recorder.onstop = async () => {
+          const shouldDiscard = voiceState.discardCurrent;
+          const duration = Math.max(0, (Date.now() - voiceState.startedAt) / 1000);
+
+          const blob = new Blob(voiceState.mediaChunks, {
+            type: recorder.mimeType || mimeType || 'audio/webm'
+          });
+
+          const bars = voiceState.samples.slice(-48);
+          resetVoiceCaptureState();
+
+          if (shouldDiscard || !blob.size) {
+            if (!shouldDiscard) appendSystemNote('لم ينتج التسجيل ملفًا صوتيًا صالحًا.');
+            return;
+          }
+
+          const id = 'voice-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+
+          const record = {
+            id,
+            blob,
+            mimeType: blob.type,
+            duration: Math.max(1, Math.round(duration)),
+            bars,
+            createdAt: Date.now()
+          };
+
+          try {
+            await saveVoiceRecording(record);
+            appendVoiceMessageBubble(record);
+          } catch (error) {
+            console.error('MONOLITH voice storage error:', error);
+            appendSystemNote('تعذر حفظ التسجيل محليًا.');
+          }
+        };
+
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+
+          if (AudioContextClass) {
+            voiceState.audioContext = new AudioContextClass();
+            voiceState.analyser = voiceState.audioContext.createAnalyser();
+            voiceState.analyser.fftSize = 512;
+            voiceState.analyserData = new Uint8Array(voiceState.analyser.fftSize);
+            voiceState.sourceNode = voiceState.audioContext.createMediaStreamSource(stream);
+            voiceState.sourceNode.connect(voiceState.analyser);
+
+            if (voiceState.audioContext.state === 'suspended') {
+              await voiceState.audioContext.resume();
+            }
+          }
+        } catch (error) {
+          console.warn('Voice waveform analyser unavailable:', error);
+        }
+
+        voiceState.isStarting = false;
+        voiceState.isRecording = true;
+        voiceState.startedAt = Date.now();
+
+        recorder.start(250);
+        ensureVoiceWaveBars();
+        updateVoiceHudVisuals();
+
+        voiceState.waveIntervalId = setInterval(animateVoiceWave, 120);
+
+        voiceState.timerId = setInterval(() => {
+          if (!voiceState.isRecording) return;
+          voiceState.elapsedSeconds = Math.floor((Date.now() - voiceState.startedAt) / 1000);
+          const timerEl = document.getElementById('voiceHudTimer');
+          if (timerEl) timerEl.textContent = formatVoiceDuration(voiceState.elapsedSeconds);
+        }, 250);
+
+        if (voiceState.releasePending) finishVoiceRecording(false);
+
+      } catch (error) {
+        console.error('MONOLITH microphone error:', error);
+        resetVoiceCaptureState();
+        appendSystemNote(error && error.message ? error.message : 'تعذر تشغيل الميكروفون.');
+      }
+    }
+
+    function appendVoiceMessageBubble(record) {
+      const body = document.getElementById('chatBody');
+      if (!body || !record || !record.id) return;
+
+      const row = document.createElement('div');
+      row.className = 'msg-row out';
+
+      const frame = document.createElement('iframe');
+      frame.className = 'monolith-original-voice-card';
+      frame.dataset.monolithVoice = record.id;
+      frame.title = 'MONOLITH Original Voice Card';
+      frame.src = 'audio_message_card.html?embed=1&instance=' + encodeURIComponent(record.id);
+      frame.loading = 'eager';
+      frame.scrolling = 'no';
+      frame.style.cssText = 'display:block;width:310px;max-width:100%;height:220px;border:0;background:transparent;overflow:visible;';
+
+      frame.addEventListener('load', async () => {
+        try {
+          const db = await openVoiceDatabase();
+          const request = db.transaction('recordings', 'readonly')
+            .objectStore('recordings').get(record.id);
+
+          request.onsuccess = () => {
+            const saved = request.result;
+            if (!saved || !frame.contentWindow) return;
+
+            const audioUrl = URL.createObjectURL(saved.blob);
+
+            frame.contentWindow.postMessage({
+              type: 'MONOLITH_VOICE_AUDIO',
+              id: saved.id,
+              audioUrl,
+              duration: saved.duration,
+              bars: saved.bars || []
+            }, location.origin);
+          };
+        } catch (error) {
+          console.error('MONOLITH voice playback handoff failed:', error);
+        }
+      }, { once: true });
+
+      row.appendChild(frame);
+      body.appendChild(row);
+      body.scrollTop = body.scrollHeight;
+    }
+
+    async function restoreVoiceMessages() {
+      try {
+        const records = await getAllVoiceRecordings();
+
+        records.forEach(record => {
+          if (!document.querySelector('[data-monolith-voice="' + record.id + '"]')) {
+            appendVoiceMessageBubble(record);
+          }
+        });
+      } catch (error) {
+        console.warn('MONOLITH voice history restore skipped:', error);
+      }
     }
 
     function evaluateVoiceGestureDropZones(clientX, clientY) {
@@ -3440,33 +3703,34 @@ function updateVoiceHudVisuals() {
 
       const cancelZone = document.getElementById('voiceCancelZone');
       const lockZone = document.getElementById('voiceLockZone');
-      const dy = voiceState.startY - clientY; // positive when sliding upward
+      const dy = voiceState.startY - clientY;
 
       let hitCancel = false;
+
       if (cancelZone) {
         const rect = cancelZone.getBoundingClientRect();
         const pad = 10;
-        hitCancel = (
+
+        hitCancel =
           clientX >= rect.left - pad &&
           clientX <= rect.right + pad &&
           clientY >= rect.top - pad &&
-          clientY <= rect.bottom + pad
-        );
+          clientY <= rect.bottom + pad;
       }
 
       let hitLock = false;
+
       if (!hitCancel && lockZone) {
-        const lRect = lockZone.getBoundingClientRect();
+        const rect = lockZone.getBoundingClientRect();
         const pad = 10;
-        const insideLockBox = (
-          clientX >= lRect.left - pad &&
-          clientX <= lRect.right + pad &&
-          clientY >= lRect.top - pad &&
-          clientY <= lRect.bottom + pad
-        );
-        if (insideLockBox || dy >= 58) {
-          hitLock = true;
-        }
+
+        hitLock =
+          clientX >= rect.left - pad &&
+          clientX <= rect.right + pad &&
+          clientY >= rect.top - pad &&
+          clientY <= rect.bottom + pad;
+
+        hitLock = hitLock || dy >= 58;
       }
 
       voiceState.isOverCancelZone = hitCancel;
@@ -3482,22 +3746,39 @@ function updateVoiceHudVisuals() {
     }
 
     function cancelVoiceRecording(showFeedback = true) {
-      clearVoiceRecordingLoops();
-      voiceState.isRecording = false;
-      voiceState.isLocked = false;
-      voiceState.isOverCancelZone = false;
-      voiceState.isOverLockZone = false;
-      voiceState.pointerId = null;
-      voiceState.elapsedSeconds = 0;
-      voiceState.samples = [];
-      updateVoiceHudVisuals();
+      if (voiceState.isStarting) {
+        voiceState.cancelPending = true;
+        voiceState.releasePending = false;
+        voiceState.isStarting = false;
+        updateVoiceHudVisuals();
 
-      if (showFeedback) {
-        appendSystemNote('تم إلغاء التسجيل الصوتي عبر مركز الإلغاء.');
+        if (showFeedback) appendSystemNote('تم إلغاء طلب التسجيل.');
+        return;
       }
+
+      if (!voiceState.isRecording) return;
+
+      voiceState.discardCurrent = true;
+      voiceState.isRecording = false;
+      clearVoiceRecordingLoops();
+
+      const recorder = voiceState.mediaRecorder;
+
+      if (recorder && recorder.state !== 'inactive') {
+        recorder.stop();
+      } else {
+        resetVoiceCaptureState();
+      }
+
+      if (showFeedback) appendSystemNote('تم إلغاء التسجيل الصوتي.');
     }
 
     function finishVoiceRecording(forceSend = false) {
+      if (voiceState.isStarting) {
+        voiceState.releasePending = true;
+        return;
+      }
+
       if (!voiceState.isRecording) return;
 
       if (voiceState.isOverCancelZone && !forceSend) {
@@ -3505,187 +3786,87 @@ function updateVoiceHudVisuals() {
         return;
       }
 
-      const finalDuration = Math.max(1, voiceState.elapsedSeconds || 2);
-      const sampledBars = voiceState.samples.length > 0
-        ? voiceState.samples.slice(-20)
-        : [45, 75, 88, 52, 70, 92, 48, 66, 80, 58, 42, 74, 86, 54, 62, 78, 46, 64, 50, 40];
-      const freqChoice = 380 + ((finalDuration * 37) % 140);
-
-      clearVoiceRecordingLoops();
       voiceState.isRecording = false;
-      voiceState.isLocked = false;
-      voiceState.isOverCancelZone = false;
-      voiceState.isOverLockZone = false;
-      voiceState.pointerId = null;
-      voiceState.elapsedSeconds = 0;
-      voiceState.samples = [];
-      updateVoiceHudVisuals();
+      clearVoiceRecordingLoops();
 
-      appendVoiceMessageBubble(finalDuration, sampledBars, freqChoice);
+      const recorder = voiceState.mediaRecorder;
+
+      if (recorder && recorder.state !== 'inactive') {
+        recorder.stop();
+      } else {
+        resetVoiceCaptureState();
+      }
     }
 
     function setupVoiceGestureListeners() {
       const micBtn = document.getElementById('voiceMicBtn');
       if (!micBtn) return;
 
-      micBtn.addEventListener('pointerdown', (evt) => {
+      micBtn.addEventListener('pointerdown', evt => {
         if (evt.button !== 0 && evt.pointerType === 'mouse') return;
+
         evt.preventDefault();
+
         if (voiceState.isRecording && voiceState.isLocked) {
           finishVoiceRecording(true);
           return;
         }
-        try {
-          micBtn.setPointerCapture(evt.pointerId);
-        } catch (err) {
-          // Ignore if capture is unsupported
-        }
+
+        if (voiceState.isStarting || voiceState.isRecording) return;
+
+        try { micBtn.setPointerCapture(evt.pointerId); } catch (_) {}
+
         beginVoiceRecording(evt.clientX, evt.clientY, evt.pointerId);
       });
 
-      micBtn.addEventListener('pointermove', (evt) => {
-        if (!voiceState.isRecording || voiceState.isLocked) return;
+      micBtn.addEventListener('pointermove', evt => {
+        if (voiceState.isStarting || !voiceState.isRecording || voiceState.isLocked) return;
+
         if (voiceState.pointerId !== null && evt.pointerId !== voiceState.pointerId) return;
+
         evaluateVoiceGestureDropZones(evt.clientX, evt.clientY);
       });
 
-      const handleRelease = (evt) => {
-        if (!voiceState.isRecording || voiceState.isLocked) return;
-        if (voiceState.pointerId !== null && evt.pointerId !== voiceState.pointerId) return;
-        evaluateVoiceGestureDropZones(evt.clientX, evt.clientY);
-        if (voiceState.isOverCancelZone) {
-          cancelVoiceRecording(true);
-        } else {
-          finishVoiceRecording(false);
+      const handleRelease = evt => {
+        if (voiceState.isStarting) {
+          if (voiceState.pointerId === null || evt.pointerId === voiceState.pointerId) {
+            voiceState.releasePending = true;
+          }
+          return;
         }
+
+        if (!voiceState.isRecording || voiceState.isLocked) return;
+
+        if (voiceState.pointerId !== null && evt.pointerId !== voiceState.pointerId) return;
+
+        evaluateVoiceGestureDropZones(evt.clientX, evt.clientY);
+
+        if (voiceState.isOverCancelZone) cancelVoiceRecording(true);
+        else finishVoiceRecording(false);
       };
 
       micBtn.addEventListener('pointerup', handleRelease);
-      micBtn.addEventListener('pointercancel', (evt) => {
+
+      micBtn.addEventListener('pointercancel', evt => {
+        if (voiceState.isStarting) {
+          voiceState.cancelPending = true;
+          voiceState.releasePending = false;
+          return;
+        }
+
         if (!voiceState.isRecording || voiceState.isLocked) return;
+
         if (voiceState.pointerId !== null && evt.pointerId !== voiceState.pointerId) return;
+
         cancelVoiceRecording(false);
       });
     }
 
+    // Keep the existing initialization call, but restore only real saved recordings.
     function seedInitialSimulatedVoiceDemo() {
-      const firstDemo = DUMMY_VOICE_SAMPLES[0];
-      if (firstDemo) {
-        appendVoiceMessageBubble(firstDemo.duration, firstDemo.bars, firstDemo.freqBase);
-      }
+      restoreVoiceMessages();
     }
-
-    /* =========================================================================
-       GAME MENU & SHARED HEADER / SETTINGS / FOOTER
-       ========================================================================= */
-    function openGames() {
-      cleanupTimers();
-      sessionState.activeGame = 'menu';
-      sessionState.settingsOpen = false;
-      const overlay = document.getElementById('gameOverlay');
-      const slot = document.getElementById('game-card-slot');
-      if (!overlay || !slot) return;
-
-      overlay.classList.add('active');
-      slot.innerHTML = `
-        <div class="game-container" style="padding: 15px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-            <div style="font-size:15px;font-weight:900;color:var(--text-main);">اختر لعبة</div>
-            <button class="game-header-btn" onclick="closeGameOverlay()" title="إغلاق" aria-label="إغلاق">
-              <svg viewBox="0 0 24 24"><use href="#i-close" /></svg>
-            </button>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:7px;">
-            <button class="game-menu-btn" onclick="startXO(true)">
-              <span>لعبة X / O</span>
-              <svg viewBox="0 0 24 24"><use href="#i-grid" /></svg>
-            </button>
-            <button class="game-menu-btn" onclick="startRPS(true)">
-              <span>حجر / ورقة / مقص</span>
-              <svg viewBox="0 0 24 24"><use href="#i-rps-scissors" /></svg>
-            </button>
-            <button class="game-menu-btn" onclick="startMaze(true)">
-              <span>المتاهة</span>
-              <svg viewBox="0 0 24 24"><use href="#i-maze" /></svg>
-            </button>
-            <button class="game-menu-btn" onclick="startTreasureHunt(true)">
-              <span>البحث عن الكنز</span>
-              <svg viewBox="0 0 24 24"><use href="#i-treasure-chest" /></svg>
-            </button>
-            <button class="game-menu-btn" onclick="startWhoKnowsMore(true)">
-              <span>من يعرف اكثر</span>
-              <svg viewBox="0 0 24 24"><use href="#i-trident-crest" /></svg>
-            </button>
-            <button class="game-menu-btn" onclick="startVoteArena(true)">
-              <span>ساحة الأصوات</span>
-              <svg viewBox="0 0 24 24"><use href="#i-arena-megaphone" /></svg>
-            </button>
-            <button class="game-menu-btn" onclick="startPuzzleGame(true)">
-              <span>فكك وركب</span>
-              <svg viewBox="0 0 24 24"><use href="#i-puzzle-piece" /></svg>
-            </button>
-          </div>
-        </div>
-      `;
     }
-
-    function getHeaderTitleHTML(gameType) {
-      if (gameType === 'puzzle') {
-        return `
-          <div class="game-title-new">
-            <svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:var(--brand-color);fill:none;stroke-width:2.1;" aria-hidden="true"><use href="#i-puzzle-piece" /></svg>
-            <span>فكك وركب</span>
-          </div>
-        `;
-      }
-
-      if (gameType === 'arena') {
-        return `
-          <div class="game-title-new">
-            <svg viewBox="0 0 24 24" style="width:19px;height:19px;" aria-hidden="true"><use href="#i-arena-megaphone" /></svg>
-            <span>ساحة الأصوات</span>
-          </div>
-        `;
-      }
-
-      if (gameType === 'master') {
-        return `
-          <div class="game-title-new">
-            <span>من يعرف اكثر</span>
-            <svg viewBox="0 0 24 24" style="width:18px;height:18px;" aria-hidden="true"><use href="#i-trident-crest" /></svg>
-          </div>
-        `;
-      }
-
-      if (gameType === 'treasure') {
-        return `
-          <div class="game-title-new">
-            <svg viewBox="0 0 24 24" style="width:19px;height:19px;"><use href="#i-treasure-chest" /></svg>
-            <span>البحث عن الكنز</span>
-          </div>
-        `;
-      }
-
-      if (gameType === 'maze') {
-        return `
-          <div class="game-title-new">
-            <svg viewBox="0 0 24 24" style="width:19px;height:19px;stroke:var(--text-main);fill:none;stroke-width:2.1;"><use href="#i-maze" /></svg>
-            <span>المتاهة</span>
-          </div>
-        `;
-      }
-
-      if (gameType === 'rps') {
-        return `
-          <div class="game-title-new">
-            <svg viewBox="0 0 64 64" style="width:18px;height:18px;"><use href="#i-rps-rock" /></svg>
-            <span class="separator">/</span>
-            <svg viewBox="0 0 64 64" style="width:18px;height:18px;"><use href="#i-rps-paper" /></svg>
-            <span class="separator">/</span>
-            <svg viewBox="0 0 64 64" style="width:18px;height:18px;"><use href="#i-rps-scissors" /></svg>
-          </div>
-        `;
-      }
 
       return `
         <div class="game-title-new">
