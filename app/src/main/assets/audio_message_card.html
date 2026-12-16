@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الخيط الذهبي - مع أيقونات جنس بشرية ملونة</title>
+<style>
+  :root {
+    --bg1: #78350f;
+    --bg2: #b45309;
+    --bg3: #92400e;
+    --accent: #fde68a;
+    --accent-dark: #1c1917;
+    --glow: rgba(253,230,138,0.5);
+    --shadow: rgba(180, 83, 9, 0.35);
+  }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: #0f172a;
+    color: #fff;
+    padding: 20px;
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+
+  .voice-toggle, .fav-toggle, .vol-toggle, .viewers-toggle, .set-toggle { display: none; }
+
+  .thread-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .thread-voice {
+    position: relative;
+    background: linear-gradient(90deg, var(--bg1), var(--bg2), var(--bg3));
+    padding: 14px 20px;
+    border-radius: 24px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: 270px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px var(--shadow);
+    overflow: hidden;
+    transition: width 0.4s ease, box-shadow 0.3s ease, background 0.4s ease;
+  }
+
+  .thread-voice::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--glow), transparent);
+    transform: translateX(-100%);
+    animation: glowSweep 3s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes glowSweep {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(200%); }
+  }
+
+  .play-box {
+    width: 30px; height: 30px;
+    flex-shrink: 0; position: relative;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .play-svg {
+    width: 22px; height: 22px; fill: var(--accent);
+    filter: drop-shadow(0 0 5px var(--glow));
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+  }
+  .pause-svg {
+    position: absolute; width: 19px; height: 19px; fill: var(--accent);
+    filter: drop-shadow(0 0 5px var(--glow));
+    opacity: 0; transform: scale(0.6);
+    transition: opacity 0.2s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .effect-ring {
+    position: absolute; inset: -6px; border-radius: 50%;
+    border: 1.5px solid var(--accent); opacity: 0; pointer-events: none;
+    transform: scale(0.6);
+  }
+  .voice-toggle:checked + .thread-voice .play-svg {
+    transform: scale(0.5) rotate(35deg); opacity: 0.25;
+  }
+  .voice-toggle:checked + .thread-voice .pause-svg {
+    opacity: 1; transform: scale(1);
+  }
+  .voice-toggle:checked + .thread-voice .play-box {
+    animation: oncePulse 0.55s ease-out 1;
+  }
+  .voice-toggle:checked + .thread-voice .effect-ring {
+    animation: onceRing 0.7s ease-out 1 forwards;
+  }
+  @keyframes oncePulse {
+    0% { transform: scale(1); }
+    30% { transform: scale(1.25); }
+    60% { transform: scale(0.94); }
+    100% { transform: scale(1); }
+  }
+  @keyframes onceRing {
+    0% { transform: scale(0.5); opacity: 0.9; }
+    70% { transform: scale(1.6); opacity: 0.4; }
+    100% { transform: scale(2.2); opacity: 0; }
+  }
+
+  .real-wave {
+    display: flex; align-items: center; gap: 2px;
+    height: 28px; flex: 1;
+  }
+  .real-wave span {
+    width: 2.5px; background: var(--accent); border-radius: 2px;
+    opacity: 0.35; transition: opacity 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  }
+  .voice-toggle:checked + .thread-voice .real-wave span {
+    animation: waveMove 0.8s infinite ease-in-out alternate;
+  }
+  .voice-toggle:checked + .thread-voice .real-wave span:nth-child(odd) { animation-delay: 0.15s; }
+  .voice-toggle:checked + .thread-voice .real-wave span:nth-child(3n) { animation-delay: 0.3s; }
+  @keyframes waveMove {
+    from { transform: scaleY(0.8); }
+    to { transform: scaleY(1.2); }
+  }
+  .real-wave span.played {
+    opacity: 1;
+    background: linear-gradient(to top, var(--accent), #fff);
+    box-shadow: 0 0 6px var(--accent);
+  }
+
+  .thread-line {
+    position: absolute; bottom: 6px; left: 16px; right: 16px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.7;
+    animation: threadFlow 2.5s linear infinite;
+  }
+  @keyframes threadFlow {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  .digital-time {
+    display: flex; align-items: center; gap: 3px;
+    flex-shrink: 0; direction: ltr;
+    filter: drop-shadow(0 0 4px var(--glow));
+    margin: 0 4px;
+  }
+  .digit {
+    position: relative;
+    width: 11px;
+    height: 18px;
+    background: var(--accent-dark);
+    border-radius: 2px;
+    padding: 2px;
+    box-sizing: border-box;
+    flex-shrink: 0;
+  }
+  .seg {
+    position: absolute;
+    background: rgba(255,255,255,0.15);
+    border-radius: 2px;
+  }
+  .seg-a { top: 1px; left: 2px; width: 7px; height: 1.5px; }
+  .seg-b { top: 2px; right: 1px; width: 1.5px; height: 6px; }
+  .seg-c { bottom: 2px; right: 1px; width: 1.5px; height: 6px; }
+  .seg-d { bottom: 1px; left: 2px; width: 7px; height: 1.5px; }
+  .seg-e { bottom: 2px; left: 1px; width: 1.5px; height: 6px; }
+  .seg-f { top: 2px; left: 1px; width: 1.5px; height: 6px; }
+  .seg-g { top: 8px; left: 2px; width: 7px; height: 1.5px; }
+
+  .colon {
+    width: 2px; height: 10px;
+    display: flex; flex-direction: column;
+    justify-content: space-between; align-items: center;
+    margin: 0 1px;
+  }
+  .colon span {
+    width: 2px; height: 2px;
+    background: var(--accent); border-radius: 50%;
+    box-shadow: 0 0 4px var(--accent);
+    opacity: 0.6;
+  }
+  .voice-toggle:checked + .thread-voice .colon span {
+    animation: blinkColon 1s infinite;
+  }
+  @keyframes blinkColon {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .digit-0 .seg-a, .digit-0 .seg-b, .digit-0 .seg-c,
+  .digit-0 .seg-d, .digit-0 .seg-e, .digit-0 .seg-f {
+    background: var(--accent) !important;
+    box-shadow: 0 0 5px var(--accent) !important;
+  }
+  .digit-0 .seg-g {
+    background: rgba(255,255,255,0.15) !important;
+    box-shadow: none !important;
+  }
+  .digit-1 .seg-b, .digit-1 .seg-c { background: var(--accent) !important; box-shadow: 0 0 5px var(--accent) !important; }
+  .digit-2 .seg-a, .digit-2 .seg-b, .digit-2 .seg-g, .digit-2 .seg-e, .digit-2 .seg-d { background: var(--accent) !important; box-shadow: 0 0 5px var(--accent) !important; }
+  .digit-3 .seg-a, .digit-3 .seg-b, .digit-3 .seg-g, .digit-3 .seg-c, .digit-3 .seg-d { background: var(--accent) !important; box-shadow: 0 0 5px var(--accent) !important; }
+  .digit-4 .seg-f, .digit-4 .seg-g, .digit-4 .seg-b, .digit-4 .seg-c { background: var(--accent) !important; box-shadow: 0 0 5px var(--accent) !important; }
+  .digit-5 .seg-a, .digit-5 .seg-f, .digit-5 .seg-g, .digit-5 .seg-c, .digit-5 .seg-d { background: var(--accent) !important; box-shadow: 0 0 5px var(--accent) !important; }
+  .digit-6 .seg-a, .digit-6 .seg-c, .digit-6 .seg-d, .digit-6 .seg-e, .digit-6 .seg-f, .digit-6 .seg-g {
+    background: var(--accent) !important;
+    box-shadow: 0 0 5px var(--accent) !important;
+  }
+  .digit-6 .seg-b { background: rgba(255,255,255,0.15) !important; box-shadow: none !important; }
+  .digit-7 .seg-a, .digit-7 .seg-b, .digit-7 .seg-c { background: var(--accent) !important; box-shadow: 0 0 5px var(--accent) !important; }
+  .digit-8 .seg-a, .digit-8 .seg-b, .digit-8 .seg-c, .digit-8 .seg-d, .digit-8 .seg-e, .digit-8 .seg-f, .digit-8 .seg-g { background: var(--accent) !important; box-shadow: 0 0 5px var(--accent) !important; }
+  .digit-9 .seg-a, .digit-9 .seg-b, .digit-9 .seg-c, .digit-9 .seg-d, .digit-9 .seg-f, .digit-9 .seg-g {
+    background: var(--accent) !important;
+    box-shadow: 0 0 5px var(--accent) !important;
+  }
+  .digit-9 .seg-e { background: rgba(255,255,255,0.15) !important; box-shadow: none !important; }
+
+  .voice-toggle:checked + .thread-voice {
+    width: 290px;
+    box-shadow: 0 6px 22px var(--glow);
+  }
+  .thread-voice:hover {
+    box-shadow: 0 6px 20px var(--glow);
+  }
+
+  .fav-btn {
+    position: absolute; top: -8px; left: -8px;
+    width: 26px; height: 26px;
+    background: var(--accent-dark); border: 1px solid var(--accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; z-index: 5;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.6), 0 0 0 2px rgba(15,23,42,0.8);
+    transition: transform 0.2s ease, background 0.2s ease;
+  }
+  .fav-btn:hover { transform: scale(1.1); background: #292524; }
+  .fav-btn svg {
+    width: 13px; height: 13px;
+    fill: none; stroke: var(--accent);
+    stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .fav-toggle:checked + .fav-btn {
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--glow);
+  }
+  .fav-toggle:checked + .fav-btn svg {
+    fill: var(--accent-dark); stroke: var(--accent-dark);
+  }
+
+  .vol-btn {
+    position: absolute; top: -8px; right: -8px;
+    width: 26px; height: 26px;
+    background: var(--accent-dark); border: 1px solid var(--accent);
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; z-index: 5;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.6), 0 0 0 2px rgba(15,23,42,0.8);
+    transition: transform 0.2s ease, background 0.2s ease;
+  }
+  .vol-btn:hover { transform: scale(1.1); background: #292524; }
+  .vol-btn svg {
+    width: 13px; height: 13px;
+    fill: none; stroke: var(--accent);
+    stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .vol-toggle:checked + .vol-btn {
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--glow);
+  }
+  .vol-toggle:checked + .vol-btn svg { stroke: var(--accent-dark); }
+
+  /* لوحة الرسام (بديل الترس) في المنطقة الآمنة */
+  .set-btn {
+    position: absolute;
+    bottom: 8px;
+    right: 6px;
+    width: 20px;
+    height: 20px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 7;
+    padding: 0;
+  }
+  .set-btn svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.85;
+    filter: drop-shadow(0 0 4px var(--glow));
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .set-btn:hover svg {
+    opacity: 1;
+    transform: rotate(35deg);
+  }
+  .set-btn .dot { fill: #fff; stroke: none; }
+  .set-btn .dot1 { fill: #f87171; }
+  .set-btn .dot2 { fill: #60a5fa; }
+  .set-btn .dot3 { fill: #34d399; }
+  .set-btn .dot4 { fill: #fbbf24; }
+
+  /* لوحة الألوان العائمة */
+  .color-panel {
+    position: absolute;
+    bottom: 64px;
+    right: 0;
+    width: 190px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    opacity: 0;
+    transform: translateY(6px) scale(0.95);
+    pointer-events: none;
+    transition: all 0.25s ease;
+    z-index: 14;
+  }
+  .set-toggle:checked ~ .color-panel {
+    opacity: 1; transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    padding: 6px;
+  }
+
+  .swatch {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .swatch:hover { transform: scale(1.15); }
+  .swatch.active {
+    border-color: #ffffff;
+    box-shadow: 0 0 12px rgba(255,255,255,0.8), 0 0 0 2px rgba(0,0,0,0.4);
+    transform: scale(1.12);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #fde68a;
+    color: #1c1917;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 6px 14px;
+    border-radius: 20px;
+    opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: none;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .volume-panel {
+    position: absolute; top: -58px; right: 0;
+    width: 200px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 10px;
+    opacity: 0; transform: translateY(6px) scale(0.95);
+    pointer-events: none;
+    transition: all 0.25s ease;
+    z-index: 8;
+  }
+  .vol-toggle:checked ~ .volume-panel {
+    opacity: 1; transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+
+  .volume-slider {
+    position: relative; flex: 1; height: 26px;
+    display: flex; align-items: center;
+    cursor: pointer; touch-action: none;
+  }
+  .volume-slider .track {
+    width: 100%; height: 2px;
+    background: rgba(255,255,255,0.22);
+    border-radius: 2px; position: relative;
+  }
+  .volume-slider .fill {
+    position: absolute; left: 0; top: 0;
+    height: 100%; width: 60%;
+    background: linear-gradient(90deg, var(--glow), var(--accent));
+    border-radius: 2px; box-shadow: 0 0 6px var(--accent);
+  }
+  .volume-slider .ticks {
+    position: absolute; inset: 0;
+    display: flex; justify-content: space-between; align-items: center;
+    pointer-events: none;
+  }
+  .volume-slider .ticks span {
+    width: 1.5px; height: 7px;
+    background: rgba(255,255,255,0.45); border-radius: 1px;
+  }
+  .volume-slider .ticks span.major {
+    height: 10px; background: rgba(255,255,255,0.7);
+  }
+  .volume-slider .knob {
+    position: absolute; top: 50%; left: 60%;
+    width: 12px; height: 12px;
+    background: #fff; border-radius: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 8px var(--accent), 0 0 0 3px rgba(255,255,255,0.25);
+    pointer-events: none; transition: transform 0.15s ease;
+  }
+  .volume-slider:hover .knob {
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+  .vol-panel-icon { width: 18px; height: 18px; flex-shrink: 0; }
+  .vol-panel-icon svg {
+    width: 100%; height: 100%;
+    fill: none; stroke: var(--accent);
+    stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  .inline-ear-label {
+    position: absolute;
+    top: 50%;
+    right: 152px;
+    transform: translateY(-50%);
+    z-index: 6;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .inline-ear {
+    width: 36px;
+    height: 36px;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.9;
+    filter: drop-shadow(0 0 5px var(--glow));
+  }
+
+  .viewers-panel {
+    position: absolute;
+    top: calc(100% + 18px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-6px) scale(0.95);
+    width: 240px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 12px 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s ease;
+    z-index: 12;
+  }
+  .viewers-toggle:checked ~ .viewers-panel {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+    pointer-events: auto;
+  }
+  .viewers-panel::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%) rotate(45deg);
+    width: 10px;
+    height: 10px;
+    background: #ffffff;
+    border-left: 1px solid #e5e7eb;
+    border-top: 1px solid #e5e7eb;
+  }
+
+  .viewers-panel h4 {
+    margin: 0 0 10px 0;
+    font-size: 12px;
+    color: #111827;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .viewers-panel h4 svg {
+    width: 36px;
+    height: 36px;
+    fill: none; stroke: #111827; stroke-width: 1.7;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  .count-circle {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid #111827;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: bold; line-height: 1;
+    direction: ltr; flex-shrink: 0;
+  }
+
+  .viewer-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px dashed #e5e7eb;
+  }
+  .viewer-item:last-child { border-bottom: none; }
+
+  .viewer-avatar {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: #f3f4f6; border: 1px solid #d1d5db;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: #111827; font-weight: bold;
+    flex-shrink: 0;
+  }
+  .viewer-info {
+    flex: 1; display: flex; flex-direction: column; gap: 4px;
+  }
+  .viewer-name-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; gap: 6px;
+  }
+  .viewer-name {
+    color: #111827; font-weight: bold;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+
+  /* أيقونة الجنس البشرية (الشكل 3 - المحايد) ملونة */
+  .gender-icon {
+    width: 14px; height: 14px;
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+  .gender-icon.male   { stroke: #60a5fa; } /* أزرق للذكر */
+  .gender-icon.female { stroke: #f472b6; } /* وردي للأنثى */
+  .gender-icon.neutral{ stroke: #9ca3af; } /* رمادي للمحايد */
+
+  .viewer-status {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10px; color: #6b7280; direction: ltr;
+  }
+  .viewer-status svg {
+    width: 12px; height: 12px;
+    fill: none; stroke-width: 2;
+    stroke-linecap: round; stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+  .viewer-status.full { color: #059669; }
+  .viewer-status.full svg { stroke: #059669; }
+  .viewer-status.partial svg { stroke: #d97706; }
+
+  .viewer-progress {
+    height: 3px; background: #e5e7eb;
+    border-radius: 2px; overflow: hidden;
+  }
+  .viewer-progress-fill {
+    height: 100%; background: #111827;
+    border-radius: 2px;
+  }
+</style>
+</head>
+<body>
+
+  <div class="thread-wrapper">
+
+    <input type="checkbox" id="playToggle" class="voice-toggle">
+    <label for="playToggle" class="thread-voice">
+
+      <span class="play-box">
+        <div class="effect-ring"></div>
+        <svg class="play-svg" viewBox="0 0 24 24">
+          <path d="M7 5l12 7-12 7z"/>
+        </svg>
+        <svg class="pause-svg" viewBox="0 0 24 24">
+          <rect x="7" y="5" width="4" height="14" rx="1.2"/>
+          <rect x="13" y="5" width="4" height="14" rx="1.2"/>
+        </svg>
+      </span>
+
+      <div class="real-wave" id="wave">
+        <span style="height:30%"></span>
+        <span style="height:55%"></span>
+        <span style="height:80%"></span>
+        <span style="height:40%"></span>
+        <span style="height:70%"></span>
+        <span style="height:95%"></span>
+        <span style="height:60%"></span>
+        <span style="height:85%"></span>
+        <span style="height:45%"></span>
+        <span style="height:75%"></span>
+        <span style="height:50%"></span>
+        <span style="height:90%"></span>
+        <span style="height:35%"></span>
+        <span style="height:65%"></span>
+        <span style="height:55%"></span>
+        <span style="height:80%"></span>
+        <span style="height:40%"></span>
+        <span style="height:70%"></span>
+      </div>
+
+      <div class="digital-time">
+        <div class="digit digit-0">
+          <span class="seg seg-a"></span><span class="seg seg-b"></span>
+          <span class="seg seg-c"></span><span class="seg seg-d"></span>
+          <span class="seg seg-e"></span><span class="seg seg-f"></span>
+          <span class="seg seg-g"></span>
+        </div>
+        <div class="colon"><span></span><span></span></div>
+        <div class="digit digit-0" id="tensDigit">
+          <span class="seg seg-a"></span><span class="seg seg-b"></span>
+          <span class="seg seg-c"></span><span class="seg seg-d"></span>
+          <span class="seg seg-e"></span><span class="seg seg-f"></span>
+          <span class="seg seg-g"></span>
+        </div>
+        <div class="digit digit-0" id="unitsDigit">
+          <span class="seg seg-a"></span><span class="seg seg-b"></span>
+          <span class="seg seg-c"></span><span class="seg seg-d"></span>
+          <span class="seg seg-e"></span><span class="seg seg-f"></span>
+          <span class="seg seg-g"></span>
+        </div>
+      </div>
+
+      <div class="thread-line"></div>
+    </label>
+
+    <input type="checkbox" id="setToggle" class="set-toggle">
+    <label for="setToggle" class="set-btn" title="إعدادات اللون">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 3a9 9 0 0 0 0 18h2a2 2 0 0 0 0-4h-1a2 2 0 0 1 0-4h4a4 4 0 0 0 4-4c0-3.3-4-6-9-6z"/>
+        <circle class="dot dot1" cx="7.5" cy="10.5" r="1.2"/>
+        <circle class="dot dot2" cx="9.5" cy="7" r="1.2"/>
+        <circle class="dot dot3" cx="13" cy="6.5" r="1.2"/>
+        <circle class="dot dot4" cx="16" cy="9" r="1.2"/>
+      </svg>
+    </label>
+
+    <div class="color-panel">
+      <div class="swatches">
+        <div class="swatch active" data-theme="gold" style="background: linear-gradient(135deg, #b45309, #fde68a);"></div>
+        <div class="swatch" data-theme="emerald" style="background: linear-gradient(135deg, #0f766e, #a7f3d0);"></div>
+        <div class="swatch" data-theme="blue" style="background: linear-gradient(135deg, #1e3a8a, #93c5fd);"></div>
+        <div class="swatch" data-theme="purple" style="background: linear-gradient(135deg, #5b21b6, #ddd6fe);"></div>
+        <div class="swatch" data-theme="rose" style="background: linear-gradient(135deg, #9d174d, #fbcfe8);"></div>
+        <div class="swatch" data-theme="silver" style="background: linear-gradient(135deg, #44403c, #e7e5e4);"></div>
+        <div class="swatch" data-theme="paper" style="background: linear-gradient(135deg, #e5e7eb, #ffffff);"></div>
+      </div>
+    </div>
+
+    <input type="checkbox" id="viewersToggle" class="viewers-toggle">
+    <label for="viewersToggle" class="inline-ear-label">
+      <svg class="inline-ear" viewBox="0 0 24 24">
+        <path d="M7 10a5 5 0 0 1 10 0c0 3-2 4-3 6s-1 3-3 3-3-1-3-3"/>
+        <path d="M10 10a2 2 0 0 1 4 0"/>
+      </svg>
+    </label>
+
+    <input type="checkbox" id="favToggle" class="fav-toggle">
+    <label for="favToggle" class="fav-btn" title="المفضلة">
+      <svg viewBox="0 0 24 24">
+        <polygon points="12 3 15 9 21 9.5 16.5 13.5 18 20 12 16.8 6 20 7.5 13.5 3 9.5 9 9"/>
+      </svg>
+    </label>
+
+    <input type="checkbox" id="volToggle" class="vol-toggle">
+    <label for="volToggle" class="vol-btn" title="مستوى الصوت">
+      <svg viewBox="0 0 24 24">
+        <path d="M4 10 H7 L11 6 V18 L7 14 H4 Z"/>
+        <path d="M14 9 C15.5 10.5, 15.5 13.5, 14 15"/>
+        <path d="M16.5 7 C19 10, 19 14, 16.5 17"/>
+      </svg>
+    </label>
+
+    <div class="volume-panel">
+      <div class="vol-panel-icon">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 10 H7 L11 6 V18 L7 14 H4 Z"/>
+          <path d="M14 9 C15.5 10.5, 15.5 13.5, 14 15"/>
+        </svg>
+      </div>
+      <div class="volume-slider" id="volSlider">
+        <div class="track">
+          <div class="fill" id="volFill"></div>
+        </div>
+        <div class="ticks">
+          <span class="major"></span><span></span>
+          <span class="major"></span><span></span>
+          <span class="major"></span><span></span>
+          <span class="major"></span><span></span>
+          <span class="major"></span>
+        </div>
+        <div class="knob" id="volKnob"></div>
+      </div>
+    </div>
+
+    <!-- نافذة المستمعين -->
+    <div class="viewers-panel">
+      <h4>
+        <svg viewBox="0 0 24 24">
+          <path d="M7 10a5 5 0 0 1 10 0c0 3-2 4-3 6s-1 3-3 3-3-1-3-3"/>
+          <path d="M10 10a2 2 0 0 1 4 0"/>
+        </svg>
+        المستمعون
+        <span class="count-circle">3</span>
+      </h4>
+
+      <!-- أحمد: ذكر -->
+      <div class="viewer-item">
+        <div class="viewer-avatar">أ</div>
+        <div class="viewer-info">
+          <div class="viewer-name-row">
+            <span class="viewer-name">
+              <svg class="gender-icon male" viewBox="0 0 24 24">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M4 21 c0-4 3.5-7 8-7 s8 3 8 7"/>
+              </svg>
+              أحمد
+            </span>
+            <span class="viewer-status full">
+              مكتمل 0:09
+              <svg viewBox="0 0 24 24"><polyline points="5 12 10 17 19 8"/></svg>
+            </span>
+          </div>
+          <div class="viewer-progress">
+            <div class="viewer-progress-fill" style="width:100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- سارة: أنثى -->
+      <div class="viewer-item">
+        <div class="viewer-avatar">س</div>
+        <div class="viewer-info">
+          <div class="viewer-name-row">
+            <span class="viewer-name">
+              <svg class="gender-icon female" viewBox="0 0 24 24">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M4 21 c0-4 3.5-7 8-7 s8 3 8 7"/>
+              </svg>
+              سارة
+            </span>
+            <span class="viewer-status partial">
+              توقف عند 0:06
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="8" opacity="0.35"/>
+                <path d="M12 4 a8 8 0 0 1 0 16" />
+              </svg>
+            </span>
+          </div>
+          <div class="viewer-progress">
+            <div class="viewer-progress-fill" style="width:66%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- محمود: ذكر (نفس الأيقونة الزرقاء) -->
+      <div class="viewer-item">
+        <div class="viewer-avatar">م</div>
+        <div class="viewer-info">
+          <div class="viewer-name-row">
+            <span class="viewer-name">
+              <svg class="gender-icon male" viewBox="0 0 24 24">
+                <circle cx="12" cy="8" r="4"/>
+                <path d="M4 21 c0-4 3.5-7 8-7 s8 3 8 7"/>
+              </svg>
+              محمود
+            </span>
+            <span class="viewer-status partial">
+              توقف عند 0:03
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="8" opacity="0.35"/>
+                <path d="M12 4 a8 8 0 0 1 0 16" />
+              </svg>
+            </span>
+          </div>
+          <div class="viewer-progress">
+            <div class="viewer-progress-fill" style="width:33%"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="toast" id="toast">تم حفظ التخصيص ✓</div>
+
+<script>
+  const playToggle = document.getElementById('playToggle');
+  const tensDigit = document.getElementById('tensDigit');
+  const unitsDigit = document.getElementById('unitsDigit');
+  const waveSpans = document.querySelectorAll('#wave span');
+
+  const MAX_SECONDS = 9;
+  let currentSec = 0;
+  let timer = null;
+
+  function updateDigits(num) {
+    const tens = Math.floor(num / 10);
+    const units = num % 10;
+    tensDigit.className = 'digit digit-' + tens;
+    unitsDigit.className = 'digit digit-' + units;
+  }
+
+  function updateWave(num) {
+    const playedCount = Math.floor((num / MAX_SECONDS) * waveSpans.length);
+    waveSpans.forEach((span, i) => {
+      span.classList.toggle('played', i < playedCount);
+    });
+  }
+
+  function startCounter() {
+    clearInterval(timer);
+    timer = setInterval(() => {
+      currentSec++;
+      if (currentSec >= MAX_SECONDS) {
+        currentSec = MAX_SECONDS;
+        updateDigits(currentSec);
+        updateWave(currentSec);
+        clearInterval(timer);
+        playToggle.checked = false;
+        return;
+      }
+      updateDigits(currentSec);
+      updateWave(currentSec);
+    }, 1000);
+  }
+
+  playToggle.addEventListener('change', () => {
+    if (playToggle.checked) {
+      if (currentSec >= MAX_SECONDS) {
+        currentSec = 0;
+        updateDigits(0);
+        updateWave(0);
+      }
+      startCounter();
+    } else {
+      clearInterval(timer);
+    }
+  });
+
+  updateDigits(0);
+  updateWave(0);
+
+  const slider = document.getElementById('volSlider');
+  const fill = document.getElementById('volFill');
+  const knob = document.getElementById('volKnob');
+
+  let volume = 60;
+  let isDragging = false;
+
+  function setVolume(v) {
+    volume = Math.max(0, Math.min(100, v));
+    fill.style.width = volume + '%';
+    knob.style.left = volume + '%';
+  }
+
+  function getVolumeFromEvent(e) {
+    const rect = slider.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    let percent = ((rect.right - clientX) / rect.width) * 100;
+    return Math.max(0, Math.min(100, percent));
+  }
+
+  slider.addEventListener('mousedown', (e) => {
+    isDragging = true;
+    setVolume(getVolumeFromEvent(e));
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!isDragging) return;
+    setVolume(getVolumeFromEvent(e));
+    e.preventDefault();
+  });
+  window.addEventListener('mouseup', () => { isDragging = false; });
+
+  slider.addEventListener('touchstart', (e) => {
+    isDragging = true;
+    setVolume(getVolumeFromEvent(e));
+    e.preventDefault();
+  }, { passive: false });
+  window.addEventListener('touchmove', (e) => {
+    if (!isDragging) return;
+    setVolume(getVolumeFromEvent(e));
+    e.preventDefault();
+  }, { passive: false });
+  window.addEventListener('touchend', () => { isDragging = false; });
+
+  setVolume(volume);
+
+  const THEMES = {
+    gold: {
+      bg1: '#78350f', bg2: '#b45309', bg3: '#92400e',
+      accent: '#fde68a', accentDark: '#1c1917',
+      glow: 'rgba(253,230,138,0.5)', shadow: 'rgba(180, 83, 9, 0.35)'
+    },
+    emerald: {
+      bg1: '#064e3b', bg2: '#0f766e', bg3: '#115e59',
+      accent: '#a7f3d0', accentDark: '#042f2e',
+      glow: 'rgba(167,243,208,0.5)', shadow: 'rgba(16,185,129,0.35)'
+    },
+    blue: {
+      bg1: '#1e3a8a', bg2: '#2563eb', bg3: '#1d4ed8',
+      accent: '#bfdbfe', accentDark: '#0f172a',
+      glow: 'rgba(191,219,254,0.5)', shadow: 'rgba(37,99,235,0.35)'
+    },
+    purple: {
+      bg1: '#4c1d95', bg2: '#7c3aed', bg3: '#5b21b6',
+      accent: '#ddd6fe', accentDark: '#1e1b4b',
+      glow: 'rgba(221,214,254,0.5)', shadow: 'rgba(124,58,237,0.35)'
+    },
+    rose: {
+      bg1: '#831843', bg2: '#be185d', bg3: '#9d174d',
+      accent: '#fbcfe8', accentDark: '#500724',
+      glow: 'rgba(251,207,232,0.5)', shadow: 'rgba(190,24,93,0.35)'
+    },
+    silver: {
+      bg1: '#1c1917', bg2: '#44403c', bg3: '#292524',
+      accent: '#e7e5e4', accentDark: '#0c0a09',
+      glow: 'rgba(231,229,228,0.5)', shadow: 'rgba(68,64,60,0.35)'
+    },
+    paper: {
+      bg1: '#f3f4f6', bg2: '#ffffff', bg3: '#e5e7eb',
+      accent: '#111827', accentDark: '#f9fafb',
+      glow: 'rgba(17,24,39,0.35)', shadow: 'rgba(0,0,0,0.15)'
+    }
+  };
+
+  let pendingTheme = 'gold';
+
+  function applyTheme(name) {
+    const t = THEMES[name];
+    if (!t) return;
+    const r = document.documentElement.style;
+    r.setProperty('--bg1', t.bg1);
+    r.setProperty('--bg2', t.bg2);
+    r.setProperty('--bg3', t.bg3);
+    r.setProperty('--accent', t.accent);
+    r.setProperty('--accent-dark', t.accentDark);
+    r.setProperty('--glow', t.glow);
+    r.setProperty('--shadow', t.shadow);
+    document.querySelectorAll('.swatch').forEach(sw => {
+      sw.classList.toggle('active', sw.dataset.theme === name);
+    });
+  }
+
+  document.querySelectorAll('.swatch').forEach(sw => {
+    sw.addEventListener('click', () => {
+      pendingTheme = sw.dataset.theme;
+      applyTheme(pendingTheme);
+    });
+  });
+
+  const saved = localStorage.getItem('voiceTheme');
+  if (saved && THEMES[saved]) {
+    pendingTheme = saved;
+    applyTheme(saved);
+  }
+</script>
+
+</body>
+</html>
