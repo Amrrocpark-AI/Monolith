@@ -51,29 +51,54 @@
     });
   }
 
-  async function databaseOperation(mode, operation) {
+    async function databaseOperation(mode, operation) {
     const db = await openDB();
 
     try {
       return await new Promise((resolve, reject) => {
         const tx = db.transaction(STORE, mode);
         const store = tx.objectStore(STORE);
-        const request = operation(store);
 
-        if (request) {
-          request.onsuccess = () => resolve(request.result);
-          request.onerror = () => reject(request.error);
-        } else {
-          tx.oncomplete = resolve;
-          tx.onerror = () => reject(tx.error);
-          tx.onabort = () => reject(tx.error);
+        let request;
+        let requestResult;
+        let settled = false;
+
+        const fail = error => {
+          if (settled) return;
+          settled = true;
+          reject(error || new Error('IndexedDB transaction failed.'));
+        };
+
+        tx.oncomplete = () => {
+          if (settled) return;
+          settled = true;
+          resolve(request ? requestResult : undefined);
+        };
+
+        tx.onerror = () => fail(tx.error);
+        tx.onabort = () => fail(tx.error);
+
+        try {
+          request = operation(store);
+
+          if (request) {
+            request.onsuccess = () => {
+              requestResult = request.result;
+            };
+
+            request.onerror = () => {
+              fail(request.error);
+            };
+          }
+        } catch (error) {
+          try { tx.abort(); } catch (_) {}
+          fail(error);
         }
       });
     } finally {
       db.close();
     }
-  }
-
+    }
   function encodeWav(samples, sampleRate) {
     const dataSize = samples.length * 2;
     const buffer = new ArrayBuffer(44 + dataSize);
