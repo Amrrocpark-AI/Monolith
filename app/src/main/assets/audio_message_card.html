@@ -564,10 +564,23 @@
   .gender-icon.female { stroke: #f472b6; } /* وردي للأنثى */
   .gender-icon.neutral{ stroke: #9ca3af; } /* رمادي للمحايد */
 
-  .viewer-status {
-    display: inline-flex; align-items: center; gap: 4px;
-    font-size: 10px; color: #6b7280; direction: ltr;
-  }
+  @font-face {
+  font-family: 'Tajawal';
+  src: url('Tajawal-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+}
+
+.viewer-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: 'Tajawal', sans-serif;
+  font-weight: 400;
+  font-size: 10px;
+  color: #6b7280;
+  direction: ltr;
+}
   .viewer-status svg {
     width: 12px; height: 12px;
     fill: none; stroke-width: 2;
