@@ -427,7 +427,14 @@
           this.session = null;
         }
 
-        this.starting = false;
+                this.starting = false;
+
+        if (this.cancelStarting) {
+          this.cancelStarting = false;
+          emit('recordingcancelled', {});
+          return null;
+        }
+
         throw new AudioEngineError(
           'START_FAILED', 'Could not start recording.', error
         );
