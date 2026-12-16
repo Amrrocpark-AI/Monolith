@@ -1,0 +1,471 @@
+
+/* MONOLITH AUDIO ENGINE
+ * Independent audio capture, storage and playback.
+ * Maximum duration: exactly 60 seconds.
+ * Playback: sequential, fixed 1x, no seeking.
+ */
+(function (root) {
+  'use strict';
+
+  const MAX_SECONDS = 60;
+  const DB_NAME = 'MonolithAudioEngine';
+  const STORE = 'recordings';
+  const BUFFER_SIZE = 4096;
+
+  class AudioEngineError extends Error {
+    constructor(code, message, cause) {
+      super(message);
+      this.name = 'AudioEngineError';
+      this.code = code;
+      if (cause) this.cause = cause;
+    }
+  }
+
+  function emit(type, detail = {}) {
+    engine.dispatchEvent(
+      new CustomEvent(type, { detail })
+    );
+  }
+
+  function createId() {
+    return crypto.randomUUID
+      ? crypto.randomUUID()
+      : 'audio-' + Date.now() + '-' +
+        Math.random().toString(16).slice(2);
+  }
+
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, 1);
+
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains(STORE)) {
+          request.result.createObjectStore(STORE, {
+            keyPath: 'id'
+          });
+        }
+      };
+
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async function databaseOperation(mode, operation) {
+    const db = await openDB();
+
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, mode);
+        const store = tx.objectStore(STORE);
+        const request = operation(store);
+
+        if (request) {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        } else {
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error);
+        }
+      });
+    } finally {
+      db.close();
+    }
+  }
+
+  function encodeWav(samples, sampleRate) {
+    const dataSize = samples.length * 2;
+    const buffer = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(buffer);
+    let offset = 0;
+
+    const text = value => {
+      for (let i = 0; i < value.length; i++) {
+        view.setUint8(offset++, value.charCodeAt(i));
+      }
+    };
+
+    const u16 = value => {
+      view.setUint16(offset, value, true);
+      offset += 2;
+    };
+
+    const u32 = value => {
+      view.setUint32(offset, value, true);
+      offset += 4;
+    };
+
+    text('RIFF');
+    u32(36 + dataSize);
+    text('WAVE');
+    text('fmt ');
+    u32(16);
+    u16(1);
+    u16(1);
+    u32(sampleRate);
+    u32(sampleRate * 2);
+    u16(2);
+    u16(16);
+    text('data');
+    u32(dataSize);
+
+    for (const value of samples) {
+      const sample = Math.max(-1, Math.min(1, value));
+      view.setInt16(
+        offset,
+        sample < 0 ? sample * 32768 : sample * 32767,
+        true
+      );
+      offset += 2;
+    }
+
+    return new Blob([buffer], { type: 'audio/wav' });
+  }
+
+  class Engine extends EventTarget {
+    constructor() {
+      super();
+      this.session = null;
+      this.player = null;
+      this.playbackUrl = null;
+      this.lastPlaybackTime = 0;
+    }
+
+    get maxDurationSeconds() {
+      return MAX_SECONDS;
+    }
+
+    get state() {
+      if (this.session) return this.session.state;
+      if (this.player && !this.player.paused) return 'playing';
+      return 'idle';
+    }
+
+    async startRecording() {
+      if (this.session) {
+        throw new AudioEngineError(
+          'BUSY', 'A recording is already active.'
+        );
+      }
+
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new AudioEngineError(
+          'MIC_UNAVAILABLE', 'Microphone is unavailable.'
+        );
+      }
+
+      let stream;
+      let context;
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            channelCount: 1,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        });
+
+        const AudioContextClass =
+          window.AudioContext || window.webkitAudioContext;
+
+        if (!AudioContextClass) {
+          throw new Error('Web Audio is unavailable.');
+        }
+
+        context = new AudioContextClass();
+
+        if (context.state === 'suspended') {
+          await context.resume();
+        }
+
+        const source = context.createMediaStreamSource(stream);
+        const processor = context.createScriptProcessor(
+          BUFFER_SIZE, 1, 1
+        );
+        const mute = context.createGain();
+        mute.gain.value = 0;
+
+        const sampleRate = context.sampleRate;
+        const maxSamples = sampleRate * MAX_SECONDS;
+        const chunks = [];
+
+        const session = {
+          id: createId(),
+          state: 'recording',
+          stream,
+          context,
+          source,
+          processor,
+          mute,
+          sampleRate,
+          maxSamples,
+          captured: 0,
+          chunks,
+          finishing: false,
+          finish: null
+        };
+
+        this.session = session;
+
+        session.finish = async cancelled => {
+          if (session.finishing) return null;
+          session.finishing = true;
+          session.state = cancelled ? 'cancelled' : 'finalizing';
+
+          processor.onaudioprocess = null;
+
+          try { source.disconnect(); } catch (_) {}
+          try { processor.disconnect(); } catch (_) {}
+          try { mute.disconnect(); } catch (_) {}
+
+          stream.getTracks().forEach(track => track.stop());
+
+          if (context.state !== 'closed') {
+            try { await context.close(); } catch (_) {}
+          }
+
+          if (this.session === session) {
+            this.session = null;
+          }
+
+          if (cancelled || session.captured === 0) {
+            emit('recordingcancelled', { id: session.id });
+            return null;
+          }
+
+          const count = Math.min(
+            session.captured, session.maxSamples
+          );
+
+          const samples = new Float32Array(count);
+          let offset = 0;
+
+          for (const chunk of chunks) {
+            const remaining = count - offset;
+            if (remaining <= 0) break;
+
+            const length = Math.min(
+              chunk.length, remaining
+            );
+
+            samples.set(chunk.subarray(0, length), offset);
+            offset += length;
+          }
+
+          const blob = encodeWav(samples, sampleRate);
+          const duration = count / sampleRate;
+
+          if (duration <= 0 || duration > MAX_SECONDS) {
+            throw new AudioEngineError(
+              'INVALID_DURATION', 'Audio duration validation failed.'
+            );
+          }
+
+          const record = {
+            id: session.id,
+            blob,
+            mimeType: 'audio/wav',
+            duration,
+            sampleRate,
+            sampleCount: count,
+            createdAt: Date.now()
+          };
+
+          await databaseOperation('readwrite', store =>
+            store.put(record)
+          );
+
+          emit('recordingcomplete', { record });
+          return record;
+        };
+
+        processor.onaudioprocess = event => {
+          if (this.session !== session || session.finishing) {
+            return;
+          }
+
+          const input = event.inputBuffer.getChannelData(0);
+          const remaining = maxSamples - session.captured;
+
+          if (remaining <= 0) {
+            session.finish(false);
+            return;
+          }
+
+          const count = Math.min(input.length, remaining);
+
+          chunks.push(new Float32Array(
+            input.subarray(0, count)
+          ));
+
+          session.captured += count;
+
+          const elapsed = session.captured / sampleRate;
+
+          emit('recordingprogress', {
+            id: session.id,
+            elapsedSeconds: elapsed,
+            remainingSeconds: Math.max(0, MAX_SECONDS - elapsed)
+          });
+
+          if (session.captured >= maxSamples) {
+            session.finish(false);
+          }
+        };
+
+        source.connect(processor);
+        processor.connect(mute);
+        mute.connect(context.destination);
+
+        emit('recordingstart', {
+          id: session.id,
+          maxDurationSeconds: MAX_SECONDS
+        });
+
+        return { id: session.id };
+      } catch (error) {
+        if (stream) {
+          stream.getTracks().forEach(track => track.stop());
+        }
+
+        if (context && context.state !== 'closed') {
+          try { await context.close(); } catch (_) {}
+        }
+
+        this.session = null;
+
+        throw new AudioEngineError(
+          'START_FAILED', 'Could not start recording.', error
+        );
+      }
+    }
+
+    stopRecording() {
+      return this.session
+        ? this.session.finish(false)
+        : Promise.resolve(null);
+    }
+
+    cancelRecording() {
+      return this.session
+        ? this.session.finish(true)
+        : Promise.resolve(null);
+    }
+
+    listRecordings() {
+      return databaseOperation('readonly', store =>
+        store.getAll()
+      );
+    }
+
+    getRecording(id) {
+      return databaseOperation('readonly', store =>
+        store.get(id)
+      );
+    }
+
+    deleteRecording(id) {
+      return databaseOperation('readwrite', store =>
+        store.delete(id)
+      );
+    }
+
+    async playRecording(id) {
+      const record = await this.getRecording(id);
+
+      if (!record || !(record.blob instanceof Blob)) {
+        throw new AudioEngineError(
+          'NOT_FOUND', 'Recording not found.'
+        );
+      }
+
+      this.stopPlayback();
+
+      this.playbackUrl = URL.createObjectURL(record.blob);
+      const player = new Audio(this.playbackUrl);
+
+      this.player = player;
+      this.lastPlaybackTime = 0;
+
+      player.playbackRate = 1;
+      player.defaultPlaybackRate = 1;
+
+      player.addEventListener('ratechange', () => {
+        if (player.playbackRate !== 1) {
+          player.playbackRate = 1;
+        }
+      });
+
+      player.addEventListener('seeking', () => {
+        player.currentTime = this.lastPlaybackTime;
+      });
+
+      player.addEventListener('timeupdate', () => {
+        this.lastPlaybackTime = player.currentTime;
+        emit('playbackprogress', {
+          id,
+          currentTime: player.currentTime,
+          duration: player.duration
+        });
+      });
+
+      player.addEventListener('ended', () => {
+        emit('playbackended', { id });
+        this.stopPlayback();
+      }, { once: true });
+
+      try {
+        await player.play();
+        emit('playbackstart', { id, duration: record.duration });
+      } catch (error) {
+        this.stopPlayback();
+        throw new AudioEngineError(
+          'PLAYBACK_FAILED', 'Could not play recording.', error
+        );
+      }
+    }
+
+    pausePlayback() {
+      if (this.player) this.player.pause();
+    }
+
+    resumePlayback() {
+      if (!this.player) return Promise.resolve();
+      this.player.playbackRate = 1;
+      return this.player.play();
+    }
+
+    stopPlayback() {
+      if (this.player) {
+        this.player.pause();
+        this.player.removeAttribute('src');
+        this.player.load();
+        this.player = null;
+      }
+
+      if (this.playbackUrl) {
+        URL.revokeObjectURL(this.playbackUrl);
+        this.playbackUrl = null;
+      }
+
+      this.lastPlaybackTime = 0;
+    }
+
+    destroy() {
+      if (this.session) this.cancelRecording();
+      this.stopPlayback();
+    }
+  }
+
+  const engine = new Engine();
+
+  Object.defineProperty(window, 'MonolithAudioEngine', {
+    value: engine,
+    writable: false,
+    configurable: false
+  });
+
+})(window);
