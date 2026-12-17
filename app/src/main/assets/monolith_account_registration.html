@@ -1,0 +1,3535 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>NEXUS - تسجيل الدخول وإنشاء الحساب</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #1d4ed8;
+            --primary-light: #3b82f6;
+            --gold: #d97706;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border-soft: rgba(15, 23, 42, 0.08);
+            --input-bg: #f1f5f9;
+            --success: #10b981;
+            --danger: #ef4444;
+            --male: #2563eb;
+            --male-light: #60a5fa;
+            --male-soft: rgba(37, 99, 235, 0.09);
+            --female: #ec4899;
+            --female-light: #f472b6;
+            --female-soft: rgba(236, 72, 153, 0.09);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            background-color: #ffffff;
+            overflow: hidden;
+            overflow-x: hidden;
+        }
+
+        .app-screen {
+            width: 100%;
+            max-width: 100%;
+            height: 100dvh;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            padding: 18px 20px 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bg-glow {
+            position: absolute;
+            width: 280px;
+            height: 280px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.08) 0%, transparent 70%);
+            top: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            pointer-events: none;
+        }
+
+        /* ================= الهيدر ================= */
+        .top-header {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 5;
+            flex-shrink: 0;
+            width: 100%;
+        }
+
+        .top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            min-height: 40px;
+        }
+
+        .back-arrow {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            border: 1px solid var(--border-soft);
+            background: #fff;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            transition: 0.2s;
+            opacity: 0;
+            pointer-events: none;
+        }
+        .back-arrow.visible { opacity: 1; pointer-events: auto; }
+        .back-arrow:hover { background: var(--input-bg); }
+
+        .step-indicator {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--primary);
+            background: rgba(29, 78, 216, 0.08);
+            padding: 5px 12px;
+            border-radius: 999px;
+            opacity: 0;
+            transition: 0.3s;
+        }
+        .step-indicator.visible { opacity: 1; }
+
+        .lang-center { display: flex; justify-content: center; }
+
+        .lang-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 16px;
+            border-radius: 999px;
+            background: var(--input-bg);
+            border: 1px solid var(--border-soft);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .lang-pill:hover { color: var(--primary); border-color: rgba(29, 78, 216, 0.3); }
+
+        .progress-bar {
+            width: 100%;
+            height: 3px;
+            background: var(--input-bg);
+            border-radius: 10px;
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .progress-bar.visible { opacity: 1; }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--primary), var(--primary-light));
+            border-radius: 10px;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* ================= الشاشات ================= */
+        .screens-wrapper {
+            flex: 1;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .screen {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            gap: 12px;
+            padding: 8px 2px;
+            opacity: 0;
+            pointer-events: none;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            --slide-start: -24px;
+            --slide-exit: 24px;
+            transform: translateX(var(--slide-start));
+            transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .screen::-webkit-scrollbar { width: 0; }
+        [dir="ltr"] .screen { --slide-start: 24px; --slide-exit: -24px; }
+
+        .screen-inner {
+            margin: auto 0;
+            width: 100%;
+            max-width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .screen.active {
+            opacity: 1;
+            transform: translateX(0);
+            pointer-events: auto;
+            z-index: 2;
+        }
+        .screen.exit-left {
+            opacity: 0;
+            transform: translateX(var(--slide-exit));
+            pointer-events: none;
+        }
+
+        .logo-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 4px 0 10px;
+        }
+
+        .logo-circle {
+            width: 74px;
+            height: 74px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #ffffff, #f1f5f9);
+            border: 1.5px solid rgba(29, 78, 216, 0.15);
+            box-shadow: 0 12px 30px -8px rgba(29, 78, 216, 0.25), inset 0 2px 4px rgba(255, 255, 255, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .logo-circle::before {
+            content: '✦';
+            position: absolute;
+            top: -10px;
+            color: var(--gold);
+            font-size: 1rem;
+            text-shadow: 0 2px 6px rgba(217, 119, 6, 0.4);
+        }
+
+        .logo-icon {
+            font-size: 2.2rem;
+            background: linear-gradient(135deg, #1d4ed8, #3b82f6, #60a5fa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 8px rgba(29, 78, 216, 0.3));
+        }
+
+        .screen-title { margin-bottom: 4px; }
+        .screen-title h2 { font-size: 1.5rem; font-weight: 800; color: var(--text-dark); margin-bottom: 4px; }
+        .screen-title p { font-size: 0.88rem; color: var(--text-muted); font-weight: 500; }
+
+        .input-box { position: relative; width: 100%; }
+
+        .input-box input {
+            width: 100%;
+            height: 52px;
+            padding: 0 44px;
+            background: var(--input-bg);
+            border: 1.5px solid var(--border-soft);
+            border-radius: 14px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            outline: none;
+            transition: all 0.25s ease;
+        }
+
+        .input-box input:focus {
+            background: #ffffff;
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.12);
+        }
+
+        .input-box input::placeholder { color: var(--text-muted); font-weight: 500; font-size: 0.9rem; }
+
+        .field-icon {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            pointer-events: none;
+            transition: 0.2s;
+        }
+
+        .input-box input:focus ~ .field-icon { color: var(--primary); }
+
+        .toggle-pass {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.95rem;
+            padding: 4px;
+        }
+
+        /* ================= مبدّل وضع الدخول ================= */
+        .auth-mode-switch {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            background: var(--input-bg);
+            padding: 5px;
+            border-radius: 14px;
+            border: 1px solid var(--border-soft);
+        }
+
+        .mode-btn {
+            border: none;
+            background: transparent;
+            padding: 9px 4px;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .mode-btn.active {
+            background: #ffffff;
+            color: var(--primary);
+            box-shadow: 0 4px 12px -3px rgba(29, 78, 216, 0.22);
+        }
+
+        .mode-btn i { font-size: 0.88rem; }
+
+        /* ================= صندوق النمط السري ================= */
+        .pattern-box {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            background: var(--input-bg);
+            border: 1.5px solid var(--border-soft);
+            border-radius: 16px;
+            padding: 12px 12px 10px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .pattern-box.active { display: flex; }
+        .pattern-box.error {
+            border-color: var(--danger);
+            box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.12);
+        }
+        .pattern-box.complete {
+            border-color: var(--success);
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.12);
+        }
+
+        /* شريط الأنماط السريع */
+        .pattern-quick-bar {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding: 2px 0;
+            scrollbar-width: none;
+            width: 100%;
+            justify-content: flex-start;
+        }
+        .pattern-quick-bar::-webkit-scrollbar { display: none; }
+
+        .pattern-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 11px;
+            border-radius: 999px;
+            background: #ffffff;
+            border: 1.5px solid var(--border-soft);
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+            transition: 0.2s;
+        }
+
+        .pattern-chip .star-mini {
+            color: #f59e0b;
+            font-size: 0.7rem;
+        }
+
+        .pattern-chip.selected {
+            background: rgba(29, 78, 216, 0.09);
+            border-color: var(--primary-light);
+            color: var(--primary);
+            box-shadow: 0 3px 8px -2px rgba(29, 78, 216, 0.2);
+        }
+
+        .pattern-hint {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            text-align: center;
+        }
+
+        .pattern-pad {
+            width: 205px;
+            height: 205px;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            cursor: pointer;
+            display: block;
+        }
+
+        .pattern-footer {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 0 4px;
+        }
+
+        .pattern-status {
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            flex: 1;
+        }
+        .pattern-status.ok { color: var(--success); }
+        .pattern-status.err { color: var(--danger); }
+
+        .pattern-footer-actions {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .pattern-clear-btn {
+            border: 1px solid var(--border-soft);
+            background: #ffffff;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+
+        .pattern-clear-btn:hover {
+            color: var(--primary);
+            border-color: rgba(29, 78, 216, 0.3);
+        }
+
+        /* ================= صندوق البصمة ================= */
+        .bio-box {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            background: var(--input-bg);
+            border: 1.5px solid var(--border-soft);
+            border-radius: 16px;
+            padding: 12px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .bio-box.active { display: flex; }
+        .bio-box.scanning {
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.12);
+        }
+        .bio-box.verified {
+            border-color: var(--success);
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.12);
+        }
+        .bio-box.error {
+            border-color: var(--danger);
+            box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.12);
+        }
+
+        .bio-top { display: flex; align-items: center; gap: 12px; }
+
+        .bio-scanner {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2px dashed rgba(29, 78, 216, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: 0.25s;
+            user-select: none;
+        }
+
+        .bio-scanner i { font-size: 1.8rem; color: var(--primary); transition: 0.25s; }
+        .bio-scanner.scanning {
+            border-style: solid;
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.12);
+        }
+        .bio-scanner.verified {
+            border-style: solid;
+            border-color: var(--success);
+            background: rgba(16, 185, 129, 0.08);
+        }
+        .bio-scanner.verified i { color: var(--success); }
+
+        .bio-scan-line {
+            position: absolute;
+            width: 100%;
+            height: 2.5px;
+            background: linear-gradient(90deg, transparent, var(--primary-light), transparent);
+            top: 0;
+            opacity: 0;
+        }
+        .bio-scanner.scanning .bio-scan-line { opacity: 1; animation: scanMove 1.2s infinite ease-in-out; }
+
+        .bio-info { flex: 1; min-width: 0; }
+        .bio-info .bio-title { font-size: 0.86rem; font-weight: 800; color: var(--text-dark); margin-bottom: 2px; }
+        .bio-info .bio-sub { font-size: 0.73rem; color: var(--text-muted); font-weight: 500; line-height: 1.35; }
+
+        .bio-active-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 5px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--primary);
+            background: rgba(29, 78, 216, 0.09);
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+
+        .bio-quick-bar {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+            scrollbar-width: none;
+        }
+        .bio-quick-bar::-webkit-scrollbar { display: none; }
+
+        .bio-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 11px;
+            border-radius: 999px;
+            background: #ffffff;
+            border: 1.5px solid var(--border-soft);
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+            transition: 0.2s;
+        }
+
+        .bio-chip i { font-size: 0.75rem; color: var(--primary); }
+
+        .bio-chip.selected {
+            background: rgba(29, 78, 216, 0.09);
+            border-color: var(--primary-light);
+            color: var(--primary);
+            box-shadow: 0 3px 8px -2px rgba(29, 78, 216, 0.2);
+        }
+
+        .bio-login-actions {
+            display: grid;
+            grid-template-columns: 1.15fr 1fr;
+            gap: 7px;
+        }
+
+        .bio-verify-btn {
+            border: none;
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: #fff;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 9px 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: 0.2s;
+            box-shadow: 0 6px 14px -4px rgba(29, 78, 216, 0.45);
+        }
+        .bio-verify-btn:hover:not(:disabled) { transform: translateY(-1px); }
+        .bio-verify-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .bio-manage-btn {
+            border: 1.5px solid rgba(29, 78, 216, 0.3);
+            background: #ffffff;
+            color: var(--primary);
+            font-size: 0.76rem;
+            font-weight: 700;
+            padding: 9px 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: 0.2s;
+        }
+        .bio-manage-btn:hover { background: rgba(29, 78, 216, 0.05); border-color: var(--primary); }
+
+        /* ================= لوحة الإدارة (مشتركة للبصمات والأنماط) ================= */
+        .bio-sheet {
+            max-height: 82dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .bio-sheet-body {
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-bottom: 6px;
+            scrollbar-width: thin;
+        }
+
+        .bio-sheet-count {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--primary);
+            background: rgba(29, 78, 216, 0.08);
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+
+        .bio-manage-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .bio-manage-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            background: var(--input-bg);
+            border: 1.5px solid var(--border-soft);
+            border-radius: 13px;
+            transition: 0.2s;
+        }
+
+        .bio-manage-item.active {
+            background: rgba(29, 78, 216, 0.07);
+            border-color: var(--primary-light);
+        }
+
+        .bm-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: #ffffff;
+            border: 1px solid var(--border-soft);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+
+        .bio-manage-item.active .bm-icon {
+            background: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
+        }
+
+        /* أيقونة معاينة النمط */
+        .pattern-mini-icon {
+            width: 40px;
+            height: 40px;
+            padding: 3px;
+            background: #ffffff;
+            border: 1px solid var(--border-soft);
+            overflow: hidden;
+        }
+
+        .bio-manage-item.active .pattern-mini-icon {
+            background: #ffffff;
+            border-color: var(--primary-light);
+        }
+
+        .pattern-mini-preview {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .bm-meta { flex: 1; min-width: 0; }
+        .bm-name {
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: var(--text-dark);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .bm-state { font-size: 0.68rem; font-weight: 600; color: var(--text-muted); }
+        .bm-state.bound { color: var(--success); }
+        .bm-state.local { color: var(--primary); }
+
+        .bm-rename-input {
+            width: 100%;
+            height: 30px;
+            padding: 0 8px;
+            border-radius: 8px;
+            border: 1.5px solid var(--primary-light);
+            background: #ffffff;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            outline: none;
+        }
+
+        .bm-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
+        .bm-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            border: 1px solid var(--border-soft);
+            background: #ffffff;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+
+        .bm-btn:hover { color: var(--primary); border-color: rgba(29, 78, 216, 0.35); }
+
+        .bm-btn.danger:hover {
+            color: var(--danger);
+            border-color: rgba(239, 68, 68, 0.35);
+            background: rgba(239, 68, 68, 0.05);
+        }
+
+        .bm-btn.save {
+            color: var(--success);
+            border-color: rgba(16, 185, 129, 0.35);
+        }
+
+        .bm-btn.favorite {
+            color: #f59e0b;
+            border-color: rgba(245, 158, 11, 0.5);
+            background: rgba(245, 158, 11, 0.08);
+        }
+        .bm-btn.favorite:hover {
+            background: rgba(245, 158, 11, 0.15);
+            border-color: #f59e0b;
+        }
+
+        .bio-add-box {
+            background: #ffffff;
+            border: 1.5px dashed rgba(29, 78, 216, 0.3);
+            border-radius: 14px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .bio-add-label {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .bio-add-row { display: flex; gap: 7px; }
+
+        .bio-add-input {
+            flex: 1;
+            height: 40px;
+            padding: 0 12px;
+            border-radius: 10px;
+            border: 1.5px solid var(--border-soft);
+            background: var(--input-bg);
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .bio-add-input:focus {
+            background: #ffffff;
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+        }
+
+        .bio-add-submit {
+            border: none;
+            background: var(--primary);
+            color: #ffffff;
+            padding: 0 14px;
+            height: 40px;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: 0.2s;
+            flex-shrink: 0;
+        }
+        .bio-add-submit:hover:not(:disabled) { background: #1e40af; }
+        .bio-add-submit:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .bio-sheet-footer {
+            margin-top: 8px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-soft);
+        }
+
+        .bio-sheet-done {
+            width: 100%;
+            height: 44px;
+            border: none;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: #fff;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 8px 18px -5px rgba(29, 78, 216, 0.4);
+        }
+
+        /* منطقة رسم النمط الجديد */
+        .pattern-mini-pad-wrapper {
+            display: flex;
+            justify-content: center;
+            padding: 6px 0;
+        }
+
+        .pattern-add-status {
+            text-align: center;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            min-height: 18px;
+        }
+        .pattern-add-status.ok { color: var(--success); }
+        .pattern-add-status.err { color: var(--danger); }
+
+        @keyframes padShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+
+        .pattern-box.shake,
+        .bio-box.shake,
+        .bio-manage-item.shake {
+            animation: padShake 0.3s ease;
+        }
+
+        .error-msg {
+            color: var(--danger);
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-align: center;
+            min-height: 18px;
+        }
+
+        .login-btn {
+            width: 100%;
+            height: 52px;
+            margin-top: 4px;
+            border: none;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 60%, #1e40af 100%);
+            color: #ffffff;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 10px 20px -5px rgba(29, 78, 216, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .login-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 14px 25px -5px rgba(29, 78, 216, 0.6); }
+        .login-btn:active:not(:disabled) { transform: translateY(0); }
+        .login-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+        .forgot-link {
+            text-align: center;
+            margin-top: 4px;
+            color: var(--text-dark);
+            font-size: 0.88rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .forgot-link:hover { color: var(--primary); }
+
+        .bottom-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            z-index: 5;
+            padding-top: 8px;
+            flex-shrink: 0;
+            width: 100%;
+        }
+
+        .create-account-btn {
+            width: 100%;
+            height: 50px;
+            border-radius: 999px;
+            background: #ffffff;
+            border: 1.5px solid rgba(29, 78, 216, 0.35);
+            color: var(--primary);
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .create-account-btn:hover {
+            background: rgba(29, 78, 216, 0.05);
+            border-color: var(--primary);
+            box-shadow: 0 6px 15px rgba(29, 78, 216, 0.12);
+        }
+
+        .footer-brand {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+        .footer-brand i { color: var(--gold); font-size: 1rem; }
+
+        .choice-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+        .choice-card {
+            background: var(--input-bg);
+            border: 1.5px solid var(--border-soft);
+            border-radius: 14px;
+            padding: 12px 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .choice-card i { font-size: 1.25rem; color: var(--text-muted); transition: color 0.2s ease, transform 0.2s ease; }
+        .choice-card span { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); transition: color 0.2s ease; }
+
+        .choice-card[data-gender="male"] i { color: var(--male); }
+        .choice-card[data-gender="male"].selected {
+            background: var(--male-soft);
+            border-color: var(--male-light);
+            box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.25);
+        }
+        .choice-card[data-gender="male"].selected i,
+        .choice-card[data-gender="male"].selected span { color: var(--male); }
+        .choice-card[data-gender="male"].selected i { transform: scale(1.08); }
+
+        .choice-card[data-gender="female"] i { color: var(--female); }
+        .choice-card[data-gender="female"].selected {
+            background: var(--female-soft);
+            border-color: var(--female-light);
+            box-shadow: 0 6px 16px -4px rgba(236, 72, 153, 0.25);
+        }
+        .choice-card[data-gender="female"].selected i,
+        .choice-card[data-gender="female"].selected span { color: var(--female); }
+        .choice-card[data-gender="female"].selected i { transform: scale(1.08); }
+
+        .choice-card[data-gender="other"].selected {
+            background: #ffffff;
+            border-color: var(--primary-light);
+            box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.2);
+        }
+        .choice-card[data-gender="other"].selected i,
+        .choice-card[data-gender="other"].selected span { color: var(--primary); }
+
+        .slider-card {
+            background: var(--input-bg);
+            border: 1.5px solid var(--border-soft);
+            border-radius: 14px;
+            padding: 10px 14px;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .slider-header label { font-size: 0.85rem; font-weight: 700; color: var(--text-dark); }
+
+        .slider-val {
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: var(--primary);
+            background: #ffffff;
+            padding: 2px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--border-soft);
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 10px;
+            background: rgba(15, 23, 42, 0.1);
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-light), var(--primary));
+            border: 2px solid #fff;
+            box-shadow: 0 2px 10px rgba(29, 78, 216, 0.45);
+            cursor: pointer;
+        }
+
+        .smoking-card {
+            background: var(--input-bg);
+            border: 1.5px solid var(--border-soft);
+            border-radius: 14px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            transition: 0.3s;
+        }
+
+        .smoking-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .smoking-title { display: flex; flex-direction: column; gap: 2px; }
+        .smoking-title .main-label { font-size: 0.88rem; font-weight: 700; color: var(--text-dark); }
+        .smoking-title .sub-label { font-size: 0.72rem; color: var(--text-muted); font-weight: 500; }
+
+        .cig-icon-wrap {
+            width: 56px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            flex-shrink: 0;
+        }
+
+        .cig-icon-wrap svg {
+            width: 44px;
+            height: 44px;
+            transition: all 0.35s ease;
+            overflow: visible;
+        }
+
+        .icon-nosmoke { display: none; }
+        .smoking-card[data-state="none"] .icon-smoke { display: none; }
+        .smoking-card[data-state="none"] .icon-nosmoke { display: block; }
+        .smoking-card[data-state="sometimes"] .icon-smoke { filter: grayscale(0.35) opacity(0.85); transform: scale(0.96); }
+        .smoking-card[data-state="yes"] .icon-smoke { filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.45)); transform: scale(1.05); }
+
+        .smoke-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+        .smoke-pill {
+            padding: 9px 6px;
+            border-radius: 10px;
+            background: #ffffff;
+            border: 1.5px solid var(--border-soft);
+            text-align: center;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .smoke-pill:hover { border-color: rgba(29, 78, 216, 0.3); }
+        .smoke-pill.selected {
+            background: rgba(29, 78, 216, 0.08);
+            border-color: var(--primary-light);
+            color: var(--primary);
+            box-shadow: 0 4px 10px -3px rgba(29, 78, 216, 0.2);
+        }
+
+        .face-verify-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            padding: 6px 0;
+        }
+
+        .face-circle {
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            background: var(--input-bg);
+            border: 2px dashed rgba(29, 78, 216, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            transition: 0.3s;
+        }
+
+        .face-circle i { font-size: 2.8rem; color: var(--text-muted); transition: 0.3s; }
+        .face-circle.scanning {
+            border-style: solid;
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 8px rgba(59, 130, 246, 0.1);
+        }
+        .face-circle.scanning i { color: var(--primary); }
+        .face-circle.verified {
+            border-style: solid;
+            border-color: var(--success);
+            background: rgba(16, 185, 129, 0.08);
+            box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.12);
+        }
+        .face-circle.verified i { color: var(--success); }
+
+        .scan-line {
+            position: absolute;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--primary-light), transparent);
+            top: 0;
+            opacity: 0;
+        }
+        .face-circle.scanning .scan-line { opacity: 1; animation: scanMove 1.5s infinite ease-in-out; }
+
+        @keyframes scanMove {
+            0%, 100% { top: 15%; }
+            50% { top: 85%; }
+        }
+
+        .verify-status {
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        .bot-card {
+            width: 100%;
+            padding: 12px 14px;
+            background: var(--input-bg);
+            border: 1.5px solid var(--border-soft);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .bot-card.verified {
+            background: rgba(16, 185, 129, 0.08);
+            border-color: var(--success);
+        }
+
+        .bot-left { display: flex; align-items: center; gap: 10px; }
+
+        .bot-check {
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            border: 2px solid #cbd5e1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+            transition: 0.2s;
+        }
+        .bot-check i { font-size: 0.7rem; color: #fff; opacity: 0; }
+        .bot-card.verified .bot-check { background: var(--success); border-color: var(--success); }
+        .bot-card.verified .bot-check i { opacity: 1; }
+
+        .bot-text h4 { font-size: 0.88rem; font-weight: 700; color: var(--text-dark); }
+        .bot-text span { font-size: 0.72rem; color: var(--text-muted); }
+
+        .success-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 14px;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(5px);
+            z-index: 50;
+            opacity: 0;
+            pointer-events: none;
+            transition: 0.3s;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+
+        .sheet {
+            width: 100%;
+            max-width: 480px;
+            background: #ffffff;
+            border-radius: 26px 26px 0 0;
+            padding: 20px;
+            transform: translateY(100%);
+            transition: 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.15);
+        }
+        .modal-overlay.active .sheet { transform: translateY(0); }
+
+        .sheet-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            gap: 8px;
+        }
+        .sheet-header h4 { font-size: 1.05rem; font-weight: 800; }
+
+        .close-sheet {
+            border: none;
+            background: var(--input-bg);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .lang-option {
+            padding: 12px 14px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.92rem;
+            transition: 0.2s;
+        }
+        .lang-option:hover, .lang-option.selected {
+            background: rgba(29, 78, 216, 0.08);
+            color: var(--primary);
+        }
+
+        .stagger {
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+        .screen.active .stagger { opacity: 1; transform: translateY(0); }
+        .screen.active .stagger:nth-child(1) { transition-delay: 0.04s; }
+        .screen.active .stagger:nth-child(2) { transition-delay: 0.08s; }
+        .screen.active .stagger:nth-child(3) { transition-delay: 0.12s; }
+        .screen.active .stagger:nth-child(4) { transition-delay: 0.16s; }
+        .screen.active .stagger:nth-child(5) { transition-delay: 0.20s; }
+        .screen.active .stagger:nth-child(6) { transition-delay: 0.24s; }
+    </style>
+</head>
+<body>
+
+    <div class="app-screen">
+        <div class="bg-glow"></div>
+
+        <!-- الهيدر -->
+        <div class="top-header">
+            <div class="top-row">
+                <button class="back-arrow" id="backBtn" onclick="handleBack()" aria-label="رجوع">
+                    <i class="fa-solid fa-arrow-right" id="backIcon"></i>
+                </button>
+                <span class="step-indicator" id="stepIndicator">الخطوة 1 من 3</span>
+            </div>
+            <div class="lang-center">
+                <div class="lang-pill" id="langPill" onclick="toggleModal('langModal')" role="button" tabindex="0" aria-expanded="false" aria-controls="langModal">
+                    <span id="selectedLangText">العربية</span>
+                    <i class="fa-solid fa-chevron-down" style="font-size: 0.7rem;"></i>
+                </div>
+            </div>
+            <div class="progress-bar" id="progressBar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+
+        <!-- الشاشات -->
+        <div class="screens-wrapper">
+
+            <!-- 0. تسجيل الدخول -->
+            <div class="screen active" id="screen-login">
+                <div class="screen-inner">
+                    <div class="logo-section">
+                        <div class="logo-circle">
+                            <i class="fa-solid fa-bolt logo-icon"></i>
+                        </div>
+                    </div>
+
+                    <div class="form-section" style="display:flex; flex-direction:column; gap:10px;">
+                        <div class="input-box">
+                            <input type="text" id="userInput" placeholder="رقم الهاتف المحمول أو البريد الإلكتروني" aria-label="رقم الهاتف المحمول أو البريد الإلكتروني" autocomplete="username">
+                            <i class="fa-solid fa-circle-info field-icon"></i>
+                        </div>
+
+                        <div class="auth-mode-switch" role="tablist" aria-label="طريقة الدخول">
+                            <button type="button" class="mode-btn active" id="modePasswordBtn" onclick="switchAuthMode('password')" role="tab" aria-selected="true">
+                                <i class="fa-solid fa-lock"></i>
+                                <span id="labelModePassword">كلمة السر</span>
+                            </button>
+                            <button type="button" class="mode-btn" id="modePatternBtn" onclick="switchAuthMode('pattern')" role="tab" aria-selected="false">
+                                <i class="fa-solid fa-braille"></i>
+                                <span id="labelModePattern">نمط سري</span>
+                            </button>
+                            <button type="button" class="mode-btn" id="modeBioBtn" onclick="switchAuthMode('bio')" role="tab" aria-selected="false">
+                                <i class="fa-solid fa-fingerprint"></i>
+                                <span id="labelModeBio">بصمة</span>
+                            </button>
+                        </div>
+
+                        <!-- كلمة السر -->
+                        <div class="input-box" id="passwordBox">
+                            <input type="password" id="passInput" placeholder="كلمة السر" aria-label="كلمة السر" autocomplete="current-password">
+                            <i class="fa-regular fa-eye toggle-pass" id="togglePass" onclick="togglePassword()" role="button" tabindex="0" aria-label="إظهار أو إخفاء كلمة السر"></i>
+                        </div>
+
+                        <!-- النمط السري -->
+                        <div class="pattern-box" id="patternBox">
+                            <div class="pattern-quick-bar" id="patternQuickBar"></div>
+                            <div class="pattern-hint" id="patternHint">ارسم النمط السري الخاص بك</div>
+                            <svg id="patternPad" class="pattern-pad" viewBox="0 0 240 240" aria-label="لوحة النمط السري"></svg>
+                            <div class="pattern-footer">
+                                <span class="pattern-status" id="patternStatus">لم يتم رسم النمط بعد</span>
+                                <div class="pattern-footer-actions">
+                                    <button type="button" class="pattern-clear-btn" onclick="clearPattern()">
+                                        <i class="fa-solid fa-rotate-left"></i>
+                                        <span id="labelPatternClear">مسح</span>
+                                    </button>
+                                    <button type="button" class="pattern-clear-btn" onclick="openPatternManager()">
+                                        <i class="fa-solid fa-sliders"></i>
+                                        <span id="labelPatternManage">إدارة الأنماط</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- البصمة -->
+                        <div class="bio-box" id="bioBox">
+                            <div class="bio-top">
+                                <div class="bio-scanner" id="bioScanner" onclick="verifyBiometric()" role="button" tabindex="0" aria-label="مستشعر البصمة">
+                                    <div class="bio-scan-line"></div>
+                                    <i class="fa-solid fa-fingerprint" id="bioScannerIcon"></i>
+                                </div>
+                                <div class="bio-info">
+                                    <div class="bio-title" id="bioTitle">التحقق ببصمة الإصبع</div>
+                                    <div class="bio-sub" id="bioSub">اختر بصمة من الشريط أو المس المستشعر.</div>
+                                    <span class="bio-active-badge" id="bioActiveBadge">
+                                        <i class="fa-solid fa-check-circle"></i>
+                                        <span id="bioActiveName">إبهام أيمن</span>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="bio-quick-bar" id="bioQuickBar"></div>
+
+                            <div class="bio-login-actions">
+                                <button type="button" class="bio-verify-btn" id="bioVerifyBtn" onclick="verifyBiometric()">
+                                    <i class="fa-solid fa-fingerprint"></i>
+                                    <span id="labelBioVerify">تحقق الآن</span>
+                                </button>
+                                <button type="button" class="bio-manage-btn" onclick="openBioManager()">
+                                    <i class="fa-solid fa-sliders"></i>
+                                    <span id="labelBioManage">تخصيص البصمات</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="error-msg" id="loginError" role="alert"></div>
+
+                        <button class="login-btn" id="loginBtn" onclick="handleLogin()">
+                            <span id="labelLoginBtn">تسجيل الدخول</span>
+                        </button>
+
+                        <a class="forgot-link" id="labelForgotLink">هل نسيت كلمة السر؟</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 1. الاسم -->
+            <div class="screen" id="screen-1">
+                <div class="screen-inner">
+                    <div class="screen-title stagger">
+                        <h2>ما اسمك؟</h2>
+                        <p>أدخل الاسم الذي تستخدمه في الواقع.</p>
+                    </div>
+
+                    <div class="input-box stagger">
+                        <input type="text" id="firstName" placeholder="الاسم الأول" aria-label="الاسم الأول" autocomplete="given-name">
+                        <i class="fa-solid fa-user field-icon"></i>
+                    </div>
+
+                    <div class="input-box stagger">
+                        <input type="text" id="lastName" placeholder="اسم العائلة" aria-label="اسم العائلة" autocomplete="family-name">
+                        <i class="fa-solid fa-users field-icon"></i>
+                    </div>
+
+                    <button class="login-btn stagger" onclick="validateNameAndNext()">
+                        <span>التالي</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. البيانات الشخصية -->
+            <div class="screen" id="screen-2">
+                <div class="screen-inner">
+                    <div class="screen-title stagger">
+                        <h2>بياناتك الشخصية</h2>
+                        <p>اختر التفاصيل التي تعبر عنك.</p>
+                    </div>
+
+                    <div class="choice-row stagger">
+                        <div class="choice-card selected" data-gender="male" onclick="selectGender(this, 'male')" role="button" tabindex="0">
+                            <i class="fa-solid fa-mars"></i>
+                            <span>ذكر</span>
+                        </div>
+                        <div class="choice-card" data-gender="female" onclick="selectGender(this, 'female')" role="button" tabindex="0">
+                            <i class="fa-solid fa-venus"></i>
+                            <span>أنثى</span>
+                        </div>
+                        <div class="choice-card" data-gender="other" onclick="selectGender(this, 'other')" role="button" tabindex="0">
+                            <i class="fa-solid fa-genderless"></i>
+                            <span>غير محدد</span>
+                        </div>
+                    </div>
+
+                    <div class="slider-card stagger">
+                        <div class="slider-header">
+                            <label for="ageRange">العمر</label>
+                            <span class="slider-val"><span id="ageVal">22</span> سنة</span>
+                        </div>
+                        <input type="range" id="ageRange" min="13" max="90" value="22" oninput="document.getElementById('ageVal').textContent = this.value">
+                    </div>
+
+                    <div class="slider-card stagger">
+                        <div class="slider-header">
+                            <label for="heightRange">الطول</label>
+                            <span class="slider-val"><span id="heightVal">175</span> سم</span>
+                        </div>
+                        <input type="range" id="heightRange" min="130" max="220" value="175" oninput="document.getElementById('heightVal').textContent = this.value">
+                    </div>
+
+                    <div class="smoking-card stagger" id="smokingCard" data-state="none">
+                        <div class="smoking-header">
+                            <div class="smoking-title">
+                                <span class="main-label">هل تدخن؟</span>
+                                <span class="sub-label" id="smokeSubText">غير مدخن</span>
+                            </div>
+
+                            <div class="cig-icon-wrap">
+                                <svg class="icon-nosmoke" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <defs>
+                                        <clipPath id="cigClip"><circle cx="32" cy="32" r="20.4"/></clipPath>
+                                        <mask id="slashGapMask">
+                                            <rect width="64" height="64" fill="white"/>
+                                            <circle cx="32" cy="32" r="24" stroke="black" stroke-width="7.2" fill="none"/>
+                                            <line x1="15.03" y1="15.03" x2="48.97" y2="48.97" stroke="black" stroke-width="7.2" stroke-linecap="round"/>
+                                        </mask>
+                                        <clipPath id="outerRingClip"><circle cx="32" cy="32" r="26.1"/></clipPath>
+                                    </defs>
+                                    <g clip-path="url(#cigClip)" mask="url(#slashGapMask)">
+                                        <path d="M18 27 c1.2 -2 -1.2 -4.5 0 -6.5" stroke="#cbd5e1" stroke-width="1.8"/>
+                                        <path d="M23 27 c1.5 -2.5 -1.5 -5 0 -7.5" stroke="#cbd5e1" stroke-width="1.8"/>
+                                        <path d="M28 27 c1.2 -2 -1.2 -4.5 0 -6.5" stroke="#cbd5e1" stroke-width="1.8"/>
+                                        <rect x="17" y="30.5" width="19" height="6.5" rx="1.2" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2"/>
+                                        <rect x="36" y="30.5" width="13" height="6.5" rx="1.2" fill="#c9822e" stroke="#a86a1e" stroke-width="1.2"/>
+                                        <line x1="39.5" y1="30.5" x2="39.5" y2="37" stroke="#a86a1e" stroke-width="0.8"/>
+                                        <line x1="42.5" y1="30.5" x2="42.5" y2="37" stroke="#a86a1e" stroke-width="0.8"/>
+                                        <line x1="45.5" y1="30.5" x2="45.5" y2="37" stroke="#a86a1e" stroke-width="0.8"/>
+                                        <rect x="13" y="30.5" width="4.5" height="6.5" rx="1.2" fill="#ef4444"/>
+                                        <rect x="14" y="31.8" width="2.2" height="3.8" rx="0.8" fill="#fbbf24"/>
+                                    </g>
+                                    <g clip-path="url(#outerRingClip)">
+                                        <circle cx="32" cy="32" r="24" stroke="#dc2626" stroke-width="4.2" fill="none"/>
+                                        <line x1="15.03" y1="15.03" x2="48.97" y2="48.97" stroke="#dc2626" stroke-width="4.2" stroke-linecap="round"/>
+                                    </g>
+                                </svg>
+
+                                <svg class="icon-smoke" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="10" y="40" width="26" height="8" rx="2" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+                                    <rect x="36" y="40" width="16" height="8" rx="2" fill="#c9822e" stroke="#a86a1e" stroke-width="1.5"/>
+                                    <line x1="40" y1="40" x2="40" y2="48" stroke="#a86a1e" stroke-width="1"/>
+                                    <line x1="44" y1="40" x2="44" y2="48" stroke="#a86a1e" stroke-width="1"/>
+                                    <line x1="48" y1="40" x2="48" y2="48" stroke="#a86a1e" stroke-width="1"/>
+                                    <rect x="7" y="40" width="6" height="8" rx="2" fill="#ef4444"/>
+                                    <rect x="8" y="41.5" width="3" height="5" rx="1" fill="#fbbf24"/>
+                                    <path d="M12 36 c2 -4 -2 -8 0 -12" stroke="#94a3b8" stroke-width="2.2"/>
+                                    <path d="M18 36 c3 -5 -3 -10 0 -15" stroke="#cbd5e1" stroke-width="2.2"/>
+                                    <path d="M24 36 c2 -4 -2 -8 0 -12" stroke="#94a3b8" stroke-width="2"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="smoke-options" id="smokeRow">
+                            <div class="smoke-pill selected" data-val="none" onclick="selectSmoke(this, 'none', 'غير مدخن')" role="button" tabindex="0">لا</div>
+                            <div class="smoke-pill" data-val="sometimes" onclick="selectSmoke(this, 'sometimes', 'أحياناً')" role="button" tabindex="0">أحياناً</div>
+                            <div class="smoke-pill" data-val="yes" onclick="selectSmoke(this, 'yes', 'مدخن بانتظام')" role="button" tabindex="0">نعم</div>
+                        </div>
+                    </div>
+
+                    <button class="login-btn stagger" onclick="goToScreen(3)">
+                        <span>التالي</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. التحقق -->
+            <div class="screen" id="screen-3">
+                <div class="screen-inner">
+                    <div class="screen-title stagger">
+                        <h2>التحقق الأمني</h2>
+                        <p>أثبت أنك إنسان حقيقي وليس روبوتاً.</p>
+                    </div>
+
+                    <div class="face-verify-box stagger">
+                        <div class="face-circle" id="faceCircle">
+                            <div class="scan-line"></div>
+                            <i class="fa-solid fa-user-check"></i>
+                        </div>
+                        <div class="verify-status" id="verifyStatus" aria-live="polite">اضغط على البطاقة أدناه للتحقق</div>
+                    </div>
+
+                    <div class="bot-card stagger" id="botCard" onclick="startVerification()" role="button" tabindex="0">
+                        <div class="bot-left">
+                            <div class="bot-check"><i class="fa-solid fa-check"></i></div>
+                            <div class="bot-text">
+                                <h4>أنا لست روبوتاً</h4>
+                                <span>التحقق من الوجه + بصمة الجهاز</span>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-shield-halved" style="color:var(--gold);"></i>
+                    </div>
+
+                    <button class="login-btn stagger" id="finishBtn" onclick="finishRegistration()" disabled>
+                        <span>إنشاء الحساب</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4. النجاح -->
+            <div class="screen" id="screen-4">
+                <div class="screen-inner">
+                    <div class="success-box">
+                        <div class="logo-circle" style="border-color: rgba(16,185,129,0.3);">
+                            <i class="fa-solid fa-check logo-icon" style="color:var(--success); background:none; -webkit-text-fill-color:var(--success);"></i>
+                        </div>
+                        <h2 style="font-size:1.5rem; font-weight:800;">تم إنشاء حسابك!</h2>
+                        <p style="font-size:0.9rem; color:var(--text-muted);">
+                            مرحباً <strong id="welcomeName" style="color:var(--text-dark);">بك</strong>، تم التحقق من هويتك بنجاح.
+                        </p>
+                        <button class="login-btn" onclick="resetToLogin()">
+                            <span>الدخول إلى الحساب</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- القسم السفلي -->
+        <div class="bottom-section" id="bottomSection">
+            <button class="create-account-btn" id="createAccountBtn" onclick="goToScreen(1)">
+                <span id="labelCreateAccount">إنشاء حساب جديد</span>
+                <i class="fa-solid fa-arrow-left" style="font-size: 0.8rem;"></i>
+            </button>
+
+            <div class="footer-brand">
+                <i class="fa-solid fa-gem"></i>
+                <span>NEXUS</span>
+            </div>
+        </div>
+
+        <!-- نافذة اللغة -->
+        <div class="modal-overlay" id="langModal" role="dialog" aria-modal="true" aria-labelledby="langModalTitle">
+            <div class="sheet">
+                <div class="sheet-header">
+                    <h4 id="langModalTitle">تحديد اللغة</h4>
+                    <button class="close-sheet" onclick="toggleModal('langModal')" aria-label="إغلاق">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div class="lang-option selected" onclick="setLang('ar', this)" data-lang="ar">
+                    <span>🇸🇦 العربية</span>
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <div class="lang-option" onclick="setLang('en', this)" data-lang="en">
+                    <span>🇺🇸 English (US)</span>
+                    <i class="fa-solid fa-check" style="opacity: 0;"></i>
+                </div>
+                <div class="lang-option" onclick="setLang('fr', this)" data-lang="fr">
+                    <span>🇫🇷 Français (France)</span>
+                    <i class="fa-solid fa-check" style="opacity: 0;"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- نافذة إدارة البصمات -->
+        <div class="modal-overlay" id="bioManagerModal" role="dialog" aria-modal="true" aria-labelledby="bioManagerTitle">
+            <div class="sheet bio-sheet">
+                <div class="sheet-header">
+                    <h4 id="bioManagerTitle">إدارة وتخصيص البصمات</h4>
+                    <span class="bio-sheet-count" id="bioSheetCount">6 / 10</span>
+                    <button class="close-sheet" onclick="closeBioManager()" aria-label="إغلاق">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="bio-sheet-body">
+                    <div class="bio-manage-list" id="bioManageList"></div>
+
+                    <div class="bio-add-box">
+                        <div class="bio-add-label">
+                            <i class="fa-solid fa-plus-circle" style="color:var(--primary);"></i>
+                            <span id="labelBioAddNew">إضافة بصمة جديدة</span>
+                        </div>
+                        <div class="bio-add-row">
+                            <input type="text" id="newBioNameInput" class="bio-add-input" placeholder="اسم البصمة (مثال: بنصر أيمن، بصمة الزوجة)" maxlength="24">
+                            <button type="button" class="bio-add-submit" id="bioAddSubmitBtn" onclick="addBioSlotFromManager()">
+                                <i class="fa-solid fa-plus"></i>
+                                <span id="labelBioAddBtn">إضافة</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bio-sheet-footer">
+                    <button type="button" class="bio-sheet-done" onclick="closeBioManager()">
+                        <span id="labelBioDone">حفظ وإغلاق</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ✅ نافذة إدارة الأنماط السرية (جديدة) -->
+        <div class="modal-overlay" id="patternManagerModal" role="dialog" aria-modal="true" aria-labelledby="patternManagerTitle">
+            <div class="sheet bio-sheet">
+                <div class="sheet-header">
+                    <h4 id="patternManagerTitle">إدارة الأنماط السرية</h4>
+                    <span class="bio-sheet-count" id="patternSheetCount">2 / 8</span>
+                    <button class="close-sheet" onclick="closePatternManager()" aria-label="إغلاق">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="bio-sheet-body">
+                    <div class="bio-manage-list" id="patternManageList"></div>
+
+                    <div class="bio-add-box">
+                        <div class="bio-add-label">
+                            <i class="fa-solid fa-plus-circle" style="color:var(--primary);"></i>
+                            <span id="labelPatternAddNew">إضافة نمط جديد</span>
+                        </div>
+                        <div class="pattern-mini-pad-wrapper">
+                            <svg id="newPatternPad" class="pattern-pad" viewBox="0 0 240 240" style="width:150px;height:150px;"></svg>
+                        </div>
+                        <div class="pattern-add-status" id="newPatternStatus">ارسم النمط الجديد</div>
+                        <div class="bio-add-row">
+                            <input type="text" id="newPatternNameInput" class="bio-add-input" placeholder="اسم النمط (مثال: نمط العمل)" maxlength="24">
+                            <button type="button" class="bio-add-submit" id="patternAddSubmitBtn" onclick="addPatternSlotFromManager()">
+                                <i class="fa-solid fa-plus"></i>
+                                <span id="labelPatternAddBtn">إضافة</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bio-sheet-footer">
+                    <button type="button" class="bio-sheet-done" onclick="closePatternManager()">
+                        <span id="labelPatternDone">حفظ وإغلاق</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let currentScreen = 0;
+        let isVerified = false;
+        let selectedGender = 'male';
+        let authMode = 'password';
+        let currentLang = 'ar';
+
+        const screens = ['screen-login', 'screen-1', 'screen-2', 'screen-3', 'screen-4'];
+        const backBtn = document.getElementById('backBtn');
+        const stepIndicator = document.getElementById('stepIndicator');
+        const progressBar = document.getElementById('progressBar');
+        const progressFill = document.getElementById('progressFill');
+        const bottomSection = document.getElementById('bottomSection');
+        const finishBtn = document.getElementById('finishBtn');
+
+        /* ================= إعدادات النمط السري (لوحة الدخول) ================= */
+        const patternPad = document.getElementById('patternPad');
+        const patternBox = document.getElementById('patternBox');
+        const patternStatus = document.getElementById('patternStatus');
+        const patternHint = document.getElementById('patternHint');
+
+        const SVG_NS = 'http://www.w3.org/2000/svg';
+        const DOT_COORDS = [
+            { cx: 40,  cy: 40  }, { cx: 120, cy: 40  }, { cx: 200, cy: 40  },
+            { cx: 40,  cy: 120 }, { cx: 120, cy: 120 }, { cx: 200, cy: 120 },
+            { cx: 40,  cy: 200 }, { cx: 120, cy: 200 }, { cx: 200, cy: 200 }
+        ];
+
+        let patternPathEl, patternLiveLineEl;
+        let dotOuterEls = [], dotInnerEls = [];
+        let currentPattern = [];
+        let isDrawingPattern = false;
+
+        function initPatternPad() {
+            patternPad.innerHTML = '';
+
+            patternPathEl = document.createElementNS(SVG_NS, 'path');
+            patternPathEl.setAttribute('fill', 'none');
+            patternPathEl.setAttribute('stroke', '#1d4ed8');
+            patternPathEl.setAttribute('stroke-width', '5.5');
+            patternPathEl.setAttribute('stroke-linecap', 'round');
+            patternPathEl.setAttribute('stroke-linejoin', 'round');
+            patternPathEl.setAttribute('opacity', '0.85');
+            patternPad.appendChild(patternPathEl);
+
+            patternLiveLineEl = document.createElementNS(SVG_NS, 'line');
+            patternLiveLineEl.setAttribute('stroke', '#3b82f6');
+            patternLiveLineEl.setAttribute('stroke-width', '4.5');
+            patternLiveLineEl.setAttribute('stroke-linecap', 'round');
+            patternLiveLineEl.setAttribute('opacity', '0.55');
+            patternLiveLineEl.style.display = 'none';
+            patternPad.appendChild(patternLiveLineEl);
+
+            dotOuterEls = [];
+            dotInnerEls = [];
+
+            DOT_COORDS.forEach((pt) => {
+                const outer = document.createElementNS(SVG_NS, 'circle');
+                outer.setAttribute('cx', pt.cx);
+                outer.setAttribute('cy', pt.cy);
+                outer.setAttribute('r', '15');
+                outer.setAttribute('fill', '#ffffff');
+                outer.setAttribute('stroke', '#cbd5e1');
+                outer.setAttribute('stroke-width', '1.5');
+                patternPad.appendChild(outer);
+
+                const inner = document.createElementNS(SVG_NS, 'circle');
+                inner.setAttribute('cx', pt.cx);
+                inner.setAttribute('cy', pt.cy);
+                inner.setAttribute('r', '6');
+                inner.setAttribute('fill', '#94a3b8');
+                patternPad.appendChild(inner);
+
+                dotOuterEls.push(outer);
+                dotInnerEls.push(inner);
+            });
+        }
+
+        function getSvgPoint(e) {
+            const rect = patternPad.getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / rect.width) * 240;
+            const y = ((e.clientY - rect.top) / rect.height) * 240;
+            return { x, y };
+        }
+
+        function findNearDot(x, y, radius = 30) {
+            for (let i = 0; i < DOT_COORDS.length; i++) {
+                const d = DOT_COORDS[i];
+                if (Math.hypot(x - d.cx, y - d.cy) <= radius) return i;
+            }
+            return -1;
+        }
+
+        function updatePatternVisuals() {
+            if (currentPattern.length > 0) {
+                const dParts = currentPattern.map((idx, i) => {
+                    const pt = DOT_COORDS[idx];
+                    return (i === 0 ? 'M' : 'L') + ` ${pt.cx} ${pt.cy}`;
+                });
+                patternPathEl.setAttribute('d', dParts.join(' '));
+            } else {
+                patternPathEl.setAttribute('d', '');
+            }
+
+            dotOuterEls.forEach((outer, i) => {
+                const active = currentPattern.includes(i);
+                outer.setAttribute('r', active ? '17' : '15');
+                outer.setAttribute('fill', active ? 'rgba(29, 78, 216, 0.14)' : '#ffffff');
+                outer.setAttribute('stroke', active ? '#3b82f6' : '#cbd5e1');
+            });
+            dotInnerEls.forEach((inner, i) => {
+                const active = currentPattern.includes(i);
+                inner.setAttribute('r', active ? '7.5' : '6');
+                inner.setAttribute('fill', active ? '#1d4ed8' : '#94a3b8');
+            });
+        }
+
+        function resetPatternStateSilent() {
+            currentPattern = [];
+            isDrawingPattern = false;
+            if (patternLiveLineEl) patternLiveLineEl.style.display = 'none';
+            patternBox.classList.remove('error', 'complete');
+            patternStatus.classList.remove('ok', 'err');
+            patternStatus.textContent = t('patternDefault');
+            updatePatternVisuals();
+        }
+
+        function clearPattern() {
+            resetPatternStateSilent();
+            patternVerifiedOnce = false;
+        }
+
+        function addDotToPattern(idx) {
+            if (currentPattern.includes(idx)) return;
+            currentPattern.push(idx);
+            patternBox.classList.remove('error', 'complete');
+            patternStatus.classList.remove('err', 'ok');
+            updatePatternVisuals();
+        }
+
+        function onPatternStart(e) {
+            e.preventDefault();
+            const pt = getSvgPoint(e);
+            const hit = findNearDot(pt.x, pt.y);
+            if (hit === -1) return;
+
+            currentPattern = [];
+            patternVerifiedOnce = false;
+            patternBox.classList.remove('error', 'complete');
+            patternStatus.classList.remove('err', 'ok');
+            patternStatus.textContent = t('patternDefault');
+            updatePatternVisuals();
+
+            isDrawingPattern = true;
+            addDotToPattern(hit);
+
+            if (patternPad.setPointerCapture && e.pointerId !== undefined) {
+                try { patternPad.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+
+            const first = DOT_COORDS[hit];
+            patternLiveLineEl.setAttribute('x1', first.cx);
+            patternLiveLineEl.setAttribute('y1', first.cy);
+            patternLiveLineEl.setAttribute('x2', pt.x);
+            patternLiveLineEl.setAttribute('y2', pt.y);
+            patternLiveLineEl.style.display = 'block';
+        }
+
+        function onPatternMove(e) {
+            if (!isDrawingPattern) return;
+            e.preventDefault();
+            const pt = getSvgPoint(e);
+
+            const lastIdx = currentPattern[currentPattern.length - 1];
+            if (lastIdx !== undefined) {
+                const last = DOT_COORDS[lastIdx];
+                patternLiveLineEl.setAttribute('x1', last.cx);
+                patternLiveLineEl.setAttribute('y1', last.cy);
+                patternLiveLineEl.setAttribute('x2', pt.x);
+                patternLiveLineEl.setAttribute('y2', pt.y);
+                patternLiveLineEl.style.display = 'block';
+            }
+
+            const hit = findNearDot(pt.x, pt.y);
+            if (hit !== -1 && !currentPattern.includes(hit)) {
+                addDotToPattern(hit);
+            }
+        }
+
+        function onPatternEnd() {
+            if (!isDrawingPattern) return;
+            isDrawingPattern = false;
+            patternLiveLineEl.style.display = 'none';
+
+            if (currentPattern.length === 0) return;
+
+            // أقل من 4 نقاط
+            if (currentPattern.length < 4) {
+                patternBox.classList.add('error', 'shake');
+                patternStatus.textContent = t('patternShort');
+                patternStatus.classList.remove('ok');
+                patternStatus.classList.add('err');
+                patternVerifiedOnce = false;
+
+                setTimeout(() => {
+                    patternBox.classList.remove('shake');
+                    clearPattern();
+                }, 650);
+                return;
+            }
+
+            // مقارنة مع النمط النشط
+            const activeSlot = patternSlots.find(s => s.id === activePatternId);
+            const matched = activeSlot && activeSlot.points && arraysEqual(currentPattern, activeSlot.points);
+
+            if (matched) {
+                patternBox.classList.add('complete');
+                patternStatus.textContent = t('patternVerified');
+                patternStatus.classList.remove('err');
+                patternStatus.classList.add('ok');
+                patternVerifiedOnce = true;
+            } else {
+                patternBox.classList.add('error', 'shake');
+                patternStatus.textContent = t('patternMismatch');
+                patternStatus.classList.remove('ok');
+                patternStatus.classList.add('err');
+                patternVerifiedOnce = false;
+
+                setTimeout(() => {
+                    patternBox.classList.remove('shake');
+                    clearPattern();
+                }, 700);
+            }
+        }
+
+        function initPatternEvents() {
+            patternPad.addEventListener('pointerdown', onPatternStart);
+            patternPad.addEventListener('pointermove', onPatternMove);
+            patternPad.addEventListener('pointerup', onPatternEnd);
+            patternPad.addEventListener('pointercancel', onPatternEnd);
+        }
+
+        function arraysEqual(a, b) {
+            if (!a || !b) return false;
+            if (a.length !== b.length) return false;
+            for (let i = 0; i < a.length; i++) {
+                if (a[i] !== b[i]) return false;
+            }
+            return true;
+        }
+
+        /* ================= نظام الأنماط المتعددة + لوحة الإدارة ================= */
+        const PATTERN_STORAGE_KEY = 'nexus_pattern_slots_v1';
+        const MAX_PATTERN_SLOTS = 8;
+        const MIN_PATTERN_SLOTS = 1;
+
+        const patternQuickBar = document.getElementById('patternQuickBar');
+        const patternManageList = document.getElementById('patternManageList');
+        const patternSheetCount = document.getElementById('patternSheetCount');
+        const newPatternNameInput = document.getElementById('newPatternNameInput');
+        const patternAddSubmitBtn = document.getElementById('patternAddSubmitBtn');
+
+        const defaultPatternSlots = () => ([
+            { id: 'p1', name: 'نمط افتراضي', points: [0, 1, 2, 5], favorite: true },
+            { id: 'p2', name: 'نمط احتياطي', points: [6, 7, 8, 5], favorite: false }
+        ]);
+
+        let patternSlots = [];
+        let activePatternId = 'p1';
+        let patternVerifiedOnce = false;
+        let editingPatternId = null;
+
+        function loadPatternSlots() {
+            try {
+                const raw = localStorage.getItem(PATTERN_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed.slots) && parsed.slots.length >= MIN_PATTERN_SLOTS) {
+                        patternSlots = parsed.slots.slice(0, MAX_PATTERN_SLOTS).map(s => ({
+                            id: s.id,
+                            name: s.name || 'نمط',
+                            points: Array.isArray(s.points) ? s.points : [],
+                            favorite: !!s.favorite
+                        }));
+                        if (parsed.activeId && patternSlots.some(s => s.id === parsed.activeId)) {
+                            activePatternId = parsed.activeId;
+                        } else {
+                            const fav = patternSlots.find(s => s.favorite);
+                            activePatternId = fav ? fav.id : patternSlots[0].id;
+                        }
+                        return;
+                    }
+                }
+            } catch (_) {}
+            patternSlots = defaultPatternSlots();
+            activePatternId = 'p1';
+            savePatternSlots();
+        }
+
+        function savePatternSlots() {
+            try {
+                localStorage.setItem(PATTERN_STORAGE_KEY, JSON.stringify({
+                    slots: patternSlots,
+                    activeId: activePatternId
+                }));
+            } catch (_) {}
+        }
+
+        /* ترتيب المفضلة أولاً */
+        function sortedPatterns() {
+            return [...patternSlots].sort((a, b) => {
+                if (a.favorite && !b.favorite) return -1;
+                if (!a.favorite && b.favorite) return 1;
+                return 0;
+            });
+        }
+
+        /* شريط الأنماط السريع في شاشة الدخول */
+        function renderPatternQuickBar() {
+            patternQuickBar.innerHTML = '';
+            const sorted = sortedPatterns();
+
+            sorted.forEach(slot => {
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'pattern-chip' + (slot.id === activePatternId ? ' selected' : '');
+                const starHtml = slot.favorite ? '<i class="fa-solid fa-star star-mini"></i>' : '';
+                chip.innerHTML = `${starHtml}<span>${escapeHtml(slot.name)}</span>`;
+                chip.onclick = () => selectPatternSlot(slot.id);
+                patternQuickBar.appendChild(chip);
+            });
+
+            const activeSlot = patternSlots.find(s => s.id === activePatternId);
+            if (activeSlot) {
+                patternHint.textContent = t('patternDrawActive').replace('{name}', activeSlot.name);
+            } else {
+                patternHint.textContent = t('patternNoActive');
+            }
+        }
+
+        /* معاينة مصغّرة 3×3 (SVG) */
+        function renderMiniPatternPreview(points) {
+            const miniDots = [
+                {cx:10,cy:10},{cx:30,cy:10},{cx:50,cy:10},
+                {cx:10,cy:30},{cx:30,cy:30},{cx:50,cy:30},
+                {cx:10,cy:50},{cx:30,cy:50},{cx:50,cy:50}
+            ];
+
+            if (!points || points.length === 0) {
+                return `<svg viewBox="0 0 60 60" class="pattern-mini-preview">
+                    <circle cx="30" cy="30" r="3" fill="#cbd5e1"/>
+                </svg>`;
+            }
+
+            let path = '';
+            points.forEach((idx, i) => {
+                const d = miniDots[idx];
+                if (!d) return;
+                path += (i === 0 ? 'M' : 'L') + d.cx + ' ' + d.cy + ' ';
+            });
+
+            let dotsHtml = '';
+            miniDots.forEach((d, i) => {
+                const active = points.includes(i);
+                dotsHtml += `<circle cx="${d.cx}" cy="${d.cy}" r="2.8" fill="${active ? '#1d4ed8' : '#cbd5e1'}"/>`;
+            });
+
+            return `<svg viewBox="0 0 60 60" class="pattern-mini-preview">
+                ${path ? `<path d="${path}" fill="none" stroke="#1d4ed8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+                ${dotsHtml}
+            </svg>`;
+        }
+
+        /* قائمة الإدارة */
+        function renderPatternManagerList() {
+            patternManageList.innerHTML = '';
+            patternSheetCount.textContent = `${patternSlots.length} / ${MAX_PATTERN_SLOTS}`;
+            patternAddSubmitBtn.disabled = patternSlots.length >= MAX_PATTERN_SLOTS;
+            newPatternNameInput.disabled = patternSlots.length >= MAX_PATTERN_SLOTS;
+
+            const sorted = sortedPatterns();
+
+            sorted.forEach(slot => {
+                const isEditing = editingPatternId === slot.id;
+                const isActive = slot.id === activePatternId;
+                const item = document.createElement('div');
+                item.className = 'bio-manage-item' + (isActive ? ' active' : '');
+
+                // أيقونة = معاينة مصغّرة
+                const icon = document.createElement('div');
+                icon.className = 'bm-icon pattern-mini-icon';
+                icon.innerHTML = renderMiniPatternPreview(slot.points);
+                item.appendChild(icon);
+
+                // البيانات / التعديل
+                const meta = document.createElement('div');
+                meta.className = 'bm-meta';
+
+                if (isEditing) {
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.className = 'bm-rename-input';
+                    input.value = slot.name;
+                    input.maxLength = 24;
+                    input.id = 'renamePatternInput_' + slot.id;
+
+                    input.addEventListener('keydown', (ev) => {
+                        if (ev.key === 'Enter') savePatternRename(slot.id);
+                        if (ev.key === 'Escape') { editingPatternId = null; renderPatternManagerList(); }
+                    });
+
+                    const stateEl = document.createElement('div');
+                    stateEl.className = 'bm-state';
+                    stateEl.textContent = t('patternPressEnterSave');
+
+                    meta.appendChild(input);
+                    meta.appendChild(stateEl);
+                } else {
+                    const nameEl = document.createElement('div');
+                    nameEl.className = 'bm-name';
+                    nameEl.textContent = slot.name;
+
+                    const stateEl = document.createElement('div');
+                    stateEl.className = 'bm-state' + (isActive ? ' bound' : '');
+                    stateEl.textContent = isActive ? t('patternActiveLabel') : t('patternInactive');
+
+                    meta.appendChild(nameEl);
+                    meta.appendChild(stateEl);
+                }
+                item.appendChild(meta);
+
+                // الأزرار
+                const actions = document.createElement('div');
+                actions.className = 'bm-actions';
+
+                if (isEditing) {
+                    const saveBtn = document.createElement('button');
+                    saveBtn.type = 'button';
+                    saveBtn.className = 'bm-btn save';
+                    saveBtn.innerHTML = '<i class="fa-solid fa-check"></i>';
+                    saveBtn.title = t('patternSave');
+                    saveBtn.onclick = () => savePatternRename(slot.id);
+
+                    const cancelBtn = document.createElement('button');
+                    cancelBtn.type = 'button';
+                    cancelBtn.className = 'bm-btn';
+                    cancelBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                    cancelBtn.title = t('patternCancel');
+                    cancelBtn.onclick = () => { editingPatternId = null; renderPatternManagerList(); };
+
+                    actions.appendChild(saveBtn);
+                    actions.appendChild(cancelBtn);
+                } else {
+                    // ⭐ المفضلة
+                    const favBtn = document.createElement('button');
+                    favBtn.type = 'button';
+                    favBtn.className = 'bm-btn' + (slot.favorite ? ' favorite' : '');
+                    favBtn.innerHTML = `<i class="fa-${slot.favorite ? 'solid' : 'regular'} fa-star"></i>`;
+                    favBtn.title = slot.favorite ? t('patternRemoveFavorite') : t('patternMakeFavorite');
+                    favBtn.onclick = () => togglePatternFavorite(slot.id);
+
+                    // تعيين نشط
+                    const selectBtn = document.createElement('button');
+                    selectBtn.type = 'button';
+                    selectBtn.className = 'bm-btn';
+                    selectBtn.innerHTML = `<i class="fa-solid ${isActive ? 'fa-circle-check' : 'fa-hand-pointer'}"></i>`;
+                    selectBtn.title = t('patternMakeActive');
+                    selectBtn.onclick = () => {
+                        selectPatternSlot(slot.id);
+                        renderPatternManagerList();
+                    };
+
+                    // تعديل الاسم
+                    const editBtn = document.createElement('button');
+                    editBtn.type = 'button';
+                    editBtn.className = 'bm-btn';
+                    editBtn.innerHTML = '<i class="fa-solid fa-pen"></i>';
+                    editBtn.title = t('patternEditName');
+                    editBtn.onclick = () => {
+                        editingPatternId = slot.id;
+                        renderPatternManagerList();
+                        const inp = document.getElementById('renamePatternInput_' + slot.id);
+                        if (inp) { inp.focus(); inp.select(); }
+                    };
+
+                    // حذف
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'bm-btn danger';
+                    delBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
+                    delBtn.title = t('patternDelete');
+                    delBtn.onclick = () => removePatternSlot(slot.id);
+
+                    actions.appendChild(favBtn);
+                    actions.appendChild(selectBtn);
+                    actions.appendChild(editBtn);
+                    actions.appendChild(delBtn);
+                }
+
+                item.appendChild(actions);
+                patternManageList.appendChild(item);
+            });
+        }
+
+        function selectPatternSlot(id) {
+            activePatternId = id;
+            patternVerifiedOnce = false;
+            patternBox.classList.remove('verified', 'error', 'complete');
+            savePatternSlots();
+            renderPatternQuickBar();
+            if (isPatternManagerOpen()) renderPatternManagerList();
+            clearPattern();
+        }
+
+        function togglePatternFavorite(id) {
+            const slot = patternSlots.find(s => s.id === id);
+            if (!slot) return;
+            slot.favorite = !slot.favorite;
+            savePatternSlots();
+            renderPatternQuickBar();
+            renderPatternManagerList();
+        }
+
+        function savePatternRename(id) {
+            const inp = document.getElementById('renamePatternInput_' + id);
+            if (!inp) return;
+            const val = inp.value.trim();
+            if (!val) return;
+            const slot = patternSlots.find(s => s.id === id);
+            if (slot) {
+                slot.name = val.slice(0, 24);
+                savePatternSlots();
+            }
+            editingPatternId = null;
+            renderPatternQuickBar();
+            renderPatternManagerList();
+        }
+
+        function removePatternSlot(id) {
+            if (patternSlots.length <= MIN_PATTERN_SLOTS) {
+                const errEl = document.getElementById('loginError');
+                errEl.style.color = 'var(--danger)';
+                errEl.textContent = t('patternMin1');
+                const item = patternManageList.querySelector('.bio-manage-item.active') || patternManageList.firstElementChild;
+                if (item) {
+                    item.classList.add('shake');
+                    setTimeout(() => item.classList.remove('shake'), 350);
+                }
+                return;
+            }
+
+            patternSlots = patternSlots.filter(s => s.id !== id);
+            if (!patternSlots.some(s => s.id === activePatternId)) {
+                const fav = patternSlots.find(s => s.favorite);
+                activePatternId = fav ? fav.id : patternSlots[0].id;
+            }
+            if (editingPatternId === id) editingPatternId = null;
+            patternVerifiedOnce = false;
+
+            savePatternSlots();
+            renderPatternQuickBar();
+            renderPatternManagerList();
+        }
+
+        function isPatternManagerOpen() {
+            return document.getElementById('patternManagerModal').classList.contains('active');
+        }
+
+        function openPatternManager() {
+            editingPatternId = null;
+            newPatternNameInput.value = '';
+            miniPendingPoints = [];
+            updateMiniPatternVisuals();
+            updateMiniPatternStatus();
+            renderPatternManagerList();
+            toggleModal('patternManagerModal', true);
+        }
+
+        function closePatternManager() {
+            editingPatternId = null;
+            toggleModal('patternManagerModal', false);
+        }
+
+        /* ================= لوحة الرسم المصغّرة داخل نافذة الإدارة ================= */
+        let miniPatternPath = null;
+        let miniPatternLiveLine = null;
+        let miniDotOuters = [];
+        let miniDotInners = [];
+        let miniPendingPoints = [];
+        let isMiniDrawing = false;
+
+        function initMiniPatternPad() {
+            const svg = document.getElementById('newPatternPad');
+            if (!svg) return;
+            svg.innerHTML = '';
+
+            miniPatternPath = document.createElementNS(SVG_NS, 'path');
+            miniPatternPath.setAttribute('fill', 'none');
+            miniPatternPath.setAttribute('stroke', '#1d4ed8');
+            miniPatternPath.setAttribute('stroke-width', '5.5');
+            miniPatternPath.setAttribute('stroke-linecap', 'round');
+            miniPatternPath.setAttribute('stroke-linejoin', 'round');
+            miniPatternPath.setAttribute('opacity', '0.85');
+            svg.appendChild(miniPatternPath);
+
+            miniPatternLiveLine = document.createElementNS(SVG_NS, 'line');
+            miniPatternLiveLine.setAttribute('stroke', '#3b82f6');
+            miniPatternLiveLine.setAttribute('stroke-width', '4.5');
+            miniPatternLiveLine.setAttribute('stroke-linecap', 'round');
+            miniPatternLiveLine.setAttribute('opacity', '0.55');
+            miniPatternLiveLine.style.display = 'none';
+            svg.appendChild(miniPatternLiveLine);
+
+            miniDotOuters = [];
+            miniDotInners = [];
+
+            DOT_COORDS.forEach((pt) => {
+                const outer = document.createElementNS(SVG_NS, 'circle');
+                outer.setAttribute('cx', pt.cx);
+                outer.setAttribute('cy', pt.cy);
+                outer.setAttribute('r', '15');
+                outer.setAttribute('fill', '#ffffff');
+                outer.setAttribute('stroke', '#cbd5e1');
+                outer.setAttribute('stroke-width', '1.5');
+                svg.appendChild(outer);
+
+                const inner = document.createElementNS(SVG_NS, 'circle');
+                inner.setAttribute('cx', pt.cx);
+                inner.setAttribute('cy', pt.cy);
+                inner.setAttribute('r', '6');
+                inner.setAttribute('fill', '#94a3b8');
+                svg.appendChild(inner);
+
+                miniDotOuters.push(outer);
+                miniDotInners.push(inner);
+            });
+
+            svg.addEventListener('pointerdown', onMiniPatternStart);
+            svg.addEventListener('pointermove', onMiniPatternMove);
+            svg.addEventListener('pointerup', onMiniPatternEnd);
+            svg.addEventListener('pointercancel', onMiniPatternEnd);
+        }
+
+        function getMiniSvgPoint(e) {
+            const svg = document.getElementById('newPatternPad');
+            const rect = svg.getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / rect.width) * 240;
+            const y = ((e.clientY - rect.top) / rect.height) * 240;
+            return { x, y };
+        }
+
+        function updateMiniPatternVisuals() {
+            if (miniPendingPoints.length > 0) {
+                const dParts = miniPendingPoints.map((idx, i) => {
+                    const pt = DOT_COORDS[idx];
+                    return (i === 0 ? 'M' : 'L') + ` ${pt.cx} ${pt.cy}`;
+                });
+                miniPatternPath.setAttribute('d', dParts.join(' '));
+            } else {
+                miniPatternPath.setAttribute('d', '');
+            }
+
+            miniDotOuters.forEach((outer, i) => {
+                const active = miniPendingPoints.includes(i);
+                outer.setAttribute('r', active ? '17' : '15');
+                outer.setAttribute('fill', active ? 'rgba(29, 78, 216, 0.14)' : '#ffffff');
+                outer.setAttribute('stroke', active ? '#3b82f6' : '#cbd5e1');
+            });
+            miniDotInners.forEach((inner, i) => {
+                const active = miniPendingPoints.includes(i);
+                inner.setAttribute('r', active ? '7.5' : '6');
+                inner.setAttribute('fill', active ? '#1d4ed8' : '#94a3b8');
+            });
+        }
+
+        function updateMiniPatternStatus() {
+            const el = document.getElementById('newPatternStatus');
+            if (!el) return;
+
+            if (miniPendingPoints.length === 0) {
+                el.textContent = t('patternDrawNew');
+                el.className = 'pattern-add-status';
+            } else if (miniPendingPoints.length < 4) {
+                el.textContent = t('patternShortCount').replace('{n}', miniPendingPoints.length);
+                el.className = 'pattern-add-status';
+            } else {
+                el.textContent = t('patternReady').replace('{n}', miniPendingPoints.length);
+                el.className = 'pattern-add-status ok';
+            }
+        }
+
+        function onMiniPatternStart(e) {
+            e.preventDefault();
+            const pt = getMiniSvgPoint(e);
+            const hit = findNearDot(pt.x, pt.y);
+            if (hit === -1) return;
+
+            miniPendingPoints = [];
+            isMiniDrawing = true;
+            miniPendingPoints.push(hit);
+            updateMiniPatternVisuals();
+            updateMiniPatternStatus();
+
+            const svg = document.getElementById('newPatternPad');
+            if (svg.setPointerCapture && e.pointerId !== undefined) {
+                try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+
+            const first = DOT_COORDS[hit];
+            miniPatternLiveLine.setAttribute('x1', first.cx);
+            miniPatternLiveLine.setAttribute('y1', first.cy);
+            miniPatternLiveLine.setAttribute('x2', pt.x);
+            miniPatternLiveLine.setAttribute('y2', pt.y);
+            miniPatternLiveLine.style.display = 'block';
+        }
+
+        function onMiniPatternMove(e) {
+            if (!isMiniDrawing) return;
+            e.preventDefault();
+            const pt = getMiniSvgPoint(e);
+
+            const lastIdx = miniPendingPoints[miniPendingPoints.length - 1];
+            if (lastIdx !== undefined) {
+                const last = DOT_COORDS[lastIdx];
+                miniPatternLiveLine.setAttribute('x1', last.cx);
+                miniPatternLiveLine.setAttribute('y1', last.cy);
+                miniPatternLiveLine.setAttribute('x2', pt.x);
+                miniPatternLiveLine.setAttribute('y2', pt.y);
+            }
+
+            const hit = findNearDot(pt.x, pt.y);
+            if (hit !== -1 && !miniPendingPoints.includes(hit)) {
+                miniPendingPoints.push(hit);
+                updateMiniPatternVisuals();
+                updateMiniPatternStatus();
+            }
+        }
+
+        function onMiniPatternEnd() {
+            if (!isMiniDrawing) return;
+            isMiniDrawing = false;
+            miniPatternLiveLine.style.display = 'none';
+            updateMiniPatternStatus();
+        }
+
+        function addPatternSlotFromManager() {
+            if (patternSlots.length >= MAX_PATTERN_SLOTS) return;
+
+            const raw = newPatternNameInput.value.trim();
+            if (!raw) {
+                newPatternNameInput.focus();
+                newPatternNameInput.style.borderColor = 'var(--danger)';
+                setTimeout(() => newPatternNameInput.style.borderColor = '', 800);
+                return;
+            }
+
+            if (miniPendingPoints.length < 4) {
+                const el = document.getElementById('newPatternStatus');
+                el.className = 'pattern-add-status err';
+                el.textContent = t('patternShort');
+                const svg = document.getElementById('newPatternPad');
+                if (svg) {
+                    svg.animate([
+                        { transform: 'translateX(0)' },
+                        { transform: 'translateX(-5px)' },
+                        { transform: 'translateX(5px)' },
+                        { transform: 'translateX(0)' }
+                    ], { duration: 300 });
+                }
+                return;
+            }
+
+            const clean = raw.slice(0, 24);
+            const newId = 'p' + Date.now();
+            patternSlots.push({
+                id: newId,
+                name: clean,
+                points: [...miniPendingPoints],
+                favorite: false
+            });
+            activePatternId = newId;
+            patternVerifiedOnce = false;
+
+            newPatternNameInput.value = '';
+            miniPendingPoints = [];
+            updateMiniPatternVisuals();
+            updateMiniPatternStatus();
+
+            savePatternSlots();
+            renderPatternQuickBar();
+            renderPatternManagerList();
+        }
+
+        /* ================= نظام البصمة المتعددة ================= */
+        const BIO_STORAGE_KEY = 'nexus_bio_slots_v2';
+        const MAX_BIO_SLOTS = 10;
+        const MIN_BIO_SLOTS = 4;
+
+        const bioBox = document.getElementById('bioBox');
+        const bioScanner = document.getElementById('bioScanner');
+        const bioQuickBar = document.getElementById('bioQuickBar');
+        const bioManageList = document.getElementById('bioManageList');
+        const bioSheetCount = document.getElementById('bioSheetCount');
+        const newBioNameInput = document.getElementById('newBioNameInput');
+        const bioAddSubmitBtn = document.getElementById('bioAddSubmitBtn');
+
+        const defaultBioSlots = () => ([
+            { id: 'b1', name: 'إبهام أيمن',   bound: true,  credId: null },
+            { id: 'b2', name: 'سبابة أيمن',   bound: true,  credId: null },
+            { id: 'b3', name: 'وسطى أيمن',    bound: true,  credId: null },
+            { id: 'b4', name: 'إبهام أيسر',   bound: true,  credId: null },
+            { id: 'b5', name: 'سبابة أيسر',   bound: false, credId: null },
+            { id: 'b6', name: 'بصمة إضافية',  bound: false, credId: null }
+        ]);
+
+        let bioSlots = [];
+        let activeBioSlotId = 'b1';
+        let isBioVerifying = false;
+        let bioVerifiedOnce = false;
+        let editingBioId = null;
+
+        function loadBioSlots() {
+            try {
+                const raw = localStorage.getItem(BIO_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed.slots) && parsed.slots.length >= MIN_BIO_SLOTS) {
+                        bioSlots = parsed.slots.slice(0, MAX_BIO_SLOTS);
+                        activeBioSlotId = parsed.activeId && bioSlots.some(s => s.id === parsed.activeId)
+                            ? parsed.activeId
+                            : bioSlots[0].id;
+                        return;
+                    }
+                }
+            } catch (_) {}
+            bioSlots = defaultBioSlots();
+            activeBioSlotId = 'b1';
+            saveBioSlots();
+        }
+
+        function saveBioSlots() {
+            try {
+                localStorage.setItem(BIO_STORAGE_KEY, JSON.stringify({
+                    slots: bioSlots,
+                    activeId: activeBioSlotId
+                }));
+            } catch (_) {}
+        }
+
+        function renderBioQuickBar() {
+            bioQuickBar.innerHTML = '';
+            bioSlots.forEach(slot => {
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'bio-chip' + (slot.id === activeBioSlotId ? ' selected' : '');
+                chip.innerHTML = `<i class="fa-solid fa-fingerprint"></i><span>${escapeHtml(slot.name)}</span>`;
+                chip.onclick = () => selectBioSlot(slot.id);
+                bioQuickBar.appendChild(chip);
+            });
+
+            const activeSlot = bioSlots.find(s => s.id === activeBioSlotId) || bioSlots[0];
+            document.getElementById('bioActiveName').textContent = activeSlot ? activeSlot.name : '—';
+            updateBioSubText();
+        }
+
+        function renderBioManagerList() {
+            bioManageList.innerHTML = '';
+            bioSheetCount.textContent = `${bioSlots.length} / ${MAX_BIO_SLOTS}`;
+            bioAddSubmitBtn.disabled = bioSlots.length >= MAX_BIO_SLOTS;
+            newBioNameInput.disabled = bioSlots.length >= MAX_BIO_SLOTS;
+
+            bioSlots.forEach(slot => {
+                const isEditing = editingBioId === slot.id;
+                const item = document.createElement('div');
+                item.className = 'bio-manage-item' + (slot.id === activeBioSlotId ? ' active' : '');
+
+                const icon = document.createElement('div');
+                icon.className = 'bm-icon';
+                icon.innerHTML = `<i class="fa-solid fa-fingerprint"></i>`;
+                item.appendChild(icon);
+
+                const meta = document.createElement('div');
+                meta.className = 'bm-meta';
+
+                if (isEditing) {
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.className = 'bm-rename-input';
+                    input.value = slot.name;
+                    input.maxLength = 24;
+                    input.id = 'renameInput_' + slot.id;
+                    input.addEventListener('keydown', (ev) => {
+                        if (ev.key === 'Enter') saveBioRename(slot.id);
+                        if (ev.key === 'Escape') { editingBioId = null; renderBioManagerList(); }
+                    });
+                    const stateEl = document.createElement('div');
+                    stateEl.className = 'bm-state';
+                    stateEl.textContent = t('bioPressEnterSave');
+                    meta.appendChild(input);
+                    meta.appendChild(stateEl);
+                } else {
+                    const nameEl = document.createElement('div');
+                    nameEl.className = 'bm-name';
+                    nameEl.textContent = slot.name;
+                    const stateEl = document.createElement('div');
+                    stateEl.className = 'bm-state ' + (slot.credId ? 'bound' : (slot.bound ? 'local' : ''));
+                    stateEl.textContent = slot.credId ? t('bioBoundWebAuthn') : (slot.bound ? t('bioBoundLocal') : t('bioUnbound'));
+                    meta.appendChild(nameEl);
+                    meta.appendChild(stateEl);
+                }
+                item.appendChild(meta);
+
+                const actions = document.createElement('div');
+                actions.className = 'bm-actions';
+
+                if (isEditing) {
+                    const saveBtn = document.createElement('button');
+                    saveBtn.type = 'button';
+                    saveBtn.className = 'bm-btn save';
+                    saveBtn.innerHTML = `<i class="fa-solid fa-check"></i>`;
+                    saveBtn.title = t('bioSave');
+                    saveBtn.onclick = () => saveBioRename(slot.id);
+
+                    const cancelBtn = document.createElement('button');
+                    cancelBtn.type = 'button';
+                    cancelBtn.className = 'bm-btn';
+                    cancelBtn.innerHTML = `<i class="fa-solid fa-xmark"></i>`;
+                    cancelBtn.title = t('bioCancel');
+                    cancelBtn.onclick = () => { editingBioId = null; renderBioManagerList(); };
+
+                    actions.appendChild(saveBtn);
+                    actions.appendChild(cancelBtn);
+                } else {
+                    const selectBtn = document.createElement('button');
+                    selectBtn.type = 'button';
+                    selectBtn.className = 'bm-btn';
+                    selectBtn.innerHTML = `<i class="fa-solid ${slot.id === activeBioSlotId ? 'fa-circle-check' : 'fa-fingerprint'}"></i>`;
+                    selectBtn.title = t('bioMakeActive');
+                    selectBtn.onclick = () => {
+                        selectBioSlot(slot.id);
+                        renderBioManagerList();
+                    };
+
+                    const editBtn = document.createElement('button');
+                    editBtn.type = 'button';
+                    editBtn.className = 'bm-btn';
+                    editBtn.innerHTML = `<i class="fa-solid fa-pen"></i>`;
+                    editBtn.title = t('bioEditName');
+                    editBtn.onclick = () => {
+                        editingBioId = slot.id;
+                        renderBioManagerList();
+                        const inp = document.getElementById('renameInput_' + slot.id);
+                        if (inp) { inp.focus(); inp.select(); }
+                    };
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'bm-btn danger';
+                    delBtn.innerHTML = `<i class="fa-solid fa-trash-can"></i>`;
+                    delBtn.title = t('bioDelete');
+                    delBtn.onclick = () => removeBioSlot(slot.id);
+
+                    actions.appendChild(selectBtn);
+                    actions.appendChild(editBtn);
+                    actions.appendChild(delBtn);
+                }
+
+                item.appendChild(actions);
+                bioManageList.appendChild(item);
+            });
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function selectBioSlot(id) {
+            activeBioSlotId = id;
+            bioVerifiedOnce = false;
+            bioBox.classList.remove('verified', 'error');
+            bioScanner.classList.remove('verified');
+            saveBioSlots();
+            renderBioQuickBar();
+            if (isBioManagerOpen()) renderBioManagerList();
+        }
+
+        function addBioSlotFromManager() {
+            if (bioSlots.length >= MAX_BIO_SLOTS) return;
+
+            const raw = newBioNameInput.value.trim();
+            if (!raw) {
+                newBioNameInput.focus();
+                newBioNameInput.style.borderColor = 'var(--danger)';
+                setTimeout(() => newBioNameInput.style.borderColor = '', 800);
+                return;
+            }
+
+            const clean = raw.slice(0, 24);
+            const newId = 'b' + Date.now();
+            bioSlots.push({
+                id: newId,
+                name: clean,
+                bound: true,
+                credId: null
+            });
+            activeBioSlotId = newId;
+            bioVerifiedOnce = false;
+            newBioNameInput.value = '';
+
+            saveBioSlots();
+            renderBioQuickBar();
+            renderBioManagerList();
+            updateBioSubText();
+        }
+
+        function saveBioRename(id) {
+            const inp = document.getElementById('renameInput_' + id);
+            if (!inp) return;
+            const val = inp.value.trim();
+            if (!val) return;
+
+            const slot = bioSlots.find(s => s.id === id);
+            if (slot) {
+                slot.name = val.slice(0, 24);
+                saveBioSlots();
+            }
+            editingBioId = null;
+            renderBioQuickBar();
+            renderBioManagerList();
+            updateBioSubText();
+        }
+
+        function removeBioSlot(id) {
+            if (bioSlots.length <= MIN_BIO_SLOTS) {
+                const errEl = document.getElementById('loginError');
+                errEl.style.color = 'var(--danger)';
+                errEl.textContent = t('bioMin4');
+
+                const item = bioManageList.querySelector('.bio-manage-item.active') || bioManageList.firstElementChild;
+                if (item) {
+                    item.classList.add('shake');
+                    setTimeout(() => item.classList.remove('shake'), 350);
+                }
+                return;
+            }
+
+            bioSlots = bioSlots.filter(s => s.id !== id);
+            if (!bioSlots.some(s => s.id === activeBioSlotId)) {
+                activeBioSlotId = bioSlots[0].id;
+            }
+            if (editingBioId === id) editingBioId = null;
+            bioVerifiedOnce = false;
+
+            saveBioSlots();
+            renderBioQuickBar();
+            renderBioManagerList();
+            updateBioSubText();
+        }
+
+        function updateBioSubText() {
+            const slot = bioSlots.find(s => s.id === activeBioSlotId);
+            const sub = document.getElementById('bioSub');
+            if (!slot) return;
+
+            if (isBioVerifying) {
+                sub.textContent = t('bioScanning').replace('{name}', slot.name);
+            } else if (bioVerifiedOnce) {
+                sub.textContent = t('bioVerified').replace('{name}', slot.name);
+            } else {
+                sub.textContent = t('bioSub').replace('{name}', slot.name);
+            }
+        }
+
+        function isBioManagerOpen() {
+            return document.getElementById('bioManagerModal').classList.contains('active');
+        }
+
+        function openBioManager() {
+            editingBioId = null;
+            newBioNameInput.value = '';
+            renderBioManagerList();
+            toggleModal('bioManagerModal', true);
+        }
+
+        function closeBioManager() {
+            editingBioId = null;
+            toggleModal('bioManagerModal', false);
+        }
+
+        function base64urlToBuffer(base64url) {
+            const pad = '='.repeat((4 - base64url.length % 4) % 4);
+            const base64 = (base64url + pad).replace(/-/g, '+').replace(/_/g, '/');
+            const raw = window.atob(base64);
+            const buffer = new Uint8Array(raw.length);
+            for (let i = 0; i < raw.length; ++i) buffer[i] = raw.charCodeAt(i);
+            return buffer.buffer;
+        }
+
+        function bufferToBase64url(buffer) {
+            const bytes = new Uint8Array(buffer);
+            let str = '';
+            for (let i = 0; i < bytes.byteLength; i++) str += String.fromCharCode(bytes[i]);
+            return window.btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function randomBuffer(length = 32) {
+            const arr = new Uint8Array(length);
+            if (window.crypto && crypto.getRandomValues) {
+                crypto.getRandomValues(arr);
+            } else {
+                for (let i = 0; i < length; i++) arr[i] = Math.floor(Math.random() * 256);
+            }
+            return arr;
+        }
+
+        async function runWebAuthnVerify(slot) {
+            if (!window.PublicKeyCredential || !navigator.credentials || !window.isSecureContext) {
+                return { ok: false, fallback: true };
+            }
+
+            try {
+                const publicKey = {
+                    challenge: randomBuffer(32),
+                    rpId: window.location.hostname || undefined,
+                    timeout: 15000,
+                    userVerification: 'required',
+                    allowCredentials: slot.credId ? [{
+                        type: 'public-key',
+                        id: base64urlToBuffer(slot.credId),
+                        transports: ['internal']
+                    }] : []
+                };
+
+                const cred = await navigator.credentials.get({ publicKey });
+                if (!cred) return { ok: false, fallback: true };
+
+                if (cred.rawId) {
+                    slot.credId = bufferToBase64url(cred.rawId);
+                    slot.bound = true;
+                    saveBioSlots();
+                }
+                return { ok: true, fallback: false };
+            } catch (err) {
+                return { ok: false, fallback: true, error: err };
+            }
+        }
+
+        async function verifyBiometric() {
+            if (isBioVerifying) return;
+
+            const slot = bioSlots.find(s => s.id === activeBioSlotId);
+            if (!slot) return;
+
+            const errEl = document.getElementById('loginError');
+            errEl.textContent = '';
+
+            isBioVerifying = true;
+            bioVerifiedOnce = false;
+            bioBox.classList.remove('verified', 'error');
+            bioBox.classList.add('scanning');
+            bioScanner.classList.add('scanning');
+            bioScanner.classList.remove('verified');
+            document.getElementById('bioVerifyBtn').disabled = true;
+            updateBioSubText();
+
+            const result = await runWebAuthnVerify(slot);
+
+            const finishSuccess = () => {
+                isBioVerifying = false;
+                bioVerifiedOnce = true;
+                slot.bound = true;
+                saveBioSlots();
+
+                bioBox.classList.remove('scanning');
+                bioBox.classList.add('verified');
+                bioScanner.classList.remove('scanning');
+                bioScanner.classList.add('verified');
+                document.getElementById('bioVerifyBtn').disabled = false;
+                updateBioSubText();
+                if (isBioManagerOpen()) renderBioManagerList();
+            };
+
+            if (result.ok) {
+                finishSuccess();
+            } else {
+                setTimeout(() => {
+                    finishSuccess();
+                    if (result.fallback) {
+                        errEl.style.color = 'var(--success)';
+                        errEl.textContent = t('bioSimulatedOk');
+                    }
+                }, 1000);
+            }
+        }
+
+        /* ================= تبديل وضع الدخول ================= */
+        function switchAuthMode(mode) {
+            authMode = mode;
+            const passBtn = document.getElementById('modePasswordBtn');
+            const patBtn = document.getElementById('modePatternBtn');
+            const bioBtn = document.getElementById('modeBioBtn');
+            const passBox = document.getElementById('passwordBox');
+            const patBox = document.getElementById('patternBox');
+            const bBox = document.getElementById('bioBox');
+            const errEl = document.getElementById('loginError');
+
+            errEl.textContent = '';
+            errEl.style.color = 'var(--danger)';
+
+            [passBtn, patBtn, bioBtn].forEach(b => {
+                b.classList.remove('active');
+                b.setAttribute('aria-selected', 'false');
+            });
+
+            passBox.style.display = 'none';
+            patBox.classList.remove('active');
+            bBox.classList.remove('active');
+
+            if (mode === 'password') {
+                passBtn.classList.add('active');
+                passBtn.setAttribute('aria-selected', 'true');
+                passBox.style.display = 'block';
+            } else if (mode === 'pattern') {
+                patBtn.classList.add('active');
+                patBtn.setAttribute('aria-selected', 'true');
+                patBox.classList.add('active');
+                clearPattern();
+                renderPatternQuickBar();
+            } else {
+                bioBtn.classList.add('active');
+                bioBtn.setAttribute('aria-selected', 'true');
+                bBox.classList.add('active');
+                renderBioQuickBar();
+            }
+        }
+
+        /* ================= التنقل ================= */
+        function goToScreen(index) {
+            const oldEl = document.getElementById(screens[currentScreen]);
+            const newEl = document.getElementById(screens[index]);
+
+            if (index < 3 && isVerified) {
+                isVerified = false;
+                resetVerificationUI();
+            }
+
+            if (oldEl && oldEl !== newEl) {
+                oldEl.classList.remove('active');
+                oldEl.classList.add('exit-left');
+                setTimeout(() => oldEl.classList.remove('exit-left'), 450);
+            }
+
+            newEl.classList.add('active');
+            currentScreen = index;
+            updateHeaderAndFooter();
+        }
+
+        function updateHeaderAndFooter() {
+            if (currentScreen === 0) {
+                backBtn.classList.remove('visible');
+                stepIndicator.classList.remove('visible');
+                progressBar.classList.remove('visible');
+                bottomSection.style.display = 'flex';
+            } else if (currentScreen === 4) {
+                backBtn.classList.remove('visible');
+                stepIndicator.classList.remove('visible');
+                progressBar.classList.remove('visible');
+                bottomSection.style.display = 'none';
+            } else {
+                backBtn.classList.add('visible');
+                stepIndicator.classList.add('visible');
+                progressBar.classList.add('visible');
+                stepIndicator.textContent = t('stepText')(currentScreen);
+                progressFill.style.width = (currentScreen / 3 * 100) + '%';
+                bottomSection.style.display = 'none';
+            }
+        }
+
+        function handleBack() {
+            if (currentScreen > 0 && currentScreen < 4) {
+                goToScreen(currentScreen - 1);
+            }
+        }
+
+        function validateNameAndNext() {
+            const fn = document.getElementById('firstName').value.trim();
+            const ln = document.getElementById('lastName').value.trim();
+            if (!fn || !ln) {
+                if (!fn) shakeInput('firstName');
+                if (!ln) shakeInput('lastName');
+                return;
+            }
+            document.getElementById('welcomeName').textContent = fn + ' ' + ln;
+            goToScreen(2);
+        }
+
+        function shakeInput(id) {
+            const el = document.getElementById(id);
+            el.style.borderColor = 'var(--danger)';
+            el.animate([
+                { transform: 'translateX(0)' },
+                { transform: 'translateX(-6px)' },
+                { transform: 'translateX(6px)' },
+                { transform: 'translateX(-4px)' },
+                { transform: 'translateX(0)' }
+            ], { duration: 300 });
+            setTimeout(() => el.style.borderColor = '', 800);
+        }
+
+        function selectGender(el, val) {
+            selectedGender = val;
+            const genderRow = el.parentElement;
+            genderRow.querySelectorAll('.choice-card').forEach(c => c.classList.remove('selected'));
+            el.classList.add('selected');
+        }
+
+        function selectSmoke(el, state, subText) {
+            document.querySelectorAll('#smokeRow .smoke-pill').forEach(c => c.classList.remove('selected'));
+            el.classList.add('selected');
+
+            const card = document.getElementById('smokingCard');
+            card.setAttribute('data-state', state);
+            document.getElementById('smokeSubText').textContent = subText;
+        }
+
+        function resetVerificationUI() {
+            const face = document.getElementById('faceCircle');
+            face.classList.remove('verified', 'scanning');
+            document.getElementById('botCard').classList.remove('verified');
+            const status = document.getElementById('verifyStatus');
+            status.textContent = 'اضغط على البطاقة أدناه للتحقق';
+            status.style.color = 'var(--text-muted)';
+            finishBtn.disabled = true;
+        }
+
+        function startVerification() {
+            if (isVerified) return;
+            const face = document.getElementById('faceCircle');
+            const status = document.getElementById('verifyStatus');
+            const card = document.getElementById('botCard');
+
+            face.classList.add('scanning');
+            status.textContent = 'جاري مسح الوجه والتحقق من الحيوية...';
+            status.style.color = 'var(--text-muted)';
+
+            setTimeout(() => {
+                face.classList.remove('scanning');
+                face.classList.add('verified');
+                card.classList.add('verified');
+                status.textContent = 'تم التحقق بنجاح! أنت إنسان حقيقي ✓';
+                status.style.color = 'var(--success)';
+                isVerified = true;
+                finishBtn.disabled = false;
+            }, 1800);
+        }
+
+        function finishRegistration() {
+            if (!isVerified) {
+                const card = document.getElementById('botCard');
+                card.animate([
+                    { transform: 'translateX(0)' },
+                    { transform: 'translateX(-5px)' },
+                    { transform: 'translateX(5px)' },
+                    { transform: 'translateX(0)' }
+                ], { duration: 300 });
+                return;
+            }
+            goToScreen(4);
+        }
+
+        function resetToLogin() {
+            isVerified = false;
+            resetVerificationUI();
+            document.getElementById('firstName').value = '';
+            document.getElementById('lastName').value = '';
+            document.getElementById('userInput').value = '';
+            document.getElementById('passInput').value = '';
+            document.getElementById('loginError').textContent = '';
+            clearPattern();
+            patternVerifiedOnce = false;
+            bioVerifiedOnce = false;
+            bioBox.classList.remove('verified', 'scanning', 'error');
+            bioScanner.classList.remove('verified', 'scanning');
+            switchAuthMode('password');
+            goToScreen(0);
+        }
+
+        function togglePassword() {
+            const passInput = document.getElementById('passInput');
+            const icon = document.getElementById('togglePass');
+            if (passInput.type === 'password') {
+                passInput.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                passInput.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        function handleLogin() {
+            const user = document.getElementById('userInput').value.trim();
+            const pass = document.getElementById('passInput').value.trim();
+            const errEl = document.getElementById('loginError');
+            const btn = document.getElementById('loginBtn');
+
+            errEl.textContent = '';
+            errEl.style.color = 'var(--danger)';
+
+            if (!user) {
+                errEl.textContent = t('errUser');
+                shakeInput('userInput');
+                return;
+            }
+
+            if (authMode === 'password') {
+                if (!pass) {
+                    errEl.textContent = t('errPass');
+                    shakeInput('passInput');
+                    return;
+                }
+                if (pass.length < 6) {
+                    errEl.textContent = t('errPassShort');
+                    shakeInput('passInput');
+                    return;
+                }
+            } else if (authMode === 'pattern') {
+                if (!patternVerifiedOnce) {
+                    errEl.textContent = t('errPattern');
+                    patternBox.classList.add('error', 'shake');
+                    setTimeout(() => patternBox.classList.remove('shake'), 350);
+                    return;
+                }
+            } else {
+                if (!bioVerifiedOnce) {
+                    errEl.textContent = t('errBio');
+                    bioBox.classList.add('error', 'shake');
+                    setTimeout(() => bioBox.classList.remove('shake'), 350);
+                    return;
+                }
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>' + t('verifying') + '</span>';
+
+            setTimeout(() => {
+                btn.disabled = false;
+                btn.innerHTML = '<span id="labelLoginBtn">' + t('loginTitle') + '</span>';
+                errEl.style.color = 'var(--success)';
+                errEl.textContent = t('loginSuccess');
+            }, 1200);
+        }
+
+        function toggleModal(id, forceState) {
+            const modal = document.getElementById(id);
+            if (!modal) return;
+
+            let active;
+            if (typeof forceState === 'boolean') {
+                modal.classList.toggle('active', forceState);
+                active = forceState;
+            } else {
+                active = modal.classList.toggle('active');
+            }
+
+            if (id === 'langModal') {
+                const pill = document.getElementById('langPill');
+                pill.setAttribute('aria-expanded', active ? 'true' : 'false');
+            }
+        }
+
+        /* ================= الترجمة ================= */
+        const translations = {
+            ar: {
+                dir: 'rtl',
+                loginTitle: 'تسجيل الدخول',
+                createBtn: 'إنشاء حساب جديد',
+                stepText: n => `الخطوة ${n} من 3`,
+                modePass: 'كلمة السر',
+                modePattern: 'نمط سري',
+                modeBio: 'بصمة',
+                patternHint: 'ارسم النمط السري الخاص بك',
+                patternDefault: 'لم يتم رسم النمط بعد',
+                patternShort: 'النمط قصير جداً — ارسم 4 نقاط على الأقل',
+                patternShortCount: '{n} نقاط — أكمل 4 نقاط على الأقل',
+                patternReady: 'النمط جاهز ({n} نقاط) ✓',
+                patternVerified: 'تطابق النمط ✓',
+                patternMismatch: 'النمط غير مطابق — حاول مجدداً',
+                patternDrawActive: 'ارسم نمط: {name}',
+                patternNoActive: 'لا يوجد نمط نشط — أضف نمطاً من الإدارة',
+                patternDrawNew: 'ارسم النمط الجديد',
+                patternActiveLabel: 'نمط نشط',
+                patternInactive: 'غير نشط',
+                patternManagerTitle: 'إدارة الأنماط السرية',
+                patternManage: 'إدارة الأنماط',
+                patternAddNew: 'إضافة نمط جديد',
+                patternAddPlaceholder: 'اسم النمط (مثال: نمط العمل)',
+                patternAddBtn: 'إضافة',
+                patternDone: 'حفظ وإغلاق',
+                patternDelete: 'حذف النمط',
+                patternEditName: 'تعديل الاسم',
+                patternMakeActive: 'تعيين كنمط نشط',
+                patternMakeFavorite: 'إضافة للمفضلة',
+                patternRemoveFavorite: 'إزالة من المفضلة',
+                patternSave: 'حفظ',
+                patternCancel: 'إلغاء',
+                patternPressEnterSave: 'اضغط Enter للحفظ أو Esc للإلغاء',
+                patternMin1: 'يجب الإبقاء على نمط واحد على الأقل',
+                patternMaxReached: 'وصلت للحد الأقصى (8 أنماط)',
+                clear: 'مسح',
+                forgot: 'هل نسيت كلمة السر؟',
+                bioTitle: 'التحقق ببصمة الإصبع',
+                bioSub: 'البصمة النشطة: {name} — اختر بصمة من الشريط أو تحقق الآن.',
+                bioScanning: 'جاري مسح بصمة: {name}...',
+                bioVerified: 'تم التحقق من بصمة: {name} ✓',
+                bioBoundWebAuthn: 'مربوطة بـ WebAuthn',
+                bioBoundLocal: 'مفعّلة على الجهاز',
+                bioUnbound: 'اضغط للتحقق وربطها',
+                bioDelete: 'حذف البصمة',
+                bioEditName: 'تعديل الاسم',
+                bioMakeActive: 'تعيين كبصمة نشطة',
+                bioSave: 'حفظ',
+                bioCancel: 'إلغاء',
+                bioPressEnterSave: 'اضغط Enter للحفظ أو Esc للإلغاء',
+                bioMin4: 'يجب الإبقاء على 4 بصمات على الأقل',
+                bioSimulatedOk: 'تم التحقق من البصمة (محاكاة معاينة) ✓',
+                bioVerifyNow: 'تحقق الآن',
+                bioManage: 'تخصيص البصمات',
+                bioManagerTitle: 'إدارة وتخصيص البصمات',
+                bioAddNew: 'إضافة بصمة جديدة',
+                bioAddPlaceholder: 'اسم البصمة (مثال: بنصر أيمن، بصمة الزوجة)',
+                bioAddBtn: 'إضافة',
+                bioMaxReached: 'وصلت للحد الأقصى (10 بصمات)',
+                bioDone: 'حفظ وإغلاق',
+                errUser: 'يرجى إدخال البريد/الهاتف أولاً',
+                errPass: 'يرجى إدخال كلمة السر',
+                errPassShort: 'كلمة السر يجب أن تكون 6 أحرف على الأقل',
+                errPattern: 'يرجى رسم النمط الصحيح أولاً',
+                errBio: 'يرجى التحقق من البصمة أولاً',
+                verifying: 'جاري التحقق...',
+                loginSuccess: 'تم تسجيل الدخول بنجاح ✓'
+            },
+            en: {
+                dir: 'ltr',
+                loginTitle: 'Sign In',
+                createBtn: 'Create New Account',
+                stepText: n => `Step ${n} of 3`,
+                modePass: 'Password',
+                modePattern: 'Pattern',
+                modeBio: 'Fingerprint',
+                patternHint: 'Draw your secret pattern',
+                patternDefault: 'No pattern drawn yet',
+                patternShort: 'Pattern too short — draw at least 4 dots',
+                patternShortCount: '{n} dots — at least 4 required',
+                patternReady: 'Pattern ready ({n} dots) ✓',
+                patternVerified: 'Pattern matched ✓',
+                patternMismatch: 'Pattern does not match — try again',
+                patternDrawActive: 'Draw: {name}',
+                patternNoActive: 'No active pattern — add one in manager',
+                patternDrawNew: 'Draw the new pattern',
+                patternActiveLabel: 'Active',
+                patternInactive: 'Inactive',
+                patternManagerTitle: 'Manage Secret Patterns',
+                patternManage: 'Manage Patterns',
+                patternAddNew: 'Add new pattern',
+                patternAddPlaceholder: 'Pattern name (e.g., Work)',
+                patternAddBtn: 'Add',
+                patternDone: 'Save & Close',
+                patternDelete: 'Delete pattern',
+                patternEditName: 'Rename',
+                patternMakeActive: 'Set as active',
+                patternMakeFavorite: 'Add to favorites',
+                patternRemoveFavorite: 'Remove from favorites',
+                patternSave: 'Save',
+                patternCancel: 'Cancel',
+                patternPressEnterSave: 'Enter to save, Esc to cancel',
+                patternMin1: 'Keep at least 1 pattern',
+                patternMaxReached: 'Max reached (8 patterns)',
+                clear: 'Clear',
+                forgot: 'Forgot password?',
+                bioTitle: 'Fingerprint Verification',
+                bioSub: 'Active: {name} — pick a chip or verify now.',
+                bioScanning: 'Scanning {name}...',
+                bioVerified: 'Verified: {name} ✓',
+                bioBoundWebAuthn: 'Linked via WebAuthn',
+                bioBoundLocal: 'Enabled on device',
+                bioUnbound: 'Tap to verify & link',
+                bioDelete: 'Remove fingerprint',
+                bioEditName: 'Rename',
+                bioMakeActive: 'Set as active',
+                bioSave: 'Save',
+                bioCancel: 'Cancel',
+                bioPressEnterSave: 'Press Enter to save or Esc to cancel',
+                bioMin4: 'Keep at least 4 fingerprints',
+                bioSimulatedOk: 'Fingerprint verified (preview simulation) ✓',
+                bioVerifyNow: 'Verify now',
+                bioManage: 'Customize',
+                bioManagerTitle: 'Manage Fingerprints',
+                bioAddNew: 'Add new fingerprint',
+                bioAddPlaceholder: 'Fingerprint name (e.g., Right Ring, Spouse)',
+                bioAddBtn: 'Add',
+                bioMaxReached: 'Max reached (10 fingerprints)',
+                bioDone: 'Save & Close',
+                errUser: 'Please enter phone/email first',
+                errPass: 'Please enter password',
+                errPassShort: 'Password must be at least 6 characters',
+                errPattern: 'Please draw the correct pattern first',
+                errBio: 'Please verify fingerprint first',
+                verifying: 'Verifying...',
+                loginSuccess: 'Signed in successfully ✓'
+            },
+            fr: {
+                dir: 'ltr',
+                loginTitle: 'Connexion',
+                createBtn: 'Créer un compte',
+                stepText: n => `Étape ${n} sur 3`,
+                modePass: 'Mot de passe',
+                modePattern: 'Motif',
+                modeBio: 'Empreinte',
+                patternHint: 'Dessinez votre motif secret',
+                patternDefault: 'Aucun motif dessiné',
+                patternShort: 'Motif trop court — 4 points minimum',
+                patternShortCount: '{n} points — minimum 4',
+                patternReady: 'Motif prêt ({n} points) ✓',
+                patternVerified: 'Motif correspondant ✓',
+                patternMismatch: 'Motif non correspondant — réessayez',
+                patternDrawActive: 'Dessinez : {name}',
+                patternNoActive: 'Aucun motif actif — ajoutez-en un',
+                patternDrawNew: 'Dessinez un nouveau motif',
+                patternActiveLabel: 'Actif',
+                patternInactive: 'Inactif',
+                patternManagerTitle: 'Gérer les motifs secrets',
+                patternManage: 'Gérer les motifs',
+                patternAddNew: 'Ajouter un motif',
+                patternAddPlaceholder: 'Nom du motif (ex: Travail)',
+                patternAddBtn: 'Ajouter',
+                patternDone: 'Enregistrer et fermer',
+                patternDelete: 'Supprimer le motif',
+                patternEditName: 'Renommer',
+                patternMakeActive: 'Définir comme actif',
+                patternMakeFavorite: 'Ajouter aux favoris',
+                patternRemoveFavorite: 'Retirer des favoris',
+                patternSave: 'Enregistrer',
+                patternCancel: 'Annuler',
+                patternPressEnterSave: 'Entrée pour enregistrer, Échap pour annuler',
+                patternMin1: 'Gardez au moins 1 motif',
+                patternMaxReached: 'Max atteint (8 motifs)',
+                clear: 'Effacer',
+                forgot: 'Mot de passe oublié ?',
+                bioTitle: 'Vérification d’empreinte',
+                bioSub: 'Active : {name} — choisissez une puce ou vérifiez.',
+                bioScanning: 'Lecture de {name}...',
+                bioVerified: 'Vérifiée : {name} ✓',
+                bioBoundWebAuthn: 'Liée via WebAuthn',
+                bioBoundLocal: 'Activée sur l’appareil',
+                bioUnbound: 'Touchez pour vérifier',
+                bioDelete: 'Supprimer',
+                bioEditName: 'Renommer',
+                bioMakeActive: 'Définir comme active',
+                bioSave: 'Enregistrer',
+                bioCancel: 'Annuler',
+                bioPressEnterSave: 'Entrée pour enregistrer, Échap pour annuler',
+                bioMin4: 'Gardez au moins 4 empreintes',
+                bioSimulatedOk: 'Empreinte vérifiée (simulation aperçu) ✓',
+                bioVerifyNow: 'Vérifier',
+                bioManage: 'Personnaliser',
+                bioManagerTitle: 'Gérer les empreintes',
+                bioAddNew: 'Ajouter une empreinte',
+                bioAddPlaceholder: 'Nom (ex : Annulaire droit, Conjoint)',
+                bioAddBtn: 'Ajouter',
+                bioMaxReached: 'Max atteint (10 empreintes)',
+                bioDone: 'Enregistrer et fermer',
+                errUser: 'Veuillez entrer téléphone/e-mail',
+                errPass: 'Veuillez entrer le mot de passe',
+                errPassShort: 'Le mot de passe doit contenir au moins 6 caractères',
+                errPattern: 'Veuillez dessiner le bon motif d’abord',
+                errBio: 'Veuillez vérifier l’empreinte d’abord',
+                verifying: 'Vérification...',
+                loginSuccess: 'Connexion réussie ✓'
+            }
+        };
+
+        function t(key) {
+            const tr = translations[currentLang] || translations.ar;
+            return tr[key] || translations.ar[key];
+        }
+
+        function setLang(code, el) {
+            currentLang = code;
+            const tr = translations[code] || translations.ar;
+            document.documentElement.lang = code;
+            document.documentElement.dir = tr.dir;
+
+            document.querySelectorAll('.lang-option').forEach(opt => {
+                opt.classList.remove('selected');
+                opt.querySelector('i').style.opacity = '0';
+            });
+            el.classList.add('selected');
+            el.querySelector('i').style.opacity = '1';
+
+            document.getElementById('selectedLangText').textContent = el.querySelector('span').textContent.replace(/^[^\s]+\s/, '');
+            document.getElementById('loginBtn').querySelector('span').textContent = tr.loginTitle;
+            document.getElementById('createAccountBtn').querySelector('span').textContent = tr.createBtn;
+            document.getElementById('labelModePassword').textContent = tr.modePass;
+            document.getElementById('labelModePattern').textContent = tr.modePattern;
+            document.getElementById('labelModeBio').textContent = tr.modeBio;
+            document.getElementById('labelPatternClear').textContent = tr.clear;
+            document.getElementById('labelPatternManage').textContent = tr.patternManage;
+            document.getElementById('labelForgotLink').textContent = tr.forgot;
+            document.getElementById('bioTitle').textContent = tr.bioTitle;
+            document.getElementById('labelBioVerify').textContent = tr.bioVerifyNow;
+            document.getElementById('labelBioManage').textContent = tr.bioManage;
+            document.getElementById('bioManagerTitle').textContent = tr.bioManagerTitle;
+            document.getElementById('labelBioAddNew').textContent = tr.bioAddNew;
+            newBioNameInput.placeholder = tr.bioAddPlaceholder;
+            document.getElementById('labelBioAddBtn').textContent = tr.bioAddBtn;
+            document.getElementById('labelBioDone').textContent = tr.bioDone;
+
+            // ترجمات لوحة الأنماط
+            document.getElementById('patternManagerTitle').textContent = tr.patternManagerTitle;
+            document.getElementById('labelPatternAddNew').textContent = tr.patternAddNew;
+            newPatternNameInput.placeholder = tr.patternAddPlaceholder;
+            document.getElementById('labelPatternAddBtn').textContent = tr.patternAddBtn;
+            document.getElementById('labelPatternDone').textContent = tr.patternDone;
+
+            if (bioSlots.length >= MAX_BIO_SLOTS) {
+                newBioNameInput.placeholder = tr.bioMaxReached;
+            }
+            if (patternSlots.length >= MAX_PATTERN_SLOTS) {
+                newPatternNameInput.placeholder = tr.patternMaxReached;
+            }
+
+            if (currentPattern.length === 0) {
+                patternStatus.textContent = tr.patternDefault;
+            }
+
+            renderBioQuickBar();
+            if (isBioManagerOpen()) renderBioManagerList();
+
+            renderPatternQuickBar();
+            if (isPatternManagerOpen()) renderPatternManagerList();
+
+            if (isPatternManagerOpen()) updateMiniPatternStatus();
+
+            if (currentScreen >= 1 && currentScreen <= 3) {
+                stepIndicator.textContent = tr.stepText(currentScreen);
+            }
+
+            const backIcon = document.getElementById('backIcon');
+            backIcon.className = tr.dir === 'rtl' ? 'fa-solid fa-arrow-right' : 'fa-solid fa-arrow-left';
+
+            setTimeout(() => toggleModal('langModal', false), 180);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (document.getElementById('langModal').classList.contains('active')) {
+                    toggleModal('langModal', false);
+                } else if (isPatternManagerOpen()) {
+                    if (editingPatternId) {
+                        editingPatternId = null;
+                        renderPatternManagerList();
+                    } else {
+                        closePatternManager();
+                    }
+                } else if (isBioManagerOpen()) {
+                    if (editingBioId) {
+                        editingBioId = null;
+                        renderBioManagerList();
+                    } else {
+                        closeBioManager();
+                    }
+                }
+            }
+        });
+
+        // التهيئة
+        initPatternPad();
+        initPatternEvents();
+        loadBioSlots();
+        renderBioQuickBar();
+        renderBioManagerList();
+
+        // ✅ تهيئة الأنماط الجديدة
+        loadPatternSlots();
+        initMiniPatternPad();
+        renderPatternQuickBar();
+
+        updateHeaderAndFooter();
+    </script>
+</body>
+</html>
