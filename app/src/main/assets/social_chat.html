@@ -229,78 +229,119 @@
         </button>
       </div>
 
-                  <section class="active-people-section"
-               aria-label="الأشخاص المتصلون الآن"
-               style="padding:4px 20px 18px;background:var(--bg-main);">
+                        <div class="list" id="chatsListContainer">
 
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-          <strong style="font-size:17px;font-weight:700;">الأشخاص</strong>
-          <span id="activePeopleCount" style="font-size:12px;color:var(--text-muted);">المتصلون الآن</span>
+        <div class="list-item">
+          <div class="item-avatar-wrap" onclick="event.stopPropagation(); openOtherProfile('أحمد عبد الله', 'https://picsum.photos/id/91/100/100', 'ahmed_abdullah', 'مبرمج ويب | مهتم بالتقنية')">
+            <img src="https://picsum.photos/id/91/100/100" class="item-avatar" alt="أحمد عبد الله">
+            <div class="status-dot online"></div>
+          </div>
+          <div class="item-content" onclick="openChat('أحمد عبد الله', 'https://picsum.photos/id/91/100/100', false)">
+            <div class="item-header"><div class="item-name">أحمد عبد الله</div><div class="item-time unread">14:48</div></div>
+            <div class="item-footer"><div class="status-text online">متصل الآن</div><div class="item-msg">تم إرسال الملفات بنجاح</div></div>
+          </div>
         </div>
 
-        <div id="activePeopleList"
-             style="display:flex;align-items:flex-start;gap:18px;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px;">
+        <div class="list-item">
+          <div class="item-avatar-wrap" onclick="event.stopPropagation(); openOtherProfile('سارة علي', 'https://picsum.photos/id/1025/100/100', 'sara_ali', 'مهتمة بالتصميم والتقنية')">
+            <img src="https://picsum.photos/id/1025/100/100" class="item-avatar" alt="سارة علي">
+            <div class="status-dot online"></div>
+          </div>
+          <div class="item-content" onclick="openChat('سارة علي', 'https://picsum.photos/id/1025/100/100', false)">
+            <div class="item-header"><div class="item-name">سارة علي</div><div class="item-time unread">14:42</div></div>
+            <div class="item-footer"><div class="status-text online">متصلة الآن</div><div class="item-msg">هل اطلعت على التصميم الجديد؟</div></div>
+          </div>
         </div>
-      </section>
 
-      <script>
-        document.addEventListener('DOMContentLoaded', function () {
-          const sourceList = document.getElementById('chatsListContainer');
-          const activeList = document.getElementById('activePeopleList');
-          const countLabel = document.getElementById('activePeopleCount');
+        <div class="list-item">
+          <div class="item-avatar-wrap" onclick="event.stopPropagation(); openOtherProfile('محمد كريم', 'https://picsum.photos/id/338/100/100', 'mohamed_karim', 'مطور تطبيقات')">
+            <img src="https://picsum.photos/id/338/100/100" class="item-avatar" alt="محمد كريم">
+            <div class="status-dot online"></div>
+          </div>
+          <div class="item-content" onclick="openChat('محمد كريم', 'https://picsum.photos/id/338/100/100', false)">
+            <div class="item-header"><div class="item-name">محمد كريم</div><div class="item-time">14:35</div></div>
+            <div class="item-footer"><div class="status-text online">متصل الآن</div><div class="item-msg">رائع، لنكمل العمل</div></div>
+          </div>
+        </div>
 
-          if (!sourceList || !activeList || !countLabel) return;
+        <div class="list-item">
+          <div class="item-avatar-wrap" onclick="event.stopPropagation(); openOtherProfile('نور الهدى', 'https://picsum.photos/id/1005/100/100', 'nour_huda', 'مهتمة بالقراءة والسفر')">
+            <img src="https://picsum.photos/id/1005/100/100" class="item-avatar" alt="نور الهدى">
+            <div class="status-dot online"></div>
+          </div>
+          <div class="item-content" onclick="openChat('نور الهدى', 'https://picsum.photos/id/1005/100/100', false)">
+            <div class="item-header"><div class="item-name">نور الهدى</div><div class="item-time">14:20</div></div>
+            <div class="item-footer"><div class="status-text online">متصلة الآن</div><div class="item-msg">سأرسل لك التفاصيل لاحقًا</div></div>
+          </div>
+        </div>
 
-          const activeChats = sourceList.querySelectorAll(
-            '.list-item .status-dot.online'
-          );
+        <div class="list-item">
+          <div class="item-avatar-wrap" onclick="event.stopPropagation(); openOtherProfile('خالد يوسف', 'https://picsum.photos/id/1012/100/100', 'khaled_youssef', 'مهتم بالتكنولوجيا')">
+            <img src="https://picsum.photos/id/1012/100/100" class="item-avatar" alt="خالد يوسف">
+            <div class="status-dot online"></div>
+          </div>
+          <div class="item-content" onclick="openChat('خالد يوسف', 'https://picsum.photos/id/1012/100/100', false)">
+            <div class="item-header"><div class="item-name">خالد يوسف</div><div class="item-time unread">13:58</div></div>
+            <div class="item-footer"><div class="status-text online">متصل الآن</div><div class="item-msg">وصلني الملف، شكرًا لك</div></div>
+          </div>
+        </div>
 
-          activeChats.forEach(function (status) {
-            const item = status.closest('.list-item');
-            const avatar = item?.querySelector('.item-avatar');
-            const name = item?.querySelector('.item-name');
-            const profileAction = item?.querySelector('.item-avatar-wrap');
+        <div class="list-item">
+          <div class="item-avatar-wrap" onclick="event.stopPropagation(); openOtherProfile('مريم سعيد', 'https://picsum.photos/id/ 여성/100/100', 'maryam_saeed', 'مصممة إبداعية')">
+            <img src="https://picsum.photos/id/女性/100/100" class="item-avatar" alt="مريم سعيد">
+            <div class="status-dot online"></div>
+          </div>
+          <div class="item-content" onclick="openChat('مريم سعيد', 'https://picsum.photos/id/ 여성/100/100', false)">
+            <div class="item-header"><div class="item-name">مريم سعيد</div><div class="item-time">13:40</div></div>
+            <div class="item-footer"><div class="status-text online">متصلة الآن</div><div class="item-msg">سعدت بالتواصل معك</div></div>
+          </div>
+        </div>
 
-            if (!avatar || !name || !profileAction) return;
+        <div class="list-item">
+          <div class="item-avatar-wrap" onclick="event.stopPropagation(); openOtherProfile('شركة التطوير التقني', 'https://picsum.photos/id/100/100/100', 'tech_dev', 'حلول برمجية متكاملة للأعمال')">
+            <img src="https://picsum.photos/id/100/100/100" class="item-avatar" alt="شركة التطوير التقني">
+            <div class="status-dot offline"></div>
+          </div>
+          <div class="item-content" onclick="openChat('شركة التطوير التقني', 'https://picsum.photos/id/100/100/100', false)">
+            <div class="item-header"><div class="item-name">شركة التطوير التقني</div><div class="item-time">14:30</div></div>
+            <div class="item-footer"><div class="status-text offline">نشط منذ 5 دقائق</div><div class="item-msg">شكرًا لك، سنقوم بمراجعة الطلب</div></div>
+          </div>
+        </div>
 
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.style.cssText =
-              'border:0;background:none;padding:0;min-width:68px;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;color:var(--text-main);';
+        <div class="list-item">
+          <div class="item-avatar-wrap" onclick="event.stopPropagation(); openOtherProfile('Rita San', 'https://picsum.photos/id/ žensk/100/100', 'rita_san', 'مهتمة بالتواصل')">
+            <img src="https://picsum.photos/id/ žensk/100/100" class="item-avatar" alt="Rita San">
+            <div class="status-dot offline"></div>
+          </div>
+          <div class="item-content" onclick="openChat('Rita San', 'https://picsum.photos/id/ žensk/100/100', false)">
+            <div class="item-header"><div class="item-name">Rita San</div><div class="item-time">12:45</div></div>
+            <div class="item-footer"><div class="status-text offline">نشطة منذ 20 دقيقة</div><div class="item-msg">يمكننا متابعة الحديث لاحقًا</div></div>
+          </div>
+        </div>
 
-            const avatarFrame = document.createElement('span');
-            avatarFrame.style.cssText =
-              'position:relative;width:66px;height:66px;border-radius:50%;padding:3px;border:2px solid var(--status-online);';
+        <div class="list-item">
+          <div class="item-avatar-wrap" onclick="event.stopPropagation(); openOtherProfile('Bilal Lekaledi', 'https://picsum.photos/id/1015/100/100', 'bilal_lekaledi', 'مهتم بالطبيعة')">
+            <img src="https://picsum.photos/id/1015/100/100" class="item-avatar" alt="Bilal Lekaledi">
+            <div class="status-dot offline"></div>
+          </div>
+          <div class="item-content" onclick="openChat('Bilal Lekaledi', 'https://picsum.photos/id/1015/100/100', false)">
+            <div class="item-header"><div class="item-name">Bilal Lekaledi</div><div class="item-time">11:32</div></div>
+            <div class="item-footer"><div class="status-text offline">غير متصل</div><div class="item-msg">أهلًا، سلام عليكم</div></div>
+          </div>
+        </div>
 
-            const image = document.createElement('img');
-            image.src = avatar.src;
-            image.alt = name.textContent.trim();
-            image.style.cssText =
-              'width:100%;height:100%;object-fit:cover;border-radius:50%;';
+        <div class="list-item">
+          <div class="item-avatar-wrap" onclick="event.stopPropagation(); openOtherProfile('Hamza Jilani', 'https://picsum.photos/id/1006/100/100', 'hamza_jilani', 'مهتم بالتطوير')">
+            <img src="https://picsum.photos/id/1006/100/100" class="item-avatar" alt="Hamza Jilani">
+            <div class="status-dot offline"></div>
+          </div>
+          <div class="item-content" onclick="openChat('Hamza Jilani', 'https://picsum.photos/id/1006/100/100', false)">
+            <div class="item-header"><div class="item-name">Hamza Jilani</div><div class="item-time unread">10:15</div></div>
+            <div class="item-footer"><div class="status-text offline">غير متصل</div><div class="item-msg">مرحبًا، أرسلت لك رابطًا</div></div>
+          </div>
+        </div>
 
-            const dot = document.createElement('span');
-            dot.style.cssText =
-              'position:absolute;bottom:0;right:0;width:13px;height:13px;border-radius:50%;background:var(--status-online);border:2px solid var(--bg-main);';
-
-            const label = document.createElement('span');
-            label.textContent = name.textContent.trim();
-            label.style.cssText = 'font-size:12px;white-space:nowrap;';
-
-            avatarFrame.append(image, dot);
-            button.append(avatarFrame, label);
-
-            button.addEventListener('click', function () {
-              profileAction.click();
-            });
-
-            activeList.appendChild(button);
-          });
-
-          countLabel.textContent =
-            'المتصلون الآن · ' + activeList.children.length;
-        });
-      </script>
-
+       </div>
       <div class="list" id="chatsListContainer">
         <div class="list-item">
           <div class="item-avatar-wrap" onclick="event.stopPropagation(); openOtherProfile('أحمد عبد الله', 'https://picsum.photos/id/91/100/100', 'ahmed_abdullah', 'مبرمج ويب | مهتم بالتقنية')">
