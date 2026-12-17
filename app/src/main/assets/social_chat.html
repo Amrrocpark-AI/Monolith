@@ -229,35 +229,77 @@
         </button>
       </div>
 
-            <section class="active-people-section"
+                  <section class="active-people-section"
                aria-label="الأشخاص المتصلون الآن"
                style="padding:4px 20px 18px;background:var(--bg-main);">
 
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
           <strong style="font-size:17px;font-weight:700;">الأشخاص</strong>
-          <span style="font-size:12px;color:var(--text-muted);">المتصلون الآن</span>
+          <span id="activePeopleCount" style="font-size:12px;color:var(--text-muted);">المتصلون الآن</span>
         </div>
 
-        <div class="active-people-list"
+        <div id="activePeopleList"
              style="display:flex;align-items:flex-start;gap:18px;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px;">
-
-          <button type="button"
-                  onclick="openOtherProfile('أحمد عبد الله', 'https://picsum.photos/id/91/100/100', 'ahmed_abdullah', 'مبرمج ويب | مهتم بالتقنية')"
-                  style="border:0;background:none;padding:0;min-width:68px;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;color:var(--text-main);">
-
-            <span style="position:relative;width:66px;height:66px;border-radius:50%;padding:3px;border:2px solid var(--status-online);">
-              <img src="https://picsum.photos/id/91/100/100"
-                   alt="أحمد عبد الله"
-                   style="width:100%;height:100%;object-fit:cover;border-radius:50%;">
-
-              <span style="position:absolute;bottom:0;right:0;width:13px;height:13px;border-radius:50%;background:var(--status-online);border:2px solid var(--bg-main);"></span>
-            </span>
-
-            <span style="font-size:12px;white-space:nowrap;">أحمد عبد الله</span>
-          </button>
-
         </div>
-            </section>
+      </section>
+
+      <script>
+        document.addEventListener('DOMContentLoaded', function () {
+          const sourceList = document.getElementById('chatsListContainer');
+          const activeList = document.getElementById('activePeopleList');
+          const countLabel = document.getElementById('activePeopleCount');
+
+          if (!sourceList || !activeList || !countLabel) return;
+
+          const activeChats = sourceList.querySelectorAll(
+            '.list-item .status-dot.online'
+          );
+
+          activeChats.forEach(function (status) {
+            const item = status.closest('.list-item');
+            const avatar = item?.querySelector('.item-avatar');
+            const name = item?.querySelector('.item-name');
+            const profileAction = item?.querySelector('.item-avatar-wrap');
+
+            if (!avatar || !name || !profileAction) return;
+
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.style.cssText =
+              'border:0;background:none;padding:0;min-width:68px;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;color:var(--text-main);';
+
+            const avatarFrame = document.createElement('span');
+            avatarFrame.style.cssText =
+              'position:relative;width:66px;height:66px;border-radius:50%;padding:3px;border:2px solid var(--status-online);';
+
+            const image = document.createElement('img');
+            image.src = avatar.src;
+            image.alt = name.textContent.trim();
+            image.style.cssText =
+              'width:100%;height:100%;object-fit:cover;border-radius:50%;';
+
+            const dot = document.createElement('span');
+            dot.style.cssText =
+              'position:absolute;bottom:0;right:0;width:13px;height:13px;border-radius:50%;background:var(--status-online);border:2px solid var(--bg-main);';
+
+            const label = document.createElement('span');
+            label.textContent = name.textContent.trim();
+            label.style.cssText = 'font-size:12px;white-space:nowrap;';
+
+            avatarFrame.append(image, dot);
+            button.append(avatarFrame, label);
+
+            button.addEventListener('click', function () {
+              profileAction.click();
+            });
+
+            activeList.appendChild(button);
+          });
+
+          countLabel.textContent =
+            'المتصلون الآن · ' + activeList.children.length;
+        });
+      </script>
 
       <div class="list" id="chatsListContainer">
         <div class="list-item">
