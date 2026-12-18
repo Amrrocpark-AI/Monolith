@@ -1,0 +1,192 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>MONOLITH Dynamic Orb Engine</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: transparent;
+    font-family: system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#orb-engine {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+#notification-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    transition: opacity .4s ease;
+}
+
+#restore-network {
+    position: absolute;
+    z-index: 999;
+    left: 50%;
+    bottom: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 132px;
+    height: 38px;
+    padding: 0 15px;
+    border: 1px solid rgba(93,247,222,.55);
+    border-radius: 22px;
+    background: rgba(5,22,29,.96);
+    color: #dffffa;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 5px 20px rgba(0,0,0,.3),
+                0 0 15px rgba(46,230,214,.2);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate(-50%,15px) scale(.85);
+    transition:
+        opacity .3s ease,
+        transform .4s cubic-bezier(.2,.8,.2,1),
+        visibility .3s;
+    cursor: pointer;
+}
+
+#restore-network svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+#orb-engine.compact #restore-network {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate(-50%,0) scale(1);
+}
+
+#restore-network:active {
+    transform: translate(-50%,0) scale(.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        transition-duration: .01ms !important;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div id="orb-engine">
+
+    <iframe
+        id="notification-frame"
+        src="monolith_notification_center.html"
+        title="MONOLITH Notification Network">
+    </iframe>
+
+    <button id="restore-network" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 10V4m0 0h6M4 4l6 6M20 14v6m0 0h-6m6 0-6-6"/>
+        </svg>
+        <span>استعادة الشبكة</span>
+    </button>
+
+</div>
+
+<script>
+(function () {
+    "use strict";
+
+    const engine = document.getElementById("orb-engine");
+    const frame = document.getElementById("notification-frame");
+    const restoreButton = document.getElementById("restore-network");
+
+    let currentMode = "expanded";
+
+    function applyMode(mode) {
+        if (mode !== "compact" && mode !== "expanded") {
+            return;
+        }
+
+        currentMode = mode;
+
+        engine.classList.toggle(
+            "compact",
+            currentMode === "compact"
+        );
+    }
+
+    function sendToApplication(mode) {
+        window.parent.postMessage({
+            type: "MONOLITH_NOTIFICATION_NETWORK_MODE",
+            mode: mode
+        }, "*");
+    }
+
+    function sendToNotificationCenter(mode) {
+        if (!frame.contentWindow) {
+            return;
+        }
+
+        frame.contentWindow.postMessage({
+            type: "MONOLITH_NOTIFICATION_NETWORK_MODE",
+            mode: mode
+        }, "*");
+    }
+
+    window.addEventListener("message", function (event) {
+        const data = event.data;
+
+        if (!data || typeof data !== "object") {
+            return;
+        }
+
+        if (data.type === "MONOLITH_NOTIFICATION_NETWORK_MODE") {
+            applyMode(data.mode);
+            sendToApplication(data.mode);
+        }
+    });
+
+    restoreButton.addEventListener("click", function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        applyMode("expanded");
+
+        sendToNotificationCenter("expanded");
+        sendToApplication("expanded");
+    });
+
+    frame.addEventListener("load", function () {
+        sendToNotificationCenter("expanded");
+    });
+
+})();
+</script>
+
+</body>
+</html>
