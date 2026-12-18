@@ -810,10 +810,10 @@
    if (event.data.mode === 'expanded') {
       icon.style.left = '50%';
       icon.style.transform = 'translateX(-50%)';
-      icon.style.width = 'min(100vw, 600px)';
-      icon.style.height = 'min(100vw, 600px)';
+      icon.style.width = 'min(100vw, 600px, calc(100dvh - 70px - env(safe-area-inset-bottom)))';
+      icon.style.height = 'min(100vw, 600px, calc(100dvh - 70px - env(safe-area-inset-bottom)))';
       icon.style.bottom = 'calc(70px + env(safe-area-inset-bottom))';
-      if (chatContent) chatContent.style.paddingBottom = 'calc(min(100vw, 600px) + 30px)';
+      if (chatContent) chatContent.style.paddingBottom = 'calc(min(100vw, 600px, calc(100dvh - 70px - env(safe-area-inset-bottom))) + 30px)';
     } else if (event.data.mode === 'compact') {
       icon.style.left = '18px';
       icon.style.transform = 'none';
