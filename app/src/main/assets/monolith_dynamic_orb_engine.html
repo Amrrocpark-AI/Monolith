@@ -10,7 +10,7 @@
 html,body{width:100%;height:100%;margin:0;overflow:hidden;background:transparent;font-family:system-ui,sans-serif}
 #orb-engine{position:relative;width:100%;height:100%;overflow:visible}
 #notification-frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;transform:scale(1);opacity:1;transition:transform .48s cubic-bezier(.22,1,.36,1),opacity .35s ease}
-#orb-engine.compact #notification-frame{transform:scale(.35);opacity:0;pointer-events:none}
+#orb-engine.compact #notification-frame{transform:scale(1);opacity:1;pointer-events:auto}
 .orb-action{position:absolute;z-index:1000;left:50%;top:50%;width:64px;height:64px;padding:0;border:0;background:transparent;transform:translate(-50%,-50%) scale(.6);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,transform .4s cubic-bezier(.22,1,.36,1),visibility .3s;filter:drop-shadow(0 0 12px rgba(32,216,196,.4))}
 .orb-action img{width:100%;height:100%;display:block;object-fit:contain}
 #orb-engine.expanded #minimize-action{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
