@@ -78,10 +78,16 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:transparent
     setMode("compact");
     sendToParent("MONOLITH_NOTIFICATION_NETWORK_MODE","compact");
   });
-  dock.addEventListener("click",function(event){
+    dock.addEventListener("click",function(event){
     event.preventDefault();
     event.stopPropagation();
-    sendToParent("MONOLITH_ORB_DOCK_TO_CHATS");
+
+    frame.contentDocument
+      ?.getElementById("hub")
+      ?.classList.remove("focus-mode");
+
+    setMode("expanded");
+    sendToParent("MONOLITH_NOTIFICATION_NETWORK_MODE","expanded");
   });
 
 })();
