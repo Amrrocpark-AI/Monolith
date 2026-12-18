@@ -824,7 +824,16 @@
             remoteBtn.classList.remove('dragging', 'connected');
 
             if (!hasMoved) {
-                hub.classList.toggle('focus-mode');
+               const isCompact = hub.classList.contains('focus-mode');
+
+                hub.classList.toggle('focus-mode', !isCompact);
+
+                window.parent.postMessage({
+                    type: 'MONOLITH_NOTIFICATION_NETWORK_MODE',
+                    mode: isCompact ? 'expanded' : 'compact'
+                }, window.location.origin);
+
+                card.classList.remove('active');
 
                 window.parent.postMessage({
                     type: 'MONOLITH_NOTIFICATION_NETWORK_MODE',
