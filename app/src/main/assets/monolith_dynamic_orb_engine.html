@@ -67,13 +67,17 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:transparent
     }
   });
 
-  minimize.addEventListener("click",function(event){
+    minimize.addEventListener("click",function(event){
     event.preventDefault();
     event.stopPropagation();
+
+    frame.contentDocument
+      ?.getElementById("hub")
+      ?.classList.add("focus-mode");
+
     setMode("compact");
     sendToParent("MONOLITH_NOTIFICATION_NETWORK_MODE","compact");
   });
-
   dock.addEventListener("click",function(event){
     event.preventDefault();
     event.stopPropagation();
