@@ -796,7 +796,33 @@
             window.addEventListener('message', function(event) {
   const center = document.getElementById('notificationPerformanceCenter');
   const icon = document.getElementById('monolithNotificationIcon');
-  const advancedChat = document.getElementById('advancedChatFrame');
+    const advancedChat = document.getElementById('advancedChatFrame');
+
+  if (
+    event.source === icon.contentWindow &&
+    event.origin === window.location.origin &&
+    event.data?.type === 'MONOLITH_NOTIFICATION_NETWORK_MODE'
+  ) {
+    const chatContent = document.querySelector('#chatsView > .scroll-content');
+
+    icon.style.transition = 'all 0.55s cubic-bezier(0.22, 1, 0.36, 1)';
+
+    if (event.data.mode === 'expanded') {
+      icon.style.left = '0';
+      icon.style.width = '100vw';
+      icon.style.height = '370px';
+      icon.style.bottom = 'calc(70px + env(safe-area-inset-bottom))';
+      if (chatContent) chatContent.style.paddingBottom = '400px';
+    } else if (event.data.mode === 'compact') {
+      icon.style.left = '18px';
+      icon.style.width = '170px';
+      icon.style.height = '170px';
+      icon.style.bottom = 'calc(70px + env(safe-area-inset-bottom) + 22px)';
+      if (chatContent) chatContent.style.paddingBottom = '100px';
+    }
+
+    return;
+    }
 
   if (
     event.origin === window.location.origin &&
