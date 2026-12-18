@@ -825,6 +825,14 @@
 
             if (!hasMoved) {
                 hub.classList.toggle('focus-mode');
+
+                window.parent.postMessage({
+                    type: 'MONOLITH_NOTIFICATION_NETWORK_MODE',
+                    mode: hub.classList.contains('focus-mode')
+                        ? 'compact'
+                        : 'expanded'
+                }, window.location.origin);
+
                 card.classList.remove('active');
             } else {
                 const btnW = remoteBtn.offsetWidth;
