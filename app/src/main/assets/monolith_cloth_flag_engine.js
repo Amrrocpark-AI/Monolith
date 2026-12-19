@@ -159,10 +159,12 @@
     var state = { canvas: canvas, ctx: ctx, running: true, startedAt: performance.now(), phaseOffset: 0, frame: 0, image: null };
     active.set(wrapper, state);
     imageFromSvg(makeSourceSvg(code)).then(function (image) {
-      if (!state.running) return;
+      if (!active.has(wrapper) || active.get(wrapper) !== state) return;
       state.image = image;
-      state.startedAt = performance.now();
-      state.frame = requestAnimationFrame(function (now) { paint(state, now); });
+      if (state.running) {
+        state.startedAt = performance.now();
+        state.frame = requestAnimationFrame(function (now) { paint(state, now); });
+      }
     }).catch(function (error) {
       state.running = false;
       wrapper.setAttribute("data-error", "true");
