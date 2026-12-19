@@ -89,22 +89,22 @@
     return cubicBezier(guess, 0, 1);
   }
 
-  function sampleClothDisplacement(nx, phase) {
-    var segment = Math.min(3, Math.floor(phase * 4));
-    var local = originalEase((phase - segment * .25) * 4);
+  function sampleClothDisplacement(nx, segment, local) {
     var start = segment * 2;
     var span = WAVE_X[start + 2] - WAVE_X[start];
     var t = span > 0 ? Math.max(0, Math.min(1, (nx - WAVE_X[start]) / span)) : 0;
-    var from = WAVE_KEYS[segment].map(function (value, index) {
-      return value * (1 - local) + WAVE_KEYS[segment + 1][index] * local;
-    });
+    var from = WAVE_KEYS[segment];
+    var to = WAVE_KEYS[segment + 1];
+    var a = from[start] * (1 - local) + to[start] * local;
+    var b = from[start + 1] * (1 - local) + to[start + 1] * local;
+    var c = from[start + 2] * (1 - local) + to[start + 2] * local;
     var u = 1 - t;
-    return u * u * from[start] + 2 * u * t * from[start + 1] + t * t * from[start + 2];
+    return u * u * a + 2 * u * t * b + t * t * c;
   }
 
-  function point(x, y, phase, width, height) {
+  function point(x, y, segment, local, width, height) {
     var nx = x / width;
-    var displacement = sampleClothDisplacement(nx, phase);
+    var displacement = sampleClothDisplacement(nx, segment, local);
     return { x: x, y: y + displacement * height / 24 };
   }
 
@@ -131,6 +131,9 @@
     var canvas = state.canvas, ctx = state.ctx, image = state.image;
     var w = canvas.width, h = canvas.height;
     var phase = ((state.phaseOffset + timestamp - state.startedAt) % CYCLE_MS) / CYCLE_MS;
+    var framePosition = phase * 4;
+    var motionSegment = Math.min(3, Math.floor(framePosition));
+    var motionProgress = originalEase(framePosition - motionSegment);
     ctx.clearRect(0, 0, w, h);
     var rows = GRID_Y, cols = GRID_X;
     var nodes = [];
@@ -141,7 +144,7 @@
         var sy = image.height * y / rows;
         var dx = w * x / cols;
         var dy = h * y / rows;
-        nodes[y][x] = { source: { x: sx, y: sy }, dest: point(dx, dy, phase, w, h) };
+        nodes[y][x] = { source: { x: sx, y: sy }, dest: point(dx, dy, motionSegment, motionProgress, w, h) };
       }
     }
     for (var gy = 0; gy < rows; gy++) {
