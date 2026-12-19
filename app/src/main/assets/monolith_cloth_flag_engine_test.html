@@ -15,7 +15,7 @@
     .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
     .case{background:#1a2330;border:1px solid #334155;border-radius:14px;padding:16px;min-width:0}
     .case h2{font-size:16px;margin:0 0 12px}
-    .flag-slot{width:100%;height:180px;display:flex;align-items:center;justify-content:center;background:#0c1118;border-radius:8px;overflow:hidden}
+    .flag-slot{width:100%;height:200px;display:flex;align-items:center;justify-content:center;background:#0c1118;border-radius:8px;overflow:hidden}
     .flag-slot .mcfe-flag{max-width:100%;max-height:100%}
     .status{font:12px/1.5 ui-monospace,monospace;color:#9fb2c8;margin-top:10px;overflow-wrap:anywhere}
     #summary{margin-top:18px;padding:12px;border:1px solid #334155;border-radius:10px;color:#b8c8da}
@@ -52,7 +52,7 @@
       MonolithClothFlagEngine.destroy(slot);
       document.getElementById("status-"+code).textContent="Extracting local SVG…";
       try{
-        var node=MonolithClothFlagEngine.mount(slot,code,{width:320,height:180,label:"Flag "+code.toUpperCase()});
+        var node=MonolithClothFlagEngine.mount(slot,code,{width:320,height:200,label:"Flag "+code.toUpperCase()});
         var started=performance.now();
         var check=setInterval(function(){
           if(node.getAttribute("data-error")==="true"){
