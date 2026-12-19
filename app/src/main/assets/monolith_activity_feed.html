@@ -1258,7 +1258,7 @@
       if (!sourceSvg || !sourceSvg.includes('<svg')) return moroccoFlagSVG();
 
       const originalSvg = moroccoFlagSVG();
-      const clothMatch = originalSvg.match(/<path fill="url\\(#moroccoRed\\)">[\\s\\S]*?<\\/path>/);
+      const clothMatch = originalSvg.match(/<path fill="url\(#moroccoRed\)">[\s\S]*?<\/path>/);
       if (!clothMatch) return moroccoFlagSVG();
 
       let encodedSvg;
