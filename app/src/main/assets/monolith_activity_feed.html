@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>المحيط القطري - تصحيح شريط الفلترة</title>
 
+  <script src="./elements.flagmeister.min.js"></script>
+  <script src="./monolith_universal_flag_engine.js"></script>
+
   <style>
     @font-face {
       font-family: 'Cairo';
@@ -1272,7 +1275,7 @@
                data-active="${u.active}"
                data-static="${isStatic ? 'true' : 'false'}">
 
-            <div class="card-flag">${moroccoFlagSVG()}</div>
+            <div class="card-flag" data-country="${u.country || 'ma'}"></div>
 
             <button class="fav-btn ${u.fav ? 'is-fav' : ''} ${u.fav && favPulseId === u.id ? 'is-popping' : ''}"
                     onclick="toggleFav(${u.id}, event)"
@@ -1343,6 +1346,18 @@
           </div>
         `;
       }).join('');
+
+      track.querySelectorAll('.card-flag').forEach(flagHost => {
+        try {
+          MonolithFlagEngine.mount(flagHost, flagHost.dataset.country || 'ma', {
+            width: 38,
+            height: 24,
+            label: 'علم ' + (flagHost.dataset.country || 'ma').toUpperCase()
+          });
+        } catch (error) {
+          console.error('[MONOLITH MUFE] Flag render failed:', error);
+        }
+      });
 
       track.querySelectorAll('.orbit-layer').forEach(g => {
         const basePath = g.querySelector('.orbit-base');
