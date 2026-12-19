@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>المحيط القطري - تصحيح شريط الفلترة</title>
 
+  <script>if (window.self !== window.top) document.documentElement.classList.add("monolith-embedded");</script>
+
   <script src="./elements.flagmeister.min.js"></script>
   <script src="./monolith_universal_flag_engine.js"></script>
 
@@ -97,6 +99,23 @@
       border-radius: 28px;
       padding: 18px;
       box-shadow: 0 24px 60px rgba(24,119,242,.10), 0 4px 16px rgba(15,23,42,.04);
+    }
+
+    html.monolith-embedded body {
+      background: transparent;
+      min-height: 0;
+      display: block;
+      padding: 0;
+    }
+
+    html.monolith-embedded .outer-card {
+      width: 100%;
+      max-width: none;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      padding: 0;
+      box-shadow: none;
     }
 
     .radar-stage {
