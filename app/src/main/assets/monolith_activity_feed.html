@@ -1244,6 +1244,46 @@
       `;
     }
 
+    function countryFlagSVG(countryCode, instanceId) {
+      const code = String(countryCode || 'ma').trim().toLowerCase();
+      if (code === 'ma' || !/^[a-z]{2}$/.test(code)) return moroccoFlagSVG();
+
+      const flagTag = 'flag-' + code;
+      if (!customElements.get(flagTag)) return moroccoFlagSVG();
+
+      const flagElement = document.createElement(flagTag);
+      if (typeof flagElement.svg !== 'function') return moroccoFlagSVG();
+
+      const sourceSvg = flagElement.svg();
+      const parsedSvg = new DOMParser().parseFromString(sourceSvg, 'image/svg+xml');
+      const artworkGroup = parsedSvg.documentElement.querySelector('g g[clip-path]');
+      if (!artworkGroup || parsedSvg.querySelector('parsererror')) return moroccoFlagSVG();
+
+      const originalSvg = moroccoFlagSVG();
+      const clothMatch = originalSvg.match(/<path fill="url\(#moroccoRed\)">[\s\S]*?<\/path>/);
+      if (!clothMatch) return moroccoFlagSVG();
+
+      const safeId = 'country-cloth-' + String(instanceId || 'flag').replace(/[^a-zA-Z0-9_-]/g, '-');
+      const animatedCloth = clothMatch[0].replace('<path fill="url(#moroccoRed)">', '<path fill="#ffffff">');
+      let artwork = artworkGroup.innerHTML;
+
+      artwork = artwork
+        .replace(/\bid=(['"])([^'"]+)\1/g, function (_, quote, id) {
+          return 'id=' + quote + safeId + '-' + id + quote;
+        })
+        .replace(/url\(#([^)]+)\)/g, 'url(#' + safeId + '-$1)')
+        .replace(/(href|xlink:href)=(['"])#([^'"]+)\2/g, '$1=$2#' + safeId + '-$3$2');
+
+      const countryArtwork = '<defs><clipPath id="' + safeId + '-cloth" clipPathUnits="userSpaceOnUse">' +
+        animatedCloth + '</clipPath></defs>' +
+        '<g clip-path="url(#' + safeId + '-cloth)" transform="translate(8 2.4) scale(0.039375 0.04)">' +
+        artwork + '</g>';
+
+      return originalSvg
+        .replace(/<g>\s*<animateTransform attributeName="transform"[\s\S]*?<\/g>/, '')
+        .replace(clothMatch[0], countryArtwork);
+    }
+
     function statusRadioSVG(isActive) {
       if (isActive) {
         return `
@@ -1294,7 +1334,7 @@
                data-active="${u.active}"
                data-static="${isStatic ? 'true' : 'false'}">
 
-            <div class="card-flag">${moroccoFlagSVG()}</div>
+            <div class="card-flag" data-country="${u.country || u.countryCode || u.iso2 || 'ma'}">${countryFlagSVG(u.country || u.countryCode || u.iso2 || 'ma', uid)}</div>
 
             <button class="fav-btn ${u.fav ? 'is-fav' : ''} ${u.fav && favPulseId === u.id ? 'is-popping' : ''}"
                     onclick="toggleFav(${u.id}, event)"
