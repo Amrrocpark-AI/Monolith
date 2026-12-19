@@ -62,18 +62,48 @@
     });
   }
 
-  // One cloth model for every country. The SVG is artwork data, not a motion implementation.
+  // Canonical cloth profile sampled from the original MONOLITH Morocco keyframes.
+  // It is normalized and applied identically to every country's SVG artwork.
+  var WAVE_X = [0, .1190, .2381, .3571, .4762, .5952, .7143, .8730, 1];
+  var WAVE_KEYS = [
+    [-1.6, -1.1, -.46, .125, .56, .565, .42, .1225, 0],
+    [0, -.675, -1.12, -.925, -.58, -.1625, .17, .1274, 0],
+    [1.6, 1.1, .46, -.1325, -.59, -.5725, -.42, -.1225, 0],
+    [0, .675, 1.12, .925, .58, .1625, -.17, -.1274, 0],
+    [-1.6, -1.1, -.46, .125, .56, .565, .42, .1225, 0]
+  ];
+
+  function cubicBezier(t, p1, p2) {
+    var u = 1 - t;
+    return 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t;
+  }
+
+  function originalEase(t) {
+    var low = 0, high = 1, guess = t;
+    for (var i = 0; i < 14; i++) {
+      guess = (low + high) * .5;
+      if (cubicBezier(guess, .4, .6) < t) low = guess;
+      else high = guess;
+    }
+    return cubicBezier(guess, 0, 1);
+  }
+
+  function sampleClothDisplacement(nx, phase) {
+    var segment = Math.min(3, Math.floor(phase * 4));
+    var local = originalEase((phase - segment * .25) * 4);
+    var column = 0;
+    while (column < WAVE_X.length - 2 && nx > WAVE_X[column + 1]) column++;
+    var span = WAVE_X[column + 1] - WAVE_X[column];
+    var across = span > 0 ? Math.max(0, Math.min(1, (nx - WAVE_X[column]) / span)) : 0;
+    var from = WAVE_KEYS[segment][column] * (1 - local) + WAVE_KEYS[segment + 1][column] * local;
+    var to = WAVE_KEYS[segment][column + 1] * (1 - local) + WAVE_KEYS[segment + 1][column + 1] * local;
+    return from * (1 - across) + to * across;
+  }
+
   function point(x, y, phase, width, height) {
     var nx = x / width;
-    var edge = Math.sin(Math.PI * nx);
-    var primary = Math.sin((nx * 1.25 + phase) * Math.PI * 2);
-    var secondary = Math.sin((nx * 2.1 - phase * .72) * Math.PI * 2);
-    var amplitude = height * (.105 * primary + .028 * secondary);
-    var depth = width * .018 * edge * Math.cos((nx * 1.25 + phase) * Math.PI * 2);
-    return {
-      x: x + depth,
-      y: y + edge * amplitude * (.28 + .72 * (y / height))
-    };
+    var displacement = sampleClothDisplacement(nx, phase);
+    return { x: x, y: y + displacement * height / 24 };
   }
 
   function triangle(ctx, image, s0, s1, s2, d0, d1, d2) {
