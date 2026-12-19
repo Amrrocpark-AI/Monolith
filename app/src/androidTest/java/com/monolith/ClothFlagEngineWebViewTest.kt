@@ -32,7 +32,7 @@ class ClothFlagEngineWebViewTest {
 
             instrumentation.runOnMainSync {
                 val root = activity.findViewById<ViewGroup>(android.R.id.content)
-                testWebView = WebView(activity).apply {
+                val webView = WebView(activity).apply {
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
                     settings.allowFileAccess = true
@@ -42,16 +42,17 @@ class ClothFlagEngineWebViewTest {
                         }
                     }
                 }
+                testWebView = webView
 
                 root.addView(
-                    testWebView,
+                    webView,
                     FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
                     )
                 )
-                testWebView?.bringToFront()
-                testWebView?.loadUrl(
+                webView.bringToFront()
+                webView.loadUrl(
                     "file:///android_asset/monolith_cloth_flag_engine_test.html"
                 )
             }
