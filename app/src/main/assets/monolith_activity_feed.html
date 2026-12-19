@@ -1294,7 +1294,7 @@
                data-active="${u.active}"
                data-static="${isStatic ? 'true' : 'false'}">
 
-            <div class="card-flag" data-country="${u.country || 'ma'}"></div>
+            <div class="card-flag">${moroccoFlagSVG()}</div>
 
             <button class="fav-btn ${u.fav ? 'is-fav' : ''} ${u.fav && favPulseId === u.id ? 'is-popping' : ''}"
                     onclick="toggleFav(${u.id}, event)"
@@ -1365,18 +1365,6 @@
           </div>
         `;
       }).join('');
-
-      track.querySelectorAll('.card-flag').forEach(flagHost => {
-        try {
-          MonolithFlagEngine.mount(flagHost, flagHost.dataset.country || 'ma', {
-            width: 32,
-            height: 20,
-            label: 'علم ' + (flagHost.dataset.country || 'ma').toUpperCase()
-          });
-        } catch (error) {
-          console.error('[MONOLITH MUFE] Flag render failed:', error);
-        }
-      });
 
       track.querySelectorAll('.orbit-layer').forEach(g => {
         const basePath = g.querySelector('.orbit-base');
