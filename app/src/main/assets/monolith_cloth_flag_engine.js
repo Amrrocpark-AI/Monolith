@@ -33,7 +33,7 @@
     }
     var element = document.createElement(tag);
     var markup = element.svg();
-    if (typeof markup !== "string" || !/<svg\\b/i.test(markup)) {
+    if (typeof markup !== "string" || !/<svg\b/i.test(markup)) {
       throw new Error("MCFE: FlagMeister did not return inline SVG for " + code);
     }
     return markup;
@@ -83,7 +83,7 @@
   }
 
   function paint(state, timestamp) {
-    if (!state.running) return;
+    if (!state.running || !state.image) return;
     var canvas = state.canvas, ctx = state.ctx, image = state.image;
     var w = canvas.width, h = canvas.height;
     var phase = ((state.phaseOffset + timestamp - state.startedAt) % CYCLE_MS) / CYCLE_MS;
@@ -147,7 +147,7 @@
     wrapper.setAttribute("aria-label", opts.label || ("Flag " + code.toUpperCase()));
     target.appendChild(wrapper);
 
-    var canvas = document.createElement("canvas");    var canvas = document.createElement("canvas");
+    var canvas = document.createElement("canvas");
     var dpr = Math.min(2, global.devicePixelRatio || 1);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
