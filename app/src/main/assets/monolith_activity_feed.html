@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>المحيط القطري - تصحيح شريط الفلترة</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&family=Orbitron:wght@500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+
+    :root {
+      --blue: #1e88e5;
+      --pink: #ec407a;
+      --muted: #5b6f8d;
+      --pill-size: 10px;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 15% 15%, rgba(24,119,242,.10), transparent 42%),
+        radial-gradient(circle at 85% 85%, rgba(56,189,248,.10), transparent 42%),
+        linear-gradient(145deg, #ffffff 0%, #f1f6fd 100%);
+      color: #0f172a;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .outer-card {
+      width: 100%;
+      max-width: 700px;
+      background: #ffffff;
+      border: 1px solid #e2eaf5;
+      border-radius: 28px;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(24,119,242,.10), 0 4px 16px rgba(15,23,42,.04);
+    }
+
+    .radar-stage {
+      position: relative;
+      border-radius: 22px;
+      background-image:
+        linear-gradient(180deg, rgba(255,255,255,.34) 0%, rgba(255,255,255,0) 36%),
+        radial-gradient(circle at 50% 50%, rgba(255,255,255,.42) 0%, rgba(255,255,255,.08) 56%, transparent 100%),
+        repeating-radial-gradient(circle at 50% 50%, rgba(255,255,255,.42) 0px, rgba(255,255,255,.42) 1px, transparent 1px, transparent 28px),
+        linear-gradient(135deg, #1877F2 0%, #3b8bff 40%, #7ab8ff 75%, #eaf4ff 100%);
+      border: 1.5px solid rgba(255,255,255,.85);
+      padding: 24px 14px 16px;
+      overflow: hidden;
+      box-shadow: inset 0 2px 12px rgba(255,255,255,.65), inset 0 -8px 24px rgba(13,71,161,.22);
+    }
+
+    .radar-stage::before {
+      content: "";
+      position: absolute;
+      width: 340px; height: 340px;
+      top: 50%; left: 50%;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, rgba(255,255,255,.50), rgba(255,255,255,.10) 22%, transparent 36%);
+      animation: radarSweep 7s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes radarSweep {
+      from { transform: translate(-50%, -50%) rotate(0deg); }
+      to   { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    .top-palette-btn {
+      position: absolute;
+      top: 6px;
+      left: 10px;
+      z-index: 25;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #ffffff;
+      transition: transform .24s cubic-bezier(.34,1.56,.64,1), color .2s ease;
+    }
+
+    .top-palette-btn svg {
+      width: 24px;
+      height: 24px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.1;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      display: block;
+      filter: drop-shadow(0 2px 5px rgba(8, 47, 115, 0.55));
+      transition: transform .24s ease, filter .24s ease, stroke .2s ease;
+    }
+
+    .top-palette-btn:hover { color: #fef9c3; transform: scale(1.12); }
+    .top-palette-btn:hover svg { filter: drop-shadow(0 3px 8px rgba(8, 47, 115, 0.65)); }
+    .top-palette-btn:active { transform: scale(0.92); }
+    .top-palette-btn.active { color: #fde68a; }
+    .top-palette-btn.active svg {
+      transform: rotate(18deg) scale(1.08);
+      filter: drop-shadow(0 0 8px rgba(253, 230, 138, 0.9));
+    }
+
+    .track {
+      display: flex;
+      gap: 16px;
+      overflow-x: auto;
+      padding: 6px 4px 10px;
+      position: relative;
+      z-index: 1;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,.85) transparent;
+    }
+    .track::-webkit-scrollbar { height: 5px; }
+    .track::-webkit-scrollbar-thumb { background: rgba(255,255,255,.85); border-radius: 10px; }
+
+    .person-card {
+      position: relative;
+      min-width: 104px;
+      min-height: 176px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      padding: 13px 7px 11px;
+      border-radius: 20px;
+      background: #ffffff;
+      border: 2px solid #e2eaf5;
+      box-shadow: 0 10px 24px rgba(10,48,120,.18);
+      flex-shrink: 0;
+      transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+    }
+
+    .person-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 14px 28px rgba(10,48,120,.26);
+    }
+
+    .person-card.is-fav {
+      border-color: #fbbf24;
+      box-shadow: 0 10px 24px rgba(10,48,120,.18), 0 0 14px rgba(251,191,36,.60), inset 0 0 0 1px rgba(254,240,138,.55);
+    }
+
+    .person-card.is-fav:hover {
+      border-color: #f59e0b;
+      box-shadow: 0 14px 28px rgba(10,48,120,.26), 0 0 18px rgba(251,191,36,.75);
+    }
+
+    .card-flag {
+      position: absolute;
+      top: 3px;
+      right: 6px;
+      width: 32px;
+      height: 20px;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .card-flag svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+      filter: drop-shadow(0 1px 2px rgba(10, 40, 100, .35));
+    }
+
+    .status-radio {
+      position: absolute;
+      top: 82px;
+      right: 10px;
+      width: 20px;
+      height: 20px;
+      pointer-events: none;
+      z-index: 3;
+      display: block;
+      overflow: visible;
+    }
+    .status-radio svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .status-radio .dot-g {
+      fill: #10b981;
+      stroke: none;
+      filter: drop-shadow(0 0 2px rgba(16,185,129,.75));
+      animation: dot-glow 1.8s ease-in-out infinite;
+    }
+    .status-radio .wave-g {
+      fill: none;
+      stroke: #10b981;
+      stroke-width: 2;
+      filter: drop-shadow(0 0 1.5px rgba(16,185,129,.5));
+      animation: wave-fade 2s ease-in-out infinite;
+    }
+    .status-radio .wave-g:nth-of-type(2) { animation-delay: 0s; }
+    .status-radio .wave-g:nth-of-type(3) { animation-delay: .25s; }
+    .status-radio .wave-g:nth-of-type(4) { animation-delay: .5s; }
+    .status-radio .wave-g:nth-of-type(5) { animation-delay: .75s; }
+
+    .status-radio .dot-r {
+      fill: #ef4444;
+      stroke: none;
+      filter: drop-shadow(0 0 2px rgba(239,68,68,.75));
+      animation: dot-cold 5s ease-in-out infinite;
+    }
+    .status-radio .wave-r {
+      fill: none;
+      stroke: #ef4444;
+      stroke-width: 2;
+      filter: drop-shadow(0 0 1.5px rgba(239,68,68,.5));
+      animation: wave-cold 6s ease-in-out infinite;
+    }
+    .status-radio .wave-r:nth-of-type(2) { animation-delay: 0s; }
+    .status-radio .wave-r:nth-of-type(3) { animation-delay: .5s; }
+    .status-radio .wave-r:nth-of-type(4) { animation-delay: 1s; }
+    .status-radio .wave-r:nth-of-type(5) { animation-delay: 1.5s; }
+    .status-radio .slash-r { stroke: #ef4444; stroke-width: 2; fill: none; }
+
+    @keyframes dot-glow { 0%,100%{opacity:1} 50%{opacity:.55} }
+    @keyframes wave-fade { 0%{opacity:.2} 50%{opacity:1} 100%{opacity:.2} }
+    @keyframes dot-cold { 0%,100%{opacity:1} 50%{opacity:.78} }
+    @keyframes wave-cold { 0%{opacity:.45} 50%{opacity:1} 100%{opacity:.45} }
+
+    .fav-btn {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid #e2e8f0;
+      background: #fff;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      z-index: 4;
+      overflow: visible;
+      transition: background .25s ease, border-color .25s ease, box-shadow .25s ease, transform .2s cubic-bezier(.34,1.56,.64,1);
+      box-shadow: 0 2px 5px rgba(15,23,42,.06);
+    }
+
+    .fav-btn:hover { border-color: #fde68a; background: #fffbeb; transform: scale(1.07); }
+    .fav-btn:active { transform: scale(.92); }
+    .fav-btn svg { width: 17px; height: 17px; display: block; overflow: visible; }
+
+    .fav-sp-main {
+      fill: rgba(148,163,184,.15);
+      stroke: #94a3b8;
+      stroke-width: 1.8;
+      stroke-linejoin: round;
+      transform-box: view-box;
+      transform-origin: 11px 12.5px;
+      transition: fill .3s ease, stroke .3s ease;
+    }
+
+    .fav-sp-small {
+      fill: rgba(148,163,184,.30);
+      stroke: #94a3b8;
+      stroke-width: 1.15;
+      stroke-linejoin: round;
+      opacity: .5;
+      transform-box: view-box;
+      transform-origin: 19.5px 5px;
+      transition: fill .3s ease, stroke .3s ease, opacity .3s ease;
+    }
+
+    .fav-dust {
+      fill: #fbbf24;
+      stroke: #d97706;
+      stroke-width: .45;
+      opacity: 0;
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: opacity .3s ease;
+    }
+
+    .fav-btn:hover .fav-sp-main { stroke: #d97706; fill: rgba(251,191,36,.20); }
+    .fav-btn:hover .fav-sp-small { stroke: #d97706; fill: rgba(251,191,36,.35); }
+
+    .fav-btn.is-fav {
+      background: #fffef8;
+      border-color: #fbbf24;
+      box-shadow: 0 0 0 1.5px rgba(251,191,36,.32), 0 0 12px rgba(245,158,11,.55), 0 2px 5px rgba(15,23,42,.06);
+    }
+
+    .fav-btn.is-fav .fav-sp-main {
+      fill: url(#goldFavCard);
+      stroke: #d97706;
+      animation: favSparkMain 2.4s ease-in-out infinite;
+    }
+
+    .fav-btn.is-fav .fav-sp-small {
+      fill: #fbbf24;
+      stroke: #d97706;
+      opacity: 1;
+      animation: favSparkSmall 2.4s ease-in-out infinite;
+    }
+
+    .fav-btn.is-fav .fav-dust { opacity: 1; animation: favDustTwinkle 1.9s ease-in-out infinite; }
+    .fav-btn.is-fav .fav-dust.d2 { animation-delay: .55s; }
+    .fav-btn.is-fav .fav-dust.d3 { animation-delay: 1.05s; }
+
+    @keyframes favSparkMain {
+      0%,100% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(251,191,36,.55)); }
+      50% { transform: scale(1.09); filter: drop-shadow(0 0 5px rgba(251,191,36,.95)); }
+    }
+    @keyframes favSparkSmall { 0%,100%{transform:scale(.88);opacity:.62} 50%{transform:scale(1.20);opacity:1} }
+    @keyframes favDustTwinkle {
+      0%,100% { opacity:.25; transform: scale(.78) translateY(0); }
+      50% { opacity:1; transform: scale(1.28) translateY(-1px); }
+    }
+
+    .fav-btn.is-popping svg { animation: favPop .45s cubic-bezier(.34,1.56,.64,1); }
+    @keyframes favPop {
+      0% { transform: scale(.75) rotate(-8deg); }
+      55% { transform: scale(1.18) rotate(4deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+
+    .orbit-wrap {
+      width: 78px;
+      height: 78px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      z-index: 2;
+    }
+
+    .petal-svg { width: 100%; height: 100%; overflow: visible; }
+    .orbit-base { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 4.2; stroke-linecap: round; stroke-linejoin: round; }
+    .orbit-arc { fill: none; stroke-width: 4.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 64 36; animation: orbitFlow 4.6s linear infinite; }
+
+    .person-card[data-active="true"] .orbit-arc { stroke: #10b981; filter: drop-shadow(0 0 4px rgba(16,185,129,.65)); }
+    .person-card[data-active="false"] .orbit-arc { stroke: #ef4444; filter: drop-shadow(0 0 4px rgba(239,68,68,.60)); animation-duration: 11s; animation-direction: reverse; }
+    .person-card[data-static="true"] .orbit-arc { animation: none !important; stroke-dasharray: 100 0; }
+
+    @keyframes orbitFlow { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+
+    .white-gap { fill: none; stroke: #ffffff; stroke-width: 7.4; stroke-linejoin: round; }
+    .gender-rim { fill: none; stroke-width: 5.4; stroke-linejoin: round; }
+
+    .dot-head { stroke: #ffffff; stroke-width: 1.8; fill: #10b981; }
+    .person-card[data-active="true"] .dot-head { fill: #10b981; filter: drop-shadow(0 0 5px rgba(16,185,129,.85)); }
+    .person-card[data-active="false"] .dot-head { fill: #ef4444; filter: drop-shadow(0 0 5px rgba(239,68,68,.80)); }
+
+    .gender-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5px 9px;
+      min-width: 44px;
+      height: calc(var(--pill-size, 10px) + 7px);
+      white-space: nowrap;
+      overflow: hidden;
+      background: linear-gradient(180deg, #fff7d6, #ffe9a8);
+      color: #78350f;
+      border: 1.5px solid #f59e0b;
+      box-shadow: 0 0 10px rgba(245,158,11,.45), inset 0 0 4px rgba(255,255,255,.70);
+      font-weight: 700;
+      font-size: var(--pill-size, 10px);
+      line-height: 1;
+      transition: font-size .15s ease, height .15s ease;
+    }
+
+    .gender-pill.male { border-radius: 5px; }
+    .gender-pill.female { border-radius: 999px; }
+
+    .gender-pill.font-tajawal { font-family: 'Tajawal', 'Segoe UI', sans-serif; }
+    .gender-pill.font-cairo   { font-family: 'Cairo', 'Segoe UI', sans-serif; }
+    .gender-pill.font-orbitron { font-family: 'Orbitron', 'Tajawal', 'Segoe UI', sans-serif; letter-spacing: .3px; }
+    .gender-pill.font-poppins { font-family: 'Poppins', 'Tajawal', 'Segoe UI', sans-serif; letter-spacing: .2px; }
+
+    .status-text { min-height: 14px; min-width: 58px; display: inline-block; margin-top: -3px; }
+    .person-name { min-height: 16px; min-width: 42px; display: inline-block; }
+
+    .filter-bar {
+      position: relative; z-index: 3;
+      display: flex; justify-content: center; align-items: center;
+      gap: 10px; flex-wrap: wrap; margin-top: 4px; padding-top: 10px;
+      padding-bottom: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .filter-btn {
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.72);
+      color: transparent;
+      min-width: 54px; height: 28px;
+      border-radius: 999px;
+      cursor: pointer; transition: all .2s ease; user-select: none;
+      box-shadow: 0 2px 6px rgba(10,48,120,.12);
+      display: inline-flex; align-items: center; justify-content: center; padding: 0;
+    }
+
+    .filter-btn:hover { background: rgba(255, 255, 255, 0.95); }
+    .filter-btn.active {
+      background: rgba(255, 255, 255, 0.96);
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55), 0 3px 8px rgba(13, 71, 161, 0.22);
+    }
+
+    .switch {
+      box-sizing: content-box;
+      position: relative;
+      width: 80px;
+      height: 34px;
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      background: linear-gradient(180deg, #ffffff, #eef5ff);
+      box-shadow: 0 6px 16px rgba(40, 90, 180, 0.15), inset 0 1px 2px rgba(255, 255, 255, 0.95), inset 0 -2px 5px rgba(60, 120, 210, 0.08);
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      direction: ltr;
+      user-select: none;
+      overflow: visible;
+      flex-shrink: 0;
+      --accent: var(--blue);
+      --accent-soft: rgba(30, 136, 229, 0.16);
+      --accent-glow: rgba(30, 136, 229, 0.42);
+      --tx: 0px;
+    }
+
+    .switch[data-gender="male"] { --accent: var(--blue); --accent-soft: rgba(30,136,229,.16); --accent-glow: rgba(30,136,229,.42); --tx: 0px; }
+    .switch[data-gender="female"] { --accent: var(--pink); --accent-soft: rgba(236,64,122,.16); --accent-glow: rgba(236,64,122,.42); --tx: 40px; }
+
+    .btn {
+      position: relative;
+      z-index: 3;
+      width: 34px; height: 34px;
+      margin: 0 auto; padding: 0;
+      border: 0; border-radius: 50%;
+      background: transparent;
+      display: grid; place-items: center;
+      line-height: 0; cursor: pointer;
+      opacity: 0.52;
+      transition: opacity 0.25s ease, transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .btn.male { color: var(--blue); }
+    .btn.female { color: var(--pink); }
+    .btn.is-active { opacity: 1; }
+
+    .btn svg {
+      width: 18px; height: 18px;
+      display: block;
+      position: relative;
+      z-index: 2;
+      overflow: visible;
+      transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.28s ease;
+    }
+
+    .btn.is-active svg {
+      filter: drop-shadow(0 0 5px currentColor);
+      animation: iconPop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .btn:active { transform: scale(0.9); }
+
+    @keyframes iconPop {
+      0% { transform: scale(0.82); }
+      60% { transform: scale(1.14); }
+      100% { transform: scale(1); }
+    }
+
+    .pearl {
+      position: absolute;
+      top: 4px; left: 7px;
+      width: 34px; height: 34px;
+      z-index: 1; pointer-events: none;
+      border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
+      background: radial-gradient(circle at 34% 28%, #ffffff 0%, #f5f9ff 58%, #dceaff 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 3px 9px rgba(30, 80, 170, 0.18), inset 0 1px 2px #ffffff;
+      transform: translateX(var(--tx)) scale(1, 1);
+      transition: transform 0.44s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.28s ease, box-shadow 0.28s ease, background 0.3s ease;
+      animation: blobBreathe 3.4s ease-in-out infinite;
+    }
+
+    @keyframes blobBreathe {
+      0%, 100% { border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%; }
+      50%      { border-radius: 54% 46% 47% 53% / 48% 52% 48% 52%; }
+    }
+
+    .switch[data-gender="male"] .pearl {
+      border-color: rgba(30, 136, 229, 0.55);
+      box-shadow: 0 3px 11px rgba(30, 136, 229, 0.26), 0 0 0 2px rgba(30, 136, 229, 0.12), inset 0 1px 2px #ffffff;
+    }
+
+    .switch[data-gender="female"] .pearl {
+      border-color: rgba(236, 64, 122, 0.55);
+      box-shadow: 0 3px 11px rgba(236, 64, 122, 0.26), 0 0 0 2px rgba(236, 64, 122, 0.12), inset 0 1px 2px #ffffff;
+    }
+
+    .switch.is-switching .pearl { transform: translateX(var(--tx)) scale(1.16, 0.88); }
+
+    .pearl::before, .pearl::after {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+      border: 1.6px solid var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    .pearl::after { inset: -4px; border-width: 1.2px; }
+    .switch.is-switching .pearl::before { animation: waveRipple 0.58s ease-out; }
+    .switch.is-switching .pearl::after { animation: waveRippleDelayed 0.68s ease-out; }
+
+    @keyframes waveRipple { 0%{opacity:.85;transform:scale(.86)} 100%{opacity:0;transform:scale(1.78)} }
+    @keyframes waveRippleDelayed { 0%{opacity:0;transform:scale(.82)} 22%{opacity:.62} 100%{opacity:0;transform:scale(2.08)} }
+
+    .switch.is-switching .btn.is-active svg { transform: scale(1.08); }
+
+    .orbit-filter {
+      position: relative;
+      width: 42px; height: 42px;
+      padding: 2px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      background: linear-gradient(180deg, #ffffff, #eef5ff);
+      box-shadow: 0 4px 12px rgba(30, 80, 170, 0.15), inset 0 1px 2px #ffffff;
+      display: inline-grid; place-items: center;
+      cursor: pointer; flex-shrink: 0;
+      transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease;
+    }
+
+    .orbit-filter:hover { background: #ffffff; box-shadow: 0 5px 15px rgba(30, 80, 170, 0.20), inset 0 1px 2px #ffffff; }
+    .orbit-filter:active { transform: scale(0.94); }
+
+    .orbit-filter.active {
+      background: #ffffff;
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2.5px rgba(255, 255, 255, 0.90), 0 0 14px rgba(255, 255, 255, 0.75), 0 4px 12px rgba(13, 71, 161, 0.28);
+      transform: scale(1.06);
+    }
+
+    .orbit-filter svg { width: 100%; height: 100%; display: block; overflow: visible; }
+    .orbit-filter .of-track { fill: none; stroke-width: 2; transition: stroke .3s ease; }
+    .orbit-filter .of-spinner { transform-origin: 22px 22px; }
+    .orbit-filter .of-arc { fill: none; stroke-width: 2.4; stroke-linecap: round; }
+    .orbit-filter .of-core { transition: fill .3s ease, stroke .3s ease, stroke-width .3s ease, filter .3s ease; }
+
+    @keyframes orbitSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    .orbit-filter.is-active-state .of-track { stroke: rgba(16, 185, 129, 0.18); }
+    .orbit-filter.is-active-state .of-spinner { animation: orbitSpin 5.5s linear infinite; animation-direction: normal; }
+    .orbit-filter.is-active-state .of-arc { stroke: #10b981; stroke-dasharray: 24 76; filter: drop-shadow(0 0 3.5px rgba(16, 185, 129, 0.62)); }
+    .orbit-filter.is-active-state .of-arc.a2 { stroke-dashoffset: -50; opacity: 0.72; }
+    .orbit-filter.is-active-state .of-core { fill: #10b981; stroke: none; filter: drop-shadow(0 0 5px rgba(16, 185, 129, 0.85)); }
+
+    .orbit-filter.is-inactive-state .of-track { stroke: rgba(239, 68, 68, 0.38); stroke-dasharray: 3.6 3.6; }
+    .orbit-filter.is-inactive-state .of-spinner { animation: orbitSpin 9.5s linear infinite; animation-direction: reverse; opacity: 0.92; }
+    .orbit-filter.is-inactive-state .of-arc { stroke: #ef4444; stroke-dasharray: 14 86; filter: drop-shadow(0 0 3px rgba(239, 68, 68, 0.5)); }
+    .orbit-filter.is-inactive-state .of-arc.a2 { stroke-dashoffset: -43; opacity: 0.58; }
+    .orbit-filter.is-inactive-state .of-core { fill: none; stroke: #ef4444; stroke-width: 2; filter: drop-shadow(0 0 3px rgba(239, 68, 68, 0.45)); }
+
+    .filter-btn[data-filter="fav"] {
+      width: 42px; min-width: 42px; height: 42px;
+      padding: 0;
+      border: 0 !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      overflow: visible;
+      transition: transform .22s cubic-bezier(.34,1.56,.64,1);
+    }
+
+    .filter-btn[data-filter="fav"]:hover { background: transparent !important; border: 0 !important; box-shadow: none !important; transform: scale(1.08); }
+    .filter-btn[data-filter="fav"]:active { transform: scale(.92); }
+    .filter-btn[data-filter="fav"].active { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+    .filter-btn[data-filter="fav"].active .bar-star-stage {
+      filter: drop-shadow(0 0 6px rgba(255,255,255,.9)) drop-shadow(0 0 10px rgba(251,191,36,.55));
+    }
+
+    .bar-star-stage {
+      position: relative;
+      width: 38px; height: 38px;
+      display: grid; place-items: center;
+      pointer-events: none;
+      transition: filter .25s ease;
+    }
+
+    .bar-star-svg { width: 38px; height: 38px; display: block; overflow: visible; position: relative; z-index: 2; }
+
+    .bar-star-hollow {
+      fill: rgba(255, 255, 255, .24);
+      stroke: #ffffff;
+      stroke-width: 1.75;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 2px 4px rgba(10, 48, 120, .28));
+    }
+
+    .bar-star-gold {
+      fill: url(#goldMerged);
+      stroke: #d97706;
+      stroke-width: .72;
+      stroke-linejoin: round;
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: barCoreBreathe 2.4s ease-in-out infinite;
+    }
+
+    @keyframes barCoreBreathe {
+      0%,100% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(251,191,36,.65)); }
+      50% { transform: scale(1.07); filter: drop-shadow(0 0 5px rgba(251,191,36,1)); }
+    }
+
+    .grid-all-btn {
+      width: 34px; height: 28px; border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.80);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all .2s ease;
+      box-shadow: 0 2px 6px rgba(10,48,120,.14); padding: 0;
+    }
+    .grid-all-btn svg { width: 15px; height: 15px; stroke: #0369a1; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: stroke .2s ease, transform .2s ease; }
+    .grid-all-btn:hover { background: rgba(255, 255, 255, 0.98); }
+    .grid-all-btn.active { background: rgba(255, 255, 255, 0.98); border-color: #ffffff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.65), 0 3px 10px rgba(13, 71, 161, 0.28); }
+    .grid-all-btn.active svg { stroke: #1877F2; transform: scale(1.06); }
+
+    .customize-popover {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 320px;
+      max-height: 360px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
+      background: rgba(255, 255, 255, 0.98);
+      border: 1px solid #bfdbfe;
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 18px 40px rgba(10, 48, 120, 0.35), 0 0 0 4px rgba(255, 255, 255, 0.40);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(0.94);
+      transition: opacity .2s ease, transform .2s ease;
+      z-index: 40;
+    }
+    .customize-popover.open { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+    .customize-popover::-webkit-scrollbar { width: 4px; }
+    .customize-popover::-webkit-scrollbar-thumb { background: #bfdbfe; border-radius: 10px; }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e2eaf5;
+    }
+
+    .panel-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .panel-title .icon-dot {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1877F2, #60a5fa);
+      display: grid; place-items: center;
+      color: #fff;
+      font-size: 11px;
+      box-shadow: 0 3px 8px rgba(24,119,242,.45);
+    }
+
+    .panel-close {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: 1px solid #e2eaf5;
+      background: #f8fbff;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 700;
+      display: grid; place-items: center;
+      cursor: pointer;
+      padding: 0;
+      transition: all .2s ease;
+    }
+    .panel-close:hover { background: #fee2e2; border-color: #fecaca; color: #dc2626; }
+
+    .tabs {
+      display: flex;
+      gap: 5px;
+      padding: 3px;
+      background: #eef5ff;
+      border-radius: 10px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      color: #64748b;
+      cursor: pointer;
+      background: transparent;
+      border: 0;
+      transition: all .18s ease;
+    }
+    .tab.active {
+      background: #ffffff;
+      color: #1877F2;
+      box-shadow: 0 2px 6px rgba(24,119,242,.18);
+    }
+
+    .tab-content { display: flex; flex-direction: column; gap: 10px; }
+    .tab-content.hidden { display: none !important; }
+
+    .shape-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .shape-option {
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+      padding: 7px 6px; border-radius: 12px;
+      border: 1.5px solid #e2eaf5; background: #f8fbff;
+      cursor: pointer; transition: all .18s ease; min-width: 0;
+    }
+    .shape-option:hover { border-color: #93c5fd; background: #eff6ff; }
+    .shape-option.selected { border-color: #1877F2; background: #eff6ff; box-shadow: 0 0 0 2px rgba(24, 119, 242, 0.18); }
+    .shape-option svg { width: 28px; height: 28px; flex-shrink: 0; }
+    .shape-option span { font-size: 10px; font-weight: 800; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+    .font-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .font-option {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px;
+      padding: 8px 6px;
+      border-radius: 12px;
+      border: 1.5px solid #e2eaf5;
+      background: #f8fbff;
+      cursor: pointer;
+      transition: all .18s ease;
+      min-height: 54px;
+    }
+    .font-option:hover { border-color: #93c5fd; background: #eff6ff; }
+    .font-option.selected { border-color: #1877F2; background: #eff6ff; box-shadow: 0 0 0 2px rgba(24, 119, 242, 0.18); }
+
+    .font-option .sample {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.1;
+    }
+    .font-option .label {
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: .3px;
+    }
+
+    .font-option[data-font="tajawal"] .sample { font-family: 'Tajawal', sans-serif; font-weight: 700; }
+    .font-option[data-font="cairo"]   .sample { font-family: 'Cairo', sans-serif; font-weight: 800; }
+    .font-option[data-font="orbitron"] .sample { font-family: 'Orbitron', 'Tajawal', sans-serif; font-weight: 700; letter-spacing: 1px; font-size: 13px; }
+    .font-option[data-font="poppins"] .sample { font-family: 'Poppins', 'Tajawal', sans-serif; font-weight: 700; letter-spacing: .5px; }
+
+    .size-control {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: #f8fbff;
+      border: 1.5px solid #e2eaf5;
+    }
+    .size-control .size-label {
+      font-size: 10px;
+      font-weight: 800;
+      color: #1e293b;
+      white-space: nowrap;
+    }
+
+    .size-slider {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #93c5fd, #1877F2);
+      outline: none;
+      cursor: pointer;
+    }
+    .size-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px; height: 15px;
+      border-radius: 50%;
+      background: #1877F2;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(24,119,242,.55);
+      cursor: pointer;
+    }
+    .size-slider::-moz-range-thumb {
+      width: 15px; height: 15px;
+      border-radius: 50%;
+      background: #1877F2;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(24,119,242,.55);
+      cursor: pointer;
+    }
+
+    .size-val {
+      min-width: 40px;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 800;
+      color: #1877F2;
+      background: #eff6ff;
+      border-radius: 6px;
+      padding: 3px 5px;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <linearGradient id="goldFavCard" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fef3c7"/>
+        <stop offset="45%" stop-color="#fbbf24"/>
+        <stop offset="100%" stop-color="#d97706"/>
+      </linearGradient>
+
+      <linearGradient id="goldMerged" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fef3c7"/>
+        <stop offset="46%" stop-color="#fbbf24"/>
+        <stop offset="100%" stop-color="#d97706"/>
+      </linearGradient>
+
+      <linearGradient id="poleGold" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#fef3c7"/>
+        <stop offset="45%" stop-color="#fbbf24"/>
+        <stop offset="100%" stop-color="#b45309"/>
+      </linearGradient>
+      <radialGradient id="poleBall" cx="35%" cy="30%" r="70%">
+        <stop offset="0%" stop-color="#fef9c3"/>
+        <stop offset="45%" stop-color="#fbbf24"/>
+        <stop offset="100%" stop-color="#92400e"/>
+      </radialGradient>
+      <linearGradient id="moroccoRed" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#d42f36"/>
+        <stop offset="50%" stop-color="#c1272d"/>
+        <stop offset="100%" stop-color="#9c1b21"/>
+      </linearGradient>
+    </defs>
+
+    <symbol id="ic-male" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="8" r="3.4"/>
+        <path d="M5.6 19.5c0-3 2.9-5.1 6.4-5.1s6.4 2.1 6.4 5.1"/>
+      </g>
+    </symbol>
+
+    <symbol id="ic-female" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8.4 11.3c-.7-1.1-1-2.4-.8-3.7.4-1.9 1.8-3.2 4.4-3.2s4 1.3 4.4 3.2c.2 1.3-.1 2.6-.8 3.7"/>
+        <circle cx="12" cy="9.2" r="2.6"/>
+        <path d="M6 19.5c.3-2.7 2.5-4.4 6-4.4s5.7 1.7 6 4.4"/>
+      </g>
+    </symbol>
+  </svg>
+
+  <div class="outer-card">
+    <div class="radar-stage">
+
+      <button class="top-palette-btn" id="paletteBtn" title="تخصيص" aria-label="تخصيص">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3a9 9 0 0 0 0 18h1.5a2.5 2.5 0 0 0 0-5H13a2 2 0 0 1 0-4h4a4 4 0 0 0 4-4c0-2.76-4.03-5-9-5Z"/>
+          <circle cx="7.5" cy="10.5" r="1"/>
+          <circle cx="10.5" cy="7.5" r="1"/>
+          <circle cx="14.5" cy="7.5" r="1"/>
+          <circle cx="7.5" cy="14.5" r="1"/>
+        </svg>
+      </button>
+
+      <div class="track" id="track"></div>
+
+      <div class="filter-bar">
+        <button class="grid-all-btn active" data-filter="all" title="عرض الكل">
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+        </button>
+
+        <div class="switch" data-gender="male">
+          <span class="pearl"></span>
+          <button class="btn male is-active" type="button" aria-label="ذكر" data-filter="male">
+            <svg viewBox="0 0 24 24"><use href="#ic-male"></use></svg>
+          </button>
+          <button class="btn female" type="button" aria-label="بنت" data-filter="female">
+            <svg viewBox="0 0 24 24"><use href="#ic-female"></use></svg>
+          </button>
+        </div>
+
+        <button class="orbit-filter is-active-state" data-filter="active" title="نشط" aria-label="نشط">
+          <svg viewBox="0 0 44 44">
+            <circle class="of-track" cx="22" cy="22" r="15"/>
+            <g class="of-spinner">
+              <circle class="of-arc" cx="22" cy="22" r="15" pathLength="100"/>
+              <circle class="of-arc a2" cx="22" cy="22" r="15" pathLength="100"/>
+            </g>
+            <circle class="of-core" cx="22" cy="22" r="4.2"/>
+          </svg>
+        </button>
+
+        <button class="orbit-filter is-inactive-state" data-filter="inactive" title="غير نشط" aria-label="غير نشط">
+          <svg viewBox="0 0 44 44">
+            <circle class="of-track" cx="22" cy="22" r="15"/>
+            <g class="of-spinner">
+              <circle class="of-arc" cx="22" cy="22" r="15" pathLength="100"/>
+              <circle class="of-arc a2" cx="22" cy="22" r="15" pathLength="100"/>
+            </g>
+            <circle class="of-core" cx="22" cy="22" r="4.2"/>
+          </svg>
+        </button>
+
+        <button class="filter-btn" data-filter="fav" title="المفضلة" aria-label="المفضلة">
+          <span class="bar-star-stage">
+            <svg class="bar-star-svg" viewBox="0 0 44 44" aria-hidden="true">
+              <g transform="translate(22 22) scale(1.26) translate(-22 -19)">
+                <path class="bar-star-hollow"
+                      d="M22 5 Q24 5 25 8.4 L26.5 13.6 Q27 15.3 28.7 15.6 L33.8 16.3 Q37.3 16.8 34.7 19.3 L30.8 23.2 Q29.6 24.4 29.9 26.1 L30.8 31.2 Q31.4 34.6 28.3 32.7 L23.6 30 Q22 29 20.4 30 L15.7 32.7 Q12.6 34.6 13.2 31.2 L14.1 26.1 Q14.4 24.4 13.2 23.2 L9.3 19.3 Q6.7 16.8 10.2 16.3 L15.3 15.6 Q17 15.3 17.5 13.6 L19 8.4 Q20 5 22 5 Z"/>
+              </g>
+              <g transform="translate(22 22) scale(1.64 1.58) translate(-22 -22.95)">
+                <path class="bar-star-gold"
+                      d="M22 15.6 Q23 15.6 23.5 18 L24.3 20.8 Q24.7 21.7 25.5 21.9 L28.1 22.2 Q29.7 22.4 28.4 23.6 L26.4 25.5 Q25.7 26.2 25.9 27.1 L26.3 29.5 Q26.7 31.2 25.1 30.3 L22.6 28.7 Q22 28.3 21.4 28.7 L18.9 30.3 Q17.3 31.2 17.7 29.5 L18.1 27.1 Q18.3 26.2 17.6 25.5 L15.6 23.6 Q14.3 22.4 15.9 22.2 L18.5 21.9 Q19.3 21.7 19.7 20.8 L20.5 18 Q21 15.6 22 15.6 Z"/>
+              </g>
+            </svg>
+          </span>
+        </button>
+      </div>
+
+      <div class="customize-popover" id="customizePopover">
+
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="icon-dot">🎨</span>
+            <span>تخصيص</span>
+          </div>
+          <button class="panel-close" id="closePopoverBtn" title="إغلاق" aria-label="إغلاق">✕</button>
+        </div>
+
+        <div class="tabs">
+          <button class="tab active" data-tab="shape" type="button">الشكل</button>
+          <button class="tab" data-tab="text" type="button">النص</button>
+        </div>
+
+        <div class="tab-content" data-content="shape">
+          <div class="shape-grid">
+            <div class="shape-option selected" data-shape="petal">
+              <svg viewBox="0 0 100 100">
+                <path d="M50 10 C68 10 82 26 81 50 C80 74 66 90 50 90 C34 90 20 74 19 50 C18 26 32 10 50 10 Z"
+                      fill="#e0f2fe" stroke="#0284c7" stroke-width="5"/>
+              </svg>
+              <span>الافتراضي</span>
+            </div>
+
+            <div class="shape-option" data-shape="arch">
+              <svg viewBox="0 0 100 100">
+                <path d="M 50 10 C 74 10 88 22 88 38 V 62 C 88 78 74 90 50 90 C 26 90 12 78 12 62 V 38 C 12 22 26 10 50 10 Z"
+                      fill="#e0f2fe" stroke="#0284c7" stroke-width="5"/>
+              </svg>
+              <span>كبسولة (4)</span>
+            </div>
+
+            <div class="shape-option" data-shape="hex">
+              <svg viewBox="0 0 100 100">
+                <path d="M 50 10 Q 58 10 66 15 L 80 24 Q 90 31 90 43 V 57 Q 90 69 80 76 L 66 85 Q 58 90 50 90 Q 42 90 34 85 L 20 76 Q 10 69 10 57 V 43 Q 10 31 20 24 L 34 15 Q 42 10 50 10 Z"
+                      fill="#fce7f3" stroke="#db2777" stroke-width="5"/>
+              </svg>
+              <span>سداسي (5)</span>
+            </div>
+
+            <div class="shape-option" data-shape="staticPetal">
+              <svg viewBox="0 0 100 100">
+                <path d="M50 10 C68 10 82 26 81 50 C80 74 66 90 50 90 C34 90 20 74 19 50 C18 26 32 10 50 10 Z"
+                      fill="#f0fdf4" stroke="#10b981" stroke-width="5"/>
+                <circle cx="50" cy="10" r="5" fill="#10b981"/>
+              </svg>
+              <span>ثابت (بدون حركة)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-content hidden" data-content="text">
+          <div class="font-grid">
+            <div class="font-option selected" data-font="tajawal">
+              <span class="sample">أحمد</span>
+              <span class="label">Tajawal</span>
+            </div>
+
+            <div class="font-option" data-font="cairo">
+              <span class="sample">أحمد</span>
+              <span class="label">Cairo</span>
+            </div>
+
+            <div class="font-option" data-font="orbitron">
+              <span class="sample">Ahmed</span>
+              <span class="label">Orbitron</span>
+            </div>
+
+            <div class="font-option" data-font="poppins">
+              <span class="sample">Ahmed</span>
+              <span class="label">Poppins</span>
+            </div>
+          </div>
+
+          <div class="size-control">
+            <span class="size-label">الحجم</span>
+            <input type="range" class="size-slider" id="pillSizeSlider" min="10" max="16" step="1" value="10" aria-label="حجم الاسم">
+            <span class="size-val" id="pillSizeVal">10px</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SHAPES = {
+      petal: {
+        outer: 'M50 6 C72 6 89 26 88 50 C87 74 70 94 50 94 C30 94 13 74 12 50 C11 26 28 6 50 6 Z',
+        inner: 'M50 17 C66.5 17 79 31 78 50 C77 69 65 83 50 83 C35 83 23 69 22 50 C21 31 33.5 17 50 17 Z',
+        dur: 4.6,
+        isStatic: false
+      },
+      arch: {
+        path: 'M 50 6 C 76 6 92 19 92 36 V 64 C 92 81 76 94 50 94 C 24 94 8 81 8 64 V 36 C 8 19 24 6 50 6 Z',
+        outerScale: 0.96, innerScale: 0.68, imgScale: 0.64, dur: 4.7, isStatic: false
+      },
+      hex: {
+        path: 'M 50 6 Q 58 6 66 11 L 82 21 Q 94 29 94 42 V 58 Q 94 71 82 79 L 66 89 Q 58 94 50 94 Q 42 94 34 89 L 18 79 Q 6 71 6 58 V 42 Q 6 29 18 21 L 34 11 Q 42 6 50 6 Z',
+        outerScale: 0.96, innerScale: 0.68, imgScale: 0.64, dur: 4.9, isStatic: false
+      },
+      staticPetal: {
+        outer: 'M50 6 C72 6 89 26 88 50 C87 74 70 94 50 94 C30 94 13 74 12 50 C11 26 28 6 50 6 Z',
+        inner: 'M50 17 C66.5 17 79 31 78 50 C77 69 65 83 50 83 C35 83 23 69 22 50 C21 31 33.5 17 50 17 Z',
+        dur: 0, isStatic: true
+      }
+    };
+
+    const FONTS = ['tajawal', 'cairo', 'orbitron', 'poppins'];
+
+    const users = [
+      { id: 1, name: '', gender: 'male',   active: true,  fav: true,  img: 'https://i.pravatar.cc/150?img=11' },
+      { id: 2, name: '', gender: 'female', active: false, fav: false, img: 'https://i.pravatar.cc/150?img=5' },
+      { id: 3, name: '', gender: 'male',   active: true,  fav: false, img: 'https://i.pravatar.cc/150?img=12' },
+      { id: 4, name: '', gender: 'female', active: true,  fav: true,  img: 'https://i.pravatar.cc/150?img=9' },
+      { id: 5, name: '', gender: 'male',   active: false, fav: false, img: 'https://i.pravatar.cc/150?img=13' },
+      { id: 6, name: '', gender: 'female', active: true,  fav: false, img: 'https://i.pravatar.cc/150?img=10' }
+    ];
+
+    let currentFilter = 'all';
+    let currentShape = 'petal';
+    let currentFont = 'tajawal';
+    let currentPillSize = 10;
+    let favPulseId = null;
+    let favPulseTimer = null;
+
+    const track = document.getElementById('track');
+    const filterControls = document.querySelectorAll('.filter-btn, .grid-all-btn, .orbit-filter');
+    const sw = document.querySelector('.switch');
+    const swBtns = sw.querySelectorAll('.btn');
+    const paletteBtn = document.getElementById('paletteBtn');
+    const popover = document.getElementById('customizePopover');
+    const shapeOptions = document.querySelectorAll('.shape-option');
+    const fontOptions = document.querySelectorAll('.font-option');
+    const tabs = document.querySelectorAll('.tab');
+    const tabContents = document.querySelectorAll('.tab-content');
+    const closePopoverBtn = document.getElementById('closePopoverBtn');
+    const pillSizeSlider = document.getElementById('pillSizeSlider');
+    const pillSizeVal = document.getElementById('pillSizeVal');
+
+    function moroccoFlagSVG() {
+      return `
+        <svg viewBox="0 0 38 24" preserveAspectRatio="xMidYMid meet">
+          <rect x="33.2" y="2.5" width="1.6" height="19.5" rx="0.8" fill="url(#poleGold)"/>
+          <circle cx="34" cy="2.2" r="1.7" fill="url(#poleBall)"/>
+          <circle cx="33.5" cy="1.75" r="0.55" fill="#ffffff" opacity=".7"/>
+          <rect x="33.5" y="4.5" width="0.55" height="9" rx="0.28" fill="#ffffff" opacity=".5">
+            <animate attributeName="opacity"
+              dur="2.8s" begin="-1.4s" repeatCount="indefinite"
+              values="0.30;0.85;0.30" calcMode="spline"
+              keyTimes="0;0.5;1" keySplines="0.4 0 0.6 1; 0.4 0 0.6 1"/>
+          </rect>
+          <path fill="url(#moroccoRed)">
+            <animate attributeName="d"
+              dur="2.6s" begin="-1.4s" repeatCount="indefinite"
+              calcMode="spline" keyTimes="0;0.25;0.5;0.75;1"
+              keySplines="0.4 0 0.6 1; 0.4 0 0.6 1; 0.4 0 0.6 1; 0.4 0 0.6 1"
+              values="
+                M8 2.4 Q11 2.83 14 3.54 Q17 4.20 20 4.56 Q23 4.64 26 4.42 Q30 4.08 33.2 4 L33.2 20 Q30 20.08 26 20.42 Q23 20.64 20 20.56 Q17 20.20 14 19.54 Q11 18.83 8 18.4 Z;
+                M8 4 Q11 3.21 14 2.88 Q17 3.00 20 3.42 Q23 3.88 26 4.17 Q30 4.19 33.2 4 L33.2 20 Q30 20.19 26 20.17 Q23 19.88 20 19.42 Q17 19.00 14 18.88 Q11 19.21 8 20 Z;
+                M8 5.6 Q11 5.17 14 4.46 Q17 3.80 20 3.41 Q23 3.36 26 3.58 Q30 3.92 33.2 4 L33.2 20 Q30 19.92 26 19.58 Q23 19.36 20 19.41 Q17 19.80 14 20.46 Q11 21.17 8 21.6 Z;
+                M8 4 Q11 4.79 14 5.12 Q17 5.00 20 4.58 Q23 4.12 26 3.83 Q30 3.81 33.2 4 L33.2 20 Q30 19.81 26 19.83 Q23 20.12 20 20.58 Q17 21.00 14 21.12 Q11 20.79 8 20 Z;
+                M8 2.4 Q11 2.83 14 3.54 Q17 4.20 20 4.56 Q23 4.64 26 4.42 Q30 4.08 33.2 4 L33.2 20 Q30 20.08 26 20.42 Q23 20.64 20 20.56 Q17 20.20 14 19.54 Q11 18.83 8 18.4 Z
+              "/>
+          </path>
+          <g>
+            <animateTransform attributeName="transform" type="translate"
+              dur="2.6s" begin="-1.4s" repeatCount="indefinite"
+              calcMode="spline" keyTimes="0;0.25;0.5;0.75;1"
+              keySplines="0.4 0 0.6 1; 0.4 0 0.6 1; 0.4 0 0.6 1; 0.4 0 0.6 1"
+              values="0 0.58; 0 -0.49; 0 -0.60; 0 0.49; 0 0.58"/>
+            <path d="M20.6 8.2 L23.07 15.8 L16.61 11.1 L24.59 11.1 L18.13 15.8 Z"
+              fill="none" stroke="#006233" stroke-width="1.2"
+              stroke-linejoin="round" stroke-linecap="round"/>
+          </g>
+          <path d="M8 2.4 Q11 2.83 14 3.54 Q17 4.20 20 4.56 Q23 4.64 26 4.42 Q30 4.08 33.2 4"
+            fill="none" stroke="#ffffff" stroke-width=".45" opacity=".30">
+            <animate attributeName="d"
+              dur="2.6s" begin="-1.4s" repeatCount="indefinite"
+              calcMode="spline" keyTimes="0;0.25;0.5;0.75;1"
+              keySplines="0.4 0 0.6 1; 0.4 0 0.6 1; 0.4 0 0.6 1; 0.4 0 0.6 1"
+              values="
+                M8 2.4 Q11 2.83 14 3.54 Q17 4.20 20 4.56 Q23 4.64 26 4.42 Q30 4.08 33.2 4;
+                M8 4 Q11 3.21 14 2.88 Q17 3.00 20 3.42 Q23 3.88 26 4.17 Q30 4.19 33.2 4;
+                M8 5.6 Q11 5.17 14 4.46 Q17 3.80 20 3.41 Q23 3.36 26 3.58 Q30 3.92 33.2 4;
+                M8 4 Q11 4.79 14 5.12 Q17 5.00 20 4.58 Q23 4.12 26 3.83 Q30 3.81 33.2 4;
+                M8 2.4 Q11 2.83 14 3.54 Q17 4.20 20 4.56 Q23 4.64 26 4.42 Q30 4.08 33.2 4
+              "/>
+          </path>
+        </svg>
+      `;
+    }
+
+    function statusRadioSVG(isActive) {
+      if (isActive) {
+        return `
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle class="dot-g" cx="12" cy="12" r="2"/>
+            <path class="wave-g" d="M8 8a6 6 0 0 0 0 8"/>
+            <path class="wave-g" d="M16 8a6 6 0 0 1 0 8"/>
+            <path class="wave-g" d="M5 5a10 10 0 0 0 0 14"/>
+            <path class="wave-g" d="M19 5a10 10 0 0 1 0 14"/>
+          </svg>
+        `;
+      }
+      return `
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle class="dot-r" cx="12" cy="12" r="2"/>
+          <path class="wave-r" d="M8 8a6 6 0 0 0 0 8"/>
+          <path class="wave-r" d="M16 8a6 6 0 0 1 0 8"/>
+          <path class="wave-r" d="M5 5a10 10 0 0 0 0 14"/>
+          <path class="wave-r" d="M19 5a10 10 0 0 1 0 14"/>
+          <path class="slash-r" d="M4 4l16 16"/>
+        </svg>
+      `;
+    }
+
+    function render() {
+      const cfg = SHAPES[currentShape];
+      const isPetal = currentShape === 'petal' || currentShape === 'staticPetal';
+      const isStatic = cfg.isStatic;
+
+      let list = users;
+      if (currentFilter === 'male') list = users.filter(u => u.gender === 'male');
+      if (currentFilter === 'female') list = users.filter(u => u.gender === 'female');
+      if (currentFilter === 'active') list = users.filter(u => u.active);
+      if (currentFilter === 'inactive') list = users.filter(u => !u.active);
+      if (currentFilter === 'fav') list = users.filter(u => u.fav);
+
+      track.innerHTML = list.map(u => {
+        const uid = `${currentShape}-${u.id}`;
+        const outerPath = isPetal ? cfg.outer : cfg.path;
+        const innerPath = isPetal ? cfg.inner : cfg.path;
+        const clipTransform = isPetal ? '' : `transform="translate(50 50) scale(${cfg.imgScale}) translate(-50 -50)"`;
+        const innerTransform = isPetal ? '' : `transform="translate(50 50) scale(${cfg.innerScale}) translate(-50 -50)"`;
+        const outerTransform = isPetal ? '' : `transform="translate(50 50) scale(${cfg.outerScale}) translate(-50 -50)"`;
+
+        return `
+          <div class="person-card ${u.fav ? 'is-fav' : ''}"
+               data-gender="${u.gender}"
+               data-active="${u.active}"
+               data-static="${isStatic ? 'true' : 'false'}">
+
+            <div class="card-flag">${moroccoFlagSVG()}</div>
+
+            <button class="fav-btn ${u.fav ? 'is-fav' : ''} ${u.fav && favPulseId === u.id ? 'is-popping' : ''}"
+                    onclick="toggleFav(${u.id}, event)"
+                    title="${u.fav ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path class="fav-sp-main"
+                      d="M11 4 C11.5 9 14.5 12 19.5 12.5
+                         C14.5 13 11.5 16 11 21
+                         C10.5 16 7.5 13 2.5 12.5
+                         C7.5 12 10.5 9 11 4 Z"/>
+                <path class="fav-sp-small"
+                      d="M19.5 2 C19.7 3.8 20.7 4.8 22.5 5
+                         C20.7 5.2 19.7 6.2 19.5 8
+                         C19.3 6.2 18.3 5.2 16.5 5
+                         C18.3 4.8 19.3 3.8 19.5 2 Z"/>
+                <circle class="fav-dust d1" cx="3.4" cy="3.8" r="1.15"/>
+                <circle class="fav-dust d2" cx="3.2" cy="20" r="1"/>
+                <circle class="fav-dust d3" cx="21.4" cy="20.2" r=".9"/>
+              </svg>
+            </button>
+
+            <div class="orbit-wrap" onclick="toggleActive(${u.id})">
+              <svg class="petal-svg" viewBox="0 0 100 100">
+                <defs>
+                  <clipPath id="clip-${uid}">
+                    <path d="${innerPath}" ${clipTransform}/>
+                  </clipPath>
+                  <linearGradient id="maleGrad-${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#ffffff"/>
+                    <stop offset="28%" stop-color="#7dd3fc"/>
+                    <stop offset="58%" stop-color="#1d4ed8"/>
+                    <stop offset="82%" stop-color="#93c5fd"/>
+                    <stop offset="100%" stop-color="#0284c7"/>
+                  </linearGradient>
+                  <linearGradient id="femaleGrad-${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#ffffff"/>
+                    <stop offset="28%" stop-color="#f9a8d4"/>
+                    <stop offset="58%" stop-color="#be185d"/>
+                    <stop offset="82%" stop-color="#fbcfe8"/>
+                    <stop offset="100%" stop-color="#db2777"/>
+                  </linearGradient>
+                </defs>
+
+                <image href="${u.img}" x="0" y="0" width="100" height="100"
+                       preserveAspectRatio="xMidYMid slice" clip-path="url(#clip-${uid})"/>
+
+                <g ${innerTransform}>
+                  <path class="white-gap" d="${innerPath}"/>
+                  <path class="gender-rim" d="${innerPath}" stroke="url(#${u.gender}Grad-${uid})"/>
+                </g>
+
+                <g class="orbit-layer"
+                   data-dur="${isStatic ? 0 : (u.active ? cfg.dur : cfg.dur * 2.3)}"
+                   data-reverse="${u.active ? '1' : '-1'}"
+                   data-static="${isStatic ? 'true' : 'false'}"
+                   ${outerTransform}>
+                  <path class="orbit-base" d="${outerPath}"/>
+                  <path class="orbit-arc" d="${outerPath}" pathLength="100"/>
+                  <circle class="dot-head" cx="50" cy="6" r="4.4"/>
+                </g>
+              </svg>
+            </div>
+
+            <span class="status-radio">${statusRadioSVG(u.active)}</span>
+            <span class="gender-pill ${u.gender} font-${currentFont}">${u.name}</span>
+            <span class="status-text"></span>
+            <span class="person-name"></span>
+          </div>
+        `;
+      }).join('');
+
+      track.querySelectorAll('.orbit-layer').forEach(g => {
+        const basePath = g.querySelector('.orbit-base');
+        g._basePath = basePath;
+        g._len = basePath.getTotalLength();
+        g._dot = g.querySelector('.dot-head');
+        g._t = 0;
+      });
+    }
+
+    function toggleFav(id, event) {
+      event.stopPropagation();
+      const u = users.find(x => x.id === id);
+      if (!u) return;
+      u.fav = !u.fav;
+      favPulseId = u.fav ? id : null;
+      clearTimeout(favPulseTimer);
+      if (u.fav) favPulseTimer = setTimeout(() => { favPulseId = null; }, 520);
+      render();
+    }
+
+    function toggleActive(id) { const u = users.find(x => x.id === id); if (u) { u.active = !u.active; render(); } }
+
+    filterControls.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterControls.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        render();
+      });
+    });
+
+    swBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const gender = btn.classList.contains('male') ? 'male' : 'female';
+        const alreadyActive = btn.classList.contains('is-active');
+        const alreadyFiltered = currentFilter === gender;
+        if (alreadyActive && alreadyFiltered) return;
+        swBtns.forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        sw.dataset.gender = gender;
+        if (!alreadyActive) {
+          sw.classList.remove('is-switching');
+          void sw.offsetWidth;
+          sw.classList.add('is-switching');
+          clearTimeout(sw._timer);
+          sw._timer = setTimeout(() => sw.classList.remove('is-switching'), 700);
+        }
+        filterControls.forEach(b => b.classList.remove('active'));
+        currentFilter = gender;
+        render();
+      });
+    });
+
+    paletteBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      popover.classList.toggle('open');
+      paletteBtn.classList.toggle('active');
+    });
+
+    closePopoverBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      popover.classList.remove('open');
+      paletteBtn.classList.remove('active');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!popover.contains(e.target) && !paletteBtn.contains(e.target)) {
+        popover.classList.remove('open');
+        paletteBtn.classList.remove('active');
+      }
+    });
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const name = tab.dataset.tab;
+        tabs.forEach(t => t.classList.toggle('active', t === tab));
+        tabContents.forEach(c => {
+          c.classList.toggle('hidden', c.dataset.content !== name);
+        });
+      });
+    });
+
+    shapeOptions.forEach(opt => {
+      opt.addEventListener('click', (e) => {
+        e.stopPropagation();
+        currentShape = opt.dataset.shape;
+        shapeOptions.forEach(o => o.classList.toggle('selected', o === opt));
+        render();
+        saveSettings();
+      });
+    });
+
+    fontOptions.forEach(opt => {
+      opt.addEventListener('click', (e) => {
+        e.stopPropagation();
+        currentFont = opt.dataset.font;
+        fontOptions.forEach(o => o.classList.toggle('selected', o === opt));
+        applyFontToPills();
+        saveSettings();
+      });
+    });
+
+    function applyFontToPills() {
+      document.querySelectorAll('.gender-pill').forEach(pill => {
+        FONTS.forEach(f => pill.classList.remove('font-' + f));
+        pill.classList.add('font-' + currentFont);
+      });
+    }
+
+    function applyPillSize(size) {
+      size = Math.max(10, Math.min(16, parseInt(size, 10) || 10));
+      currentPillSize = size;
+      document.documentElement.style.setProperty('--pill-size', size + 'px');
+      if (pillSizeVal) pillSizeVal.textContent = size + 'px';
+      if (pillSizeSlider) pillSizeSlider.value = size;
+      saveSettings();
+    }
+
+    pillSizeSlider.addEventListener('input', (e) => applyPillSize(e.target.value));
+    ['click', 'mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(evt => {
+      pillSizeSlider.addEventListener(evt, e => e.stopPropagation());
+    });
+
+    function saveSettings() {
+      try {
+        localStorage.setItem('kg_shape', currentShape);
+        localStorage.setItem('kg_font', currentFont);
+        localStorage.setItem('kg_size', String(currentPillSize));
+      } catch {}
+    }
+
+    function loadSettings() {
+      try {
+        const s = localStorage.getItem('kg_shape');
+        if (s && SHAPES[s]) currentShape = s;
+
+        const f = localStorage.getItem('kg_font');
+        if (f && FONTS.includes(f)) currentFont = f;
+
+        const z = parseInt(localStorage.getItem('kg_size') || '10', 10);
+        if (z >= 10 && z <= 16) currentPillSize = z;
+      } catch {}
+    }
+
+    let last = performance.now();
+    function animate(now) {
+      const dt = (now - last) / 1000;
+      last = now;
+      document.querySelectorAll('.orbit-layer').forEach(g => {
+        if (g.dataset.static === 'true') return;
+        if (!g._basePath || !g._len) return;
+        const dur = parseFloat(g.dataset.dur) || 4.6;
+        if (dur <= 0) return;
+        const dir = parseFloat(g.dataset.reverse) || 1;
+        g._t = (g._t + (dt / dur) * dir) % 1;
+        if (g._t < 0) g._t += 1;
+        const pt = g._basePath.getPointAtLength(g._t * g._len);
+        g._dot.setAttribute('cx', pt.x);
+        g._dot.setAttribute('cy', pt.y);
+      });
+      requestAnimationFrame(animate);
+    }
+
+    loadSettings();
+
+    shapeOptions.forEach(o => o.classList.toggle('selected', o.dataset.shape === currentShape));
+    fontOptions.forEach(o => o.classList.toggle('selected', o.dataset.font === currentFont));
+    applyPillSize(currentPillSize);
+
+    render();
+    requestAnimationFrame(animate);
+
+    window.toggleFav = toggleFav;
+    window.toggleActive = toggleActive;
+  </script>
+</body>
+</html>
