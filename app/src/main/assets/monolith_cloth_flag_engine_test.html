@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MONOLITH Cloth Flag Engine — Local Verification</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;padding:24px;background:#10151d;color:#edf2f7;font:15px/1.5 system-ui,sans-serif}
+    main{max-width:980px;margin:auto}
+    h1{font-size:22px;margin:0 0 8px}
+    p{color:#aeb9c8;margin:0 0 18px}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+    button{border:1px solid #526174;border-radius:9px;background:#202b39;color:#fff;padding:10px 16px;font:inherit}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+    .case{background:#1a2330;border:1px solid #334155;border-radius:14px;padding:16px;min-width:0}
+    .case h2{font-size:16px;margin:0 0 12px}
+    .flag-slot{width:100%;height:180px;display:flex;align-items:center;justify-content:center;background:#0c1118;border-radius:8px;overflow:hidden}
+    .flag-slot .mcfe-flag{max-width:100%;max-height:100%}
+    .status{font:12px/1.5 ui-monospace,monospace;color:#9fb2c8;margin-top:10px;overflow-wrap:anywhere}
+    #summary{margin-top:18px;padding:12px;border:1px solid #334155;border-radius:10px;color:#b8c8da}
+  </style>
+  <script src="./elements.flagmeister.min.js"></script>
+  <script src="./monolith_cloth_flag_engine.js"></script>
+</head>
+<body>
+<main>
+  <h1>MONOLITH — Universal Cloth Flag Engine</h1>
+  <p>Local-only diagnostic page. Every country below uses the same SVG extraction, Canvas mesh, motion cycle, and lighting pipeline.</p>
+  <div class="controls">
+    <button id="pause" type="button">Pause all</button>
+    <button id="resume" type="button">Resume all</button>
+    <button id="restart" type="button">Recreate flags</button>
+  </div>
+  <section class="grid" id="cases">
+    <article class="case"><h2>Morocco (MA)</h2><div class="flag-slot" data-code="ma"></div><div class="status" id="status-ma">Loading…</div></article>
+    <article class="case"><h2>Algeria (DZ)</h2><div class="flag-slot" data-code="dz"></div><div class="status" id="status-dz">Loading…</div></article>
+    <article class="case"><h2>Tunisia (TN)</h2><div class="flag-slot" data-code="tn"></div><div class="status" id="status-tn">Loading…</div></article>
+    <article class="case"><h2>Japan (JP)</h2><div class="flag-slot" data-code="jp"></div><div class="status" id="status-jp">Loading…</div></article>
+    <article class="case"><h2>France (FR)</h2><div class="flag-slot" data-code="fr"></div><div class="status" id="status-fr">Loading…</div></article>
+  </section>
+  <div id="summary" role="status">Starting local engine…</div>
+</main>
+<script>
+(function(){
+  "use strict";
+  var slots=Array.prototype.slice.call(document.querySelectorAll(".flag-slot"));
+  var summary=document.getElementById("summary");
+  function mountAll(){
+    slots.forEach(function(slot){
+      var code=slot.getAttribute("data-code");
+      MonolithClothFlagEngine.destroy(slot);
+      document.getElementById("status-"+code).textContent="Extracting local SVG…";
+      try{
+        var node=MonolithClothFlagEngine.mount(slot,code,{width:320,height:180,label:"Flag "+code.toUpperCase()});
+        var started=performance.now();
+        var check=setInterval(function(){
+          if(node.getAttribute("data-error")==="true"){
+            clearInterval(check);
+            document.getElementById("status-"+code).textContent="ERROR — SVG decode failed; inspect console.";
+          }else if(node.querySelector("canvas") && performance.now()-started>800){
+            clearInterval(check);
+            document.getElementById("status-"+code).textContent="Canvas active · shared 2.6s motion pipeline";
+          }
+        },100);
+      }catch(error){
+        document.getElementById("status-"+code).textContent="ERROR — "+error.message;
+      }
+    });
+    summary.textContent="Mounted "+slots.length+" country flags through the same engine. Check each status and the rendered motion.";
+  }
+  document.getElementById("pause").addEventListener("click",function(){
+    MonolithClothFlagEngine.setMotion(document.getElementById("cases"),false);
+    summary.textContent="Motion paused for all mounted flags.";
+  });
+  document.getElementById("resume").addEventListener("click",function(){
+    MonolithClothFlagEngine.setMotion(document.getElementById("cases"),true);
+    summary.textContent="Motion resumed for all mounted flags.";
+  });
+  document.getElementById("restart").addEventListener("click",mountAll);
+  if(!window.MonolithClothFlagEngine){summary.textContent="ERROR — engine script did not load.";return;}
+  mountAll();
+})();
+</script>
+</body>
+</html>
