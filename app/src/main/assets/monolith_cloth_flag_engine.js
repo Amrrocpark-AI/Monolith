@@ -65,12 +65,13 @@
   // Canonical cloth profile sampled from the original MONOLITH Morocco keyframes.
   // It is normalized and applied identically to every country's SVG artwork.
   var WAVE_X = [0, .1190, .2381, .3571, .4762, .5952, .7143, .8730, 1];
+  // Each row stores the original quadratic control/end-point offsets in viewBox units.
   var WAVE_KEYS = [
-    [-1.6, -1.1, -.46, .125, .56, .565, .42, .1225, 0],
-    [0, -.675, -1.12, -.925, -.58, -.1625, .17, .1274, 0],
-    [1.6, 1.1, .46, -.1325, -.59, -.5725, -.42, -.1225, 0],
-    [0, .675, 1.12, .925, .58, .1625, -.17, -.1274, 0],
-    [-1.6, -1.1, -.46, .125, .56, .565, .42, .1225, 0]
+    [-1.6, -1.17, -.46, .20, .56, .64, .42, .08, 0],
+    [0, -.79, -1.12, -1, -.58, -.12, .17, .19, 0],
+    [1.6, 1.17, .46, -.20, -.59, -.64, -.42, -.08, 0],
+    [0, .79, 1.12, 1, .58, .12, -.17, -.19, 0],
+    [-1.6, -1.17, -.46, .20, .56, .64, .42, .08, 0]
   ];
 
   function cubicBezier(t, p1, p2) {
@@ -91,13 +92,14 @@
   function sampleClothDisplacement(nx, phase) {
     var segment = Math.min(3, Math.floor(phase * 4));
     var local = originalEase((phase - segment * .25) * 4);
-    var column = 0;
-    while (column < WAVE_X.length - 2 && nx > WAVE_X[column + 1]) column++;
-    var span = WAVE_X[column + 1] - WAVE_X[column];
-    var across = span > 0 ? Math.max(0, Math.min(1, (nx - WAVE_X[column]) / span)) : 0;
-    var from = WAVE_KEYS[segment][column] * (1 - local) + WAVE_KEYS[segment + 1][column] * local;
-    var to = WAVE_KEYS[segment][column + 1] * (1 - local) + WAVE_KEYS[segment + 1][column + 1] * local;
-    return from * (1 - across) + to * across;
+    var start = segment * 2;
+    var span = WAVE_X[start + 2] - WAVE_X[start];
+    var t = span > 0 ? Math.max(0, Math.min(1, (nx - WAVE_X[start]) / span)) : 0;
+    var from = WAVE_KEYS[segment].map(function (value, index) {
+      return value * (1 - local) + WAVE_KEYS[segment + 1][index] * local;
+    });
+    var u = 1 - t;
+    return u * u * from[start] + 2 * u * t * from[start + 1] + t * t * from[start + 2];
   }
 
   function point(x, y, phase, width, height) {
