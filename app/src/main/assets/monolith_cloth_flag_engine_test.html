@@ -58,9 +58,16 @@
           if(node.getAttribute("data-error")==="true"){
             clearInterval(check);
             document.getElementById("status-"+code).textContent="ERROR — SVG decode failed; inspect console.";
-          }else if(node.querySelector("canvas") && performance.now()-started>800){
+          }else if(node.querySelector("canvas") && performance.now()-started>1000){
+            var canvas=node.querySelector("canvas");
+            var context=canvas.getContext("2d");
+            var pixels=context.getImageData(0,0,canvas.width,canvas.height).data;
+            var visible=false;
+            for(var p=3;p<pixels.length;p+=4){if(pixels[p]>0){visible=true;break;}}
             clearInterval(check);
-            document.getElementById("status-"+code).textContent="Canvas active · shared 2.6s motion pipeline";
+            document.getElementById("status-"+code).textContent=visible
+              ?"PASS — rendered pixels · shared 2.6s motion pipeline"
+              :"FAIL — canvas exists but contains no rendered pixels";
           }
         },100);
       }catch(error){
