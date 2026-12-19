@@ -54,20 +54,45 @@
       try{
         var node=MonolithClothFlagEngine.mount(slot,code,{width:320,height:200,label:"Flag "+code.toUpperCase()});
         var started=performance.now();
+        var firstHash=null;
+        var firstHashAt=0;
         var check=setInterval(function(){
           if(node.getAttribute("data-error")==="true"){
             clearInterval(check);
             document.getElementById("status-"+code).textContent="ERROR — SVG decode failed; inspect console.";
-          }else if(node.querySelector("canvas") && performance.now()-started>1000){
-            var canvas=node.querySelector("canvas");
-            var context=canvas.getContext("2d");
-            var pixels=context.getImageData(0,0,canvas.width,canvas.height).data;
-            var visible=false;
-            for(var p=3;p<pixels.length;p+=4){if(pixels[p]>0){visible=true;break;}}
+            return;
+          }
+          var canvas=node.querySelector("canvas");
+          if(!canvas || performance.now()-started<900) return;
+          var context=canvas.getContext("2d");
+          var pixels=context.getImageData(0,0,canvas.width,canvas.height).data;
+          var visible=false;
+          var hash=2166136261;
+          for(var p=0;p<pixels.length;p+=40){
+            if(pixels[p+3]>0) visible=true;
+            hash=Math.imul(hash^pixels[p],16777619);
+            hash=Math.imul(hash^pixels[p+1],16777619);
+            hash=Math.imul(hash^pixels[p+2],16777619);
+          }
+          if(!visible){
+            if(performance.now()-started>3000){
+              clearInterval(check);
+              document.getElementById("status-"+code).textContent="FAIL — canvas contains no rendered pixels";
+            }
+            return;
+          }
+          if(firstHash===null){
+            firstHash=hash;
+            firstHashAt=performance.now();
+            document.getElementById("status-"+code).textContent="Checking animated cloth…";
+            return;
+          }
+          if(hash!==firstHash && performance.now()-firstHashAt>=350){
             clearInterval(check);
-            document.getElementById("status-"+code).textContent=visible
-              ?"PASS — rendered pixels · shared 2.6s motion pipeline"
-              :"FAIL — canvas exists but contains no rendered pixels";
+            document.getElementById("status-"+code).textContent="PASS — moving rendered pixels · shared 2.6s original motion";
+          }else if(performance.now()-started>4000){
+            clearInterval(check);
+            document.getElementById("status-"+code).textContent="FAIL — rendered flag did not visibly animate";
           }
         },100);
       }catch(error){
