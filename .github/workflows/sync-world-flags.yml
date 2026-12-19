@@ -2,6 +2,11 @@ name: MONOLITH - Sync Offline World Flags
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/sync-world-flags.yml
 
 permissions:
   contents: write
