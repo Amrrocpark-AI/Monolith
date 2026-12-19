@@ -134,6 +134,7 @@
     if (!target || !target.appendChild) throw new TypeError("MCFE: target must be a DOM element");
     var code = String(countryCode || "ma").toLowerCase();
     if (!/^[a-z]{2}$/.test(code)) throw new TypeError("MCFE: expected a two-letter country code");
+    var sourceSvg = makeSourceSvg(code);
     addStyles();
     destroy(target);
     var opts = options || {};
@@ -158,7 +159,7 @@
     wrapper.appendChild(canvas);
     var state = { canvas: canvas, ctx: ctx, running: true, startedAt: performance.now(), phaseOffset: 0, frame: 0, image: null };
     active.set(wrapper, state);
-    imageFromSvg(makeSourceSvg(code)).then(function (image) {
+    imageFromSvg(sourceSvg).then(function (image) {
       if (!active.has(wrapper) || active.get(wrapper) !== state) return;
       state.image = image;
       if (state.running) {
