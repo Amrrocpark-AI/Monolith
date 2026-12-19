@@ -1255,33 +1255,30 @@
       if (typeof flagElement.svg !== 'function') return moroccoFlagSVG();
 
       const sourceSvg = flagElement.svg();
-      const parsedSvg = new DOMParser().parseFromString(sourceSvg, 'image/svg+xml');
-      const artworkGroup = parsedSvg.documentElement.querySelector('g g[clip-path]');
-      if (!artworkGroup || parsedSvg.querySelector('parsererror')) return moroccoFlagSVG();
+      if (!sourceSvg || !sourceSvg.includes('<svg')) return moroccoFlagSVG();
 
       const originalSvg = moroccoFlagSVG();
-      const clothMatch = originalSvg.match(/<path fill="url\(#moroccoRed\)">[\s\S]*?<\/path>/);
+      const clothMatch = originalSvg.match(/<path fill="url\\(#moroccoRed\\)">[\\s\\S]*?<\\/path>/);
       if (!clothMatch) return moroccoFlagSVG();
+
+      let encodedSvg;
+      try {
+        encodedSvg = 'data:image/svg+xml;base64,' +
+          btoa(unescape(encodeURIComponent(sourceSvg)));
+      } catch (error) {
+        return moroccoFlagSVG();
+      }
 
       const safeId = 'country-cloth-' + String(instanceId || 'flag').replace(/[^a-zA-Z0-9_-]/g, '-');
       const animatedCloth = clothMatch[0].replace('<path fill="url(#moroccoRed)">', '<path fill="#ffffff">');
-      let artwork = artworkGroup.innerHTML;
-
-      artwork = artwork
-        .replace(/\bid=(['"])([^'"]+)\1/g, function (_, quote, id) {
-          return 'id=' + quote + safeId + '-' + id + quote;
-        })
-        .replace(/url\(#([^)]+)\)/g, 'url(#' + safeId + '-$1)')
-        .replace(/(href|xlink:href)=(['"])#([^'"]+)\2/g, '$1=$2#' + safeId + '-$3$2');
-
-      const countryArtwork = '<defs><clipPath id="' + safeId + '-cloth" clipPathUnits="userSpaceOnUse">' +
+      const countryArtwork =
+        '<defs><clipPath id="' + safeId + '-cloth" clipPathUnits="userSpaceOnUse">' +
         animatedCloth + '</clipPath></defs>' +
-        '<g clip-path="url(#' + safeId + '-cloth)" transform="translate(8 2.4) scale(0.039375 0.04)">' +
-        artwork + '</g>';
+        '<image x="8" y="2.4" width="25.2" height="19.2" ' +
+        'preserveAspectRatio="none" href="' + encodedSvg + '" ' +
+        'xlink:href="' + encodedSvg + '" clip-path="url(#' + safeId + '-cloth)"/>';
 
-      return originalSvg
-        .replace(/<g>\s*<animateTransform attributeName="transform"[\s\S]*?<\/g>/, '')
-        .replace(clothMatch[0], countryArtwork);
+      return originalSvg.replace(clothMatch[0], countryArtwork);
     }
 
     function statusRadioSVG(isActive) {
