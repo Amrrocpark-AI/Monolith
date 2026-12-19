@@ -1350,8 +1350,8 @@
       track.querySelectorAll('.card-flag').forEach(flagHost => {
         try {
           MonolithFlagEngine.mount(flagHost, flagHost.dataset.country || 'ma', {
-            width: 38,
-            height: 24,
+            width: 32,
+            height: 20,
             label: 'علم ' + (flagHost.dataset.country || 'ma').toUpperCase()
           });
         } catch (error) {
