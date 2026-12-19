@@ -157,13 +157,12 @@
     var ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) { wrapper.remove(); throw new Error("MCFE: 2D canvas is unavailable"); }
     wrapper.appendChild(canvas);
-    var state = { canvas: canvas, ctx: ctx, running: true, startedAt: performance.now(), phaseOffset: 0, frame: 0, image: null };
+    var state = { canvas: canvas, ctx: ctx, running: true, startedAt: performance.now(), phaseOffset: 1400, frame: 0, image: null };
     active.set(wrapper, state);
     imageFromSvg(sourceSvg).then(function (image) {
       if (!active.has(wrapper) || active.get(wrapper) !== state) return;
       state.image = image;
       if (state.running) {
-        state.startedAt = performance.now();
         state.frame = requestAnimationFrame(function (now) { paint(state, now); });
       }
     }).catch(function (error) {
