@@ -1278,7 +1278,11 @@
         'preserveAspectRatio="none" href="' + encodedSvg + '" ' +
         'xlink:href="' + encodedSvg + '" clip-path="url(#' + safeId + '-cloth)"/>';
 
-      return originalSvg.replace(clothMatch[0], countryArtwork);
+      const flagTemplate = originalSvg.replace(
+        /<g>\s*<animateTransform attributeName="transform"[\s\S]*?<path d="M20\.6 8\.2[\s\S]*?<\/g>/,
+        ''
+      );
+      return flagTemplate.replace(clothMatch[0], countryArtwork);
     }
 
     function statusRadioSVG(isActive) {
