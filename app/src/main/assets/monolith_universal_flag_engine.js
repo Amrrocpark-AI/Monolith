@@ -12,6 +12,10 @@
 
   var STYLE_ID = "monolith-universal-flag-engine-styles";
   var COUNTRY_CODE = /^[a-z]{2}$/;
+  var FLAG_SOURCE_ALIASES = Object.freeze({
+    bv: "no", // Bouvet Island uses the Norwegian flag.
+    hm: "au"  // Heard Island and McDonald Islands use the Australian flag.
+  });
 
   function ensureStyles() {
     if (document.getElementById(STYLE_ID)) return;
@@ -79,8 +83,13 @@
     return value;
   }
 
+  function resolveSourceCode(code) {
+    var normalized = normalizeCode(code);
+    return FLAG_SOURCE_ALIASES[normalized] || normalized;
+  }
+
   function makeFlag(code, options) {
-    var tagName = "flag-" + code;
+    var tagName = "flag-" + resolveSourceCode(code);
     if (!global.customElements || !global.customElements.get(tagName)) {
       throw new Error("MUFE: " + tagName + " is unavailable. Load elements.flagmeister.min.js before MUFE.");
     }
@@ -171,6 +180,7 @@
 
   global.MonolithFlagEngine = Object.freeze({
     version: "1.0.0",
+    resolveSourceCode: resolveSourceCode,
     mount: mount,
     setCountry: setCountry,
     setMotion: setMotion,
