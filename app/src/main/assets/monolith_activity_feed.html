@@ -1250,7 +1250,11 @@
       if (code === 'ma') return moroccoFlagSVG();
 
       try {
-        const flagTag = 'flag-' + code;
+        const sourceCode = window.MonolithFlagEngine &&
+          typeof window.MonolithFlagEngine.resolveSourceCode === 'function'
+          ? window.MonolithFlagEngine.resolveSourceCode(code)
+          : code;
+        const flagTag = 'flag-' + sourceCode;
         if (!window.customElements || !customElements.get(flagTag)) return '';
 
         const flagElement = document.createElement(flagTag);
