@@ -1245,44 +1245,51 @@
     }
 
     function countryFlagSVG(countryCode, instanceId) {
-      const code = String(countryCode || 'ma').trim().toLowerCase();
-      if (code === 'ma' || !/^[a-z]{2}$/.test(code)) return moroccoFlagSVG();
+      const code = String(countryCode || '').trim().toLowerCase();
+      if (!/^[a-z]{2}$/.test(code)) return '';
+      if (code === 'ma') return moroccoFlagSVG();
 
-      const flagTag = 'flag-' + code;
-      if (!customElements.get(flagTag)) return moroccoFlagSVG();
-
-      const flagElement = document.createElement(flagTag);
-      if (typeof flagElement.svg !== 'function') return moroccoFlagSVG();
-
-      const sourceSvg = flagElement.svg();
-      if (!sourceSvg || !sourceSvg.includes('<svg')) return moroccoFlagSVG();
-
-      const originalSvg = moroccoFlagSVG();
-      const clothMatch = originalSvg.match(/<path fill="url\(#moroccoRed\)">[\s\S]*?<\/path>/);
-      if (!clothMatch) return moroccoFlagSVG();
-
-      let encodedSvg;
       try {
-        encodedSvg = 'data:image/svg+xml;base64,' +
-          btoa(unescape(encodeURIComponent(sourceSvg)));
+        const flagTag = 'flag-' + code;
+        if (!window.customElements || !customElements.get(flagTag)) return '';
+
+        const flagElement = document.createElement(flagTag);
+        if (typeof flagElement.svg !== 'function') return '';
+
+        const sourceSvg = flagElement.svg();
+        if (typeof sourceSvg !== 'string' || !sourceSvg.includes('<svg')) return '';
+
+        const originalSvg = moroccoFlagSVG();
+        const clothMatch = originalSvg.match(/<path fill="url\(#moroccoRed\)">[\s\S]*?<\/path>/);
+        if (!clothMatch) return '';
+
+        const starPattern = /<g>\s*<animateTransform attributeName="transform"[\s\S]*?<path d="M20\.6 8\.2[\s\S]*?<\/g>/;
+        const flagTemplate = originalSvg.replace(starPattern, '');
+        if (flagTemplate === originalSvg || /M20\.6 8\.2/.test(flagTemplate)) return '';
+
+        let encodedSvg;
+        try {
+          encodedSvg = 'data:image/svg+xml;base64,' +
+            btoa(unescape(encodeURIComponent(sourceSvg)));
+        } catch (error) {
+          return '';
+        }
+
+        const safeId = 'country-cloth-' + String(instanceId || 'flag').replace(/[^a-zA-Z0-9_-]/g, '-');
+        const animatedCloth = clothMatch[0].replace('<path fill="url(#moroccoRed)">', '<path fill="#ffffff">');
+        const countryArtwork =
+          '<defs><clipPath id="' + safeId + '-cloth" clipPathUnits="userSpaceOnUse">' +
+          animatedCloth + '</clipPath></defs>' +
+          '<image x="8" y="2.4" width="25.2" height="19.2" ' +
+          'preserveAspectRatio="none" href="' + encodedSvg + '" ' +
+          'xlink:href="' + encodedSvg + '" clip-path="url(#' + safeId + '-cloth)"/>';
+
+        const renderedSvg = flagTemplate.replace(clothMatch[0], countryArtwork);
+        if (renderedSvg === flagTemplate || renderedSvg.includes('url(#moroccoRed)')) return '';
+        return renderedSvg;
       } catch (error) {
-        return moroccoFlagSVG();
+        return '';
       }
-
-      const safeId = 'country-cloth-' + String(instanceId || 'flag').replace(/[^a-zA-Z0-9_-]/g, '-');
-      const animatedCloth = clothMatch[0].replace('<path fill="url(#moroccoRed)">', '<path fill="#ffffff">');
-      const countryArtwork =
-        '<defs><clipPath id="' + safeId + '-cloth" clipPathUnits="userSpaceOnUse">' +
-        animatedCloth + '</clipPath></defs>' +
-        '<image x="8" y="2.4" width="25.2" height="19.2" ' +
-        'preserveAspectRatio="none" href="' + encodedSvg + '" ' +
-        'xlink:href="' + encodedSvg + '" clip-path="url(#' + safeId + '-cloth)"/>';
-
-      const flagTemplate = originalSvg.replace(
-        /<g>\s*<animateTransform attributeName="transform"[\s\S]*?<path d="M20\.6 8\.2[\s\S]*?<\/g>/,
-        ''
-      );
-      return flagTemplate.replace(clothMatch[0], countryArtwork);
     }
 
     function statusRadioSVG(isActive) {
@@ -1323,6 +1330,8 @@
 
       track.innerHTML = list.map(u => {
         const uid = `${currentShape}-${u.id}`;
+        const countryCode = String(u.country || u.countryCode || u.country_code || u.iso2 || '').trim().toLowerCase();
+        const countryFlag = countryFlagSVG(countryCode, uid);
         const outerPath = isPetal ? cfg.outer : cfg.path;
         const innerPath = isPetal ? cfg.inner : cfg.path;
         const clipTransform = isPetal ? '' : `transform="translate(50 50) scale(${cfg.imgScale}) translate(-50 -50)"`;
@@ -1335,7 +1344,7 @@
                data-active="${u.active}"
                data-static="${isStatic ? 'true' : 'false'}">
 
-            <div class="card-flag" data-country="${u.country || u.countryCode || u.iso2 || 'ma'}">${countryFlagSVG(u.country || u.countryCode || u.iso2 || 'ma', uid)}</div>
+            <div class="card-flag" data-country="${/^[a-z]{2}$/.test(countryCode) ? countryCode : ''}">${countryFlag}</div>
 
             <button class="fav-btn ${u.fav ? 'is-fav' : ''} ${u.fav && favPulseId === u.id ? 'is-popping' : ''}"
                     onclick="toggleFav(${u.id}, event)"
