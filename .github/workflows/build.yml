@@ -36,7 +36,7 @@ jobs:
     outputs:
       apk_sha256: ${{ steps.apk-validation.outputs.sha256 }}
       version_code: ${{ steps.apk-validation.outputs.version_code }}
-      version_name: ${{ steps.release-version.outputs.version_name }}
+      version_name: ${{ steps.apk-validation.outputs.version_name }}
 
     env:
       APK_PATH: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && 'app/build/outputs/apk/release/app-release.apk' || 'app/build/outputs/apk/debug/app-debug.apk' }}
@@ -313,7 +313,11 @@ jobs:
           done
 
           VERSION_CODE="$(
-            sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" "$META" \
+            sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" "$META" \
+              | head -n 1
+          )"
+          VERSION_NAME="$(
+            sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p" "$META" \
               | head -n 1
           )"
 
@@ -322,9 +326,17 @@ jobs:
             exit 1
           fi
 
+          if [ -z "${MONOLITH_VERSION_NAME:-}" ] || [ "$VERSION_NAME" != "$MONOLITH_VERSION_NAME" ]; then
+            echo "::error::APK_VERSION_NAME_MISMATCH"
+            echo "Expected: ${MONOLITH_VERSION_NAME:-MISSING}"
+            echo "Actual:   ${VERSION_NAME:-UNREADABLE}"
+            exit 1
+          fi
+
           SHA256="$(sha256sum "$APK" | awk '{print $1}')"
 
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
 
           {
@@ -334,6 +346,7 @@ jobs:
             echo "- Target SDK: 34"
             echo "- Native ABI: arm64-v8a"
             echo "- Version code: $VERSION_CODE"
+            echo "- Version name: $VERSION_NAME"
             echo "- SHA-256: \`$SHA256\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
