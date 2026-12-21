@@ -73,11 +73,11 @@ test -s "$APK_PATH"
 "$AAPT" dump badging "$APK_PATH" > "$TEST_DIR/candidate-metadata.txt"
 
 NEW_VERSION="$(
-  sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" \
+  sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" \
     "$TEST_DIR/candidate-metadata.txt" | head -n 1
 )"
 NEW_PACKAGE="$(
-  sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" \
+  sed -n "s/^package: name='\([^']*\)'.*/\1/p" \
     "$TEST_DIR/candidate-metadata.txt" | head -n 1
 )"
 
@@ -197,11 +197,11 @@ for release in json.load(sys.stdin):
   "$AAPT" dump badging "$OLD_APK" > "$TEST_DIR/previous-metadata.txt"
 
   OLD_PACKAGE="$(
-    sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" \
+    sed -n "s/^package: name='\([^']*\)'.*/\1/p" \
       "$TEST_DIR/previous-metadata.txt" | head -n 1
   )"
   OLD_VERSION="$(
-    sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" \
+    sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" \
       "$TEST_DIR/previous-metadata.txt" | head -n 1
   )"
 
@@ -225,7 +225,7 @@ for release in json.load(sys.stdin):
 
   "$AAPT" dump badging "$UPGRADE_TEST_APK" > "$TEST_DIR/upgrade-test-metadata.txt"
   TEST_PACKAGE="$(
-    sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" \
+    sed -n "s/^package: name='\([^']*\)'.*/\1/p" \
       "$TEST_DIR/upgrade-test-metadata.txt" | head -n 1
   )"
   if [ -z "$TEST_PACKAGE" ]; then
