@@ -1265,11 +1265,19 @@
       return flag.replace('</svg>', errorMark + '</svg>');
     }
 
+    function unknownFlagSVG() {
+      const flag = whiteFlagSVG();
+      if (!flag) return '';
+      const unknownMark = '<text x="20.6" y="14.1" text-anchor="middle" ' +
+        'font-family="Arial,sans-serif" font-size="6.2" font-weight="700" fill="#64748b" ' +
+        'aria-label="الدولة غير محددة">?</text>';
+      return flag.replace('</svg>', unknownMark + '</svg>');
+    }
+
     function countryFlagSVG(countryCode, instanceId, countryVisible) {
       const code = String(countryCode || '').trim().toLowerCase();
-      if (countryVisible === false || !/^[a-z]{2}$/.test(code)) {
-        return whiteFlagSVG();
-      }
+      if (countryVisible === false) return whiteFlagSVG();
+      if (!/^[a-z]{2}$/.test(code)) return unknownFlagSVG();
       if (code === 'ma') return moroccoFlagSVG();
 
       try {
