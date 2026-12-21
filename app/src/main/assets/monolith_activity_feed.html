@@ -1651,6 +1651,20 @@
 
     window.toggleFav = toggleFav;
     window.toggleActive = toggleActive;
+
+    window.addEventListener('message', event => {
+      const iconFrame = document.querySelector('.people-search-slot iframe');
+      if (
+        event.origin !== window.location.origin ||
+        event.source !== iconFrame?.contentWindow ||
+        event.data?.type !== 'MONOLITH_OPEN_PEOPLE_SEARCH'
+      ) return;
+
+      window.parent.postMessage(
+        { type: 'MONOLITH_OPEN_PEOPLE_SEARCH' },
+        window.location.origin
+      );
+    });
   </script>
 </body>
 </html>
