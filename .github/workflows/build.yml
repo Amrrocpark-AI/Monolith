@@ -70,11 +70,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          RELEASES_JSON="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100")"
-          python3 tools/release/versioning.py \
-            --releases-json "$RELEASES_JSON" \
-            --run-number "$GITHUB_RUN_NUMBER" \
-            --output "$GITHUB_OUTPUT"
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            | python3 tools/release/versioning.py \
+                --releases-json-stdin \
+                --run-number "$GITHUB_RUN_NUMBER" \
+                --output "$GITHUB_OUTPUT"
           VERSION_NAME="$(sed -n 's/^version_name=//p' "$GITHUB_OUTPUT")"
           echo "MONOLITH_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "MONOLITH_RELEASE_VERSION=$VERSION_NAME" >> "$GITHUB_STEP_SUMMARY"
