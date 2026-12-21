@@ -101,6 +101,8 @@ if [ "$IS_RELEASE_RUN" = "true" ]; then
   PREVIOUS_TAG="$(
     gh release list \
       --repo "$GITHUB_REPOSITORY" \
+      --exclude-drafts \
+      --exclude-pre-releases \
       --limit 1 \
       --json tagName \
       --jq '.[0].tagName // empty'
