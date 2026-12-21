@@ -4,147 +4,151 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MONOLITH — People Search Icon</title>
-</head>
-<body>
-  <!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>عدسة بكسلات - خلفية بيضاء</title>
-<style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{
-    background:#ffffff;
-    min-height:100vh;
-    display:flex;align-items:center;justify-content:center;
-  }
-  .stage{
-    width:280px;height:280px;color:#1d4ed8;
-    cursor:pointer;user-select:none;
-  }
-  .stage svg{width:100%;height:100%;overflow:visible}
-  .px{
-    transition:transform .7s cubic-bezier(.22,1,.36,1), opacity .35s;
-    transform-box:fill-box;
-    transform-origin:center;
-  }
-</style>
-</head>
-<body>
-
-<div class="stage" id="stage">
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-       stroke="currentColor" stroke-width="1.6"
-       stroke-linecap="round" stroke-linejoin="round">
-
-    <!-- إطار QR -->
-    <path d="M3.5 6.5V5A1.5 1.5 0 0 1 5 3.5h1.5"/>
-    <path d="M17.5 3.5H19A1.5 1.5 0 0 1 20.5 5v1.5"/>
-    <path d="M20.5 17.5V19a1.5 1.5 0 0 1-1.5 1.5h-1.5"/>
-    <path d="M6.5 20.5H5A1.5 1.5 0 0 1 3.5 19v-1.5"/>
-
-    <!-- الجسم -->
-    <path d="M8.8 19.2c0-1.8 1.3-2.9 3.2-2.9s3.2 1.1 3.2 2.9"/>
-
-    <!-- العدسة الكبيرة -->
-    <circle cx="12" cy="9.8" r="4.8"/>
-
-    <!-- المقبض الطويل -->
-    <path d="M8.6 13.2L5.4 16.4" stroke-width="1.8"/>
-
-    <!-- مجموعة البكسلات -->
-    <g id="pxGroup" fill="currentColor" stroke="none"></g>
-  </svg>
-</div>
-
-<script>
-const group = document.getElementById('pxGroup');
-const stage = document.getElementById('stage');
-
-const CX = 12, CY = 9.8;
-const R_DENSE = 2.9;
-const COUNT = 44;
-
-// ---- توزيع "نتائج بحث": شبكة داخل إطار دائري غير مكتمل ----
-const targets = [];
-for (let i = 0; i < COUNT; i++){
-  const a = (i / COUNT) * Math.PI * 2;
-  targets.push({
-    x: CX + Math.cos(a) * R_DENSE,
-    y: CY + Math.sin(a) * R_DENSE
-  });
-}
-
-const gridCols = 7, gridRows = 7;
-const pad = 1.25;
-const stepX = (2 * (R_DENSE - pad)) / (gridCols - 1);
-const stepY = (2 * (R_DENSE - pad)) / (gridRows - 1);
-
-const scatter = [];
-for (let r = 0; r < gridRows; r++){
-  for (let c = 0; c < gridCols; c++){
-    if ((r + c) % 5 === 0) continue;
-    if (r === 0 && c === 0) continue;
-    if (r === gridRows - 1 && c === gridCols - 1) continue;
-    scatter.push({
-      x: CX - (R_DENSE - pad) + c * stepX,
-      y: CY - (R_DENSE - pad) + r * stepY
-    });
-  }
-}
-
-while (scatter.length < COUNT) scatter.push({...scatter[scatter.length % scatter.length]});
-scatter.length = COUNT;
-
-for (const s of scatter){
-  s.x += (Math.random() - 0.5) * 0.22;
-  s.y += (Math.random() - 0.5) * 0.22;
-}
-
-const pixels = [];
-for (let i = 0; i < COUNT; i++){
-  const size = 0.42;
-  const r = document.createElementNS('http://www.w3.org/2000/svg','rect');
-  r.setAttribute('width', size);
-  r.setAttribute('height', size);
-  r.setAttribute('rx', 0.08);
-  r.classList.add('px');
-
-  const sx = scatter[i].x;
-  const sy = scatter[i].y;
-  const tx = targets[i].x;
-  const ty = targets[i].y;
-
-  r.setAttribute('x', sx - size/2);
-  r.setAttribute('y', sy - size/2);
-
-  r.dataset.dx = (tx - sx);
-  r.dataset.dy = (ty - sy);
-
-  group.appendChild(r);
-  pixels.push(r);
-}
-
-let formed = false;
-
-function toggle(){
-  formed = !formed;
-  pixels.forEach(p => {
-    const dx = parseFloat(p.dataset.dx);
-    const dy = parseFloat(p.dataset.dy);
-    if (formed){
-      p.style.transform = `translate(${dx}px, ${dy}px) rotate(360deg)`;
-      p.style.opacity = 1;
-    } else {
-      p.style.transform = 'translate(0,0) rotate(0deg)';
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{width:100%;min-height:100%;background:transparent}
+    body{
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
     }
-  });
-}
+    .stage{
+      width:280px;
+      height:280px;
+      max-width:100%;
+      color:#1d4ed8;
+      cursor:pointer;
+      user-select:none;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .stage svg{width:100%;height:100%;overflow:visible}
+    .px{
+      transition:transform .7s cubic-bezier(.22,1,.36,1),opacity .35s;
+      transform-box:fill-box;
+      transform-origin:center;
+    }
+    @media(prefers-reduced-motion:reduce){
+      .px{transition:none}
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage" role="button" tabindex="0"
+       aria-label="أيقونة البحث عن الأشخاص" aria-pressed="false">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+         stroke="currentColor" stroke-width="1.6"
+         stroke-linecap="round" stroke-linejoin="round"
+         aria-hidden="true">
+      <!-- إطار QR -->
+      <path d="M3.5 6.5V5A1.5 1.5 0 0 1 5 3.5h1.5"/>
+      <path d="M17.5 3.5H19A1.5 1.5 0 0 1 20.5 5v1.5"/>
+      <path d="M20.5 17.5V19a1.5 1.5 0 0 1-1.5 1.5h-1.5"/>
+      <path d="M6.5 20.5H5A1.5 1.5 0 0 1 3.5 19v-1.5"/>
+      <!-- الجسم -->
+      <path d="M8.8 19.2c0-1.8 1.3-2.9 3.2-2.9s3.2 1.1 3.2 2.9"/>
+      <!-- العدسة الكبيرة -->
+      <circle cx="12" cy="9.8" r="4.8"/>
+      <!-- المقبض الطويل -->
+      <path d="M8.6 13.2L5.4 16.4" stroke-width="1.8"/>
+      <!-- مجموعة البكسلات -->
+      <g id="pxGroup" fill="currentColor" stroke="none"></g>
+    </svg>
+  </div>
+  <script>
+    const group = document.getElementById('pxGroup');
+    const stage = document.getElementById('stage');
 
-stage.addEventListener('click', toggle);
-setTimeout(() => { if (!formed) toggle(); }, 600);
-</script>
+    const CX = 12, CY = 9.8;
+    const R_DENSE = 2.9;
+    const COUNT = 44;
+
+    // توزيع البكسلات داخل إطار دائري غير مكتمل.
+    const targets = [];
+    for (let i = 0; i < COUNT; i++){
+      const a = (i / COUNT) * Math.PI * 2;
+      targets.push({
+        x: CX + Math.cos(a) * R_DENSE,
+        y: CY + Math.sin(a) * R_DENSE
+      });
+    }
+
+    const gridCols = 7, gridRows = 7;
+    const pad = 1.25;
+    const stepX = (2 * (R_DENSE - pad)) / (gridCols - 1);
+    const stepY = (2 * (R_DENSE - pad)) / (gridRows - 1);
+
+    const scatter = [];
+    for (let r = 0; r < gridRows; r++){
+      for (let c = 0; c < gridCols; c++){
+        if ((r + c) % 5 === 0) continue;
+        if (r === 0 && c === 0) continue;
+        if (r === gridRows - 1 && c === gridCols - 1) continue;
+        scatter.push({
+          x: CX - (R_DENSE - pad) + c * stepX,
+          y: CY - (R_DENSE - pad) + r * stepY
+        });
+      }
+    }
+
+    while (scatter.length < COUNT){
+      const source = scatter[scatter.length % scatter.length];
+      scatter.push({...source});
+    }
+    scatter.length = COUNT;
+
+    for (const s of scatter){
+      s.x += (Math.random() - 0.5) * 0.22;
+      s.y += (Math.random() - 0.5) * 0.22;
+    }
+
+    const pixels = [];
+    for (let i = 0; i < COUNT; i++){
+      const size = 0.42;
+      const pixel = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      pixel.setAttribute('width', size);
+      pixel.setAttribute('height', size);
+      pixel.setAttribute('rx', 0.08);
+      pixel.classList.add('px');
+
+      const sx = scatter[i].x;
+      const sy = scatter[i].y;
+      const tx = targets[i].x;
+      const ty = targets[i].y;
+
+      pixel.setAttribute('x', sx - size / 2);
+      pixel.setAttribute('y', sy - size / 2);
+      pixel.dataset.dx = tx - sx;
+      pixel.dataset.dy = ty - sy;
+
+      group.appendChild(pixel);
+      pixels.push(pixel);
+    }
+
+    let formed = false;
+    function toggle(){
+      formed = !formed;
+      stage.setAttribute('aria-pressed', String(formed));
+      pixels.forEach(pixel => {
+        const dx = parseFloat(pixel.dataset.dx);
+        const dy = parseFloat(pixel.dataset.dy);
+        if (formed){
+          pixel.style.transform = `translate(${dx}px,${dy}px) rotate(360deg)`;
+          pixel.style.opacity = 1;
+        } else {
+          pixel.style.transform = 'translate(0,0) rotate(0deg)';
+        }
+      });
+    }
+
+    stage.addEventListener('click', toggle);
+    stage.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' '){
+        event.preventDefault();
+        toggle();
+      }
+    });
+    setTimeout(() => { if (!formed) toggle(); }, 600);
+  </script>
 </body>
-</html>
 </html>
