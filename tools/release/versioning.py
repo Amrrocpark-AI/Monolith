@@ -46,7 +46,8 @@ def next_version(releases: list[dict[str, Any]], initial_version: str = "2.8") -
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--releases-json", required=True)
+    parser.add_argument("--releases-json")
+    parser.add_argument("--releases-json-stdin", action="store_true")
     parser.add_argument("--run-number", required=True, type=int)
     parser.add_argument("--initial-version", default="2.8")
     parser.add_argument("--output", default="")
@@ -56,7 +57,13 @@ def main() -> int:
         parser.error("--run-number must be a positive integer")
 
     try:
-        releases = json.loads(args.releases_json)
+        if args.releases_json_stdin:
+            raw_releases = sys.stdin.read()
+        elif args.releases_json is not None:
+            raw_releases = args.releases_json
+        else:
+            raise ValueError("Provide --releases-json or --releases-json-stdin")
+        releases = json.loads(raw_releases)
         if not isinstance(releases, list):
             raise ValueError("GitHub releases response must be a JSON array")
         version_name = next_version(releases, args.initial_version)
