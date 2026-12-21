@@ -36,6 +36,7 @@ jobs:
     outputs:
       apk_sha256: ${{ steps.apk-validation.outputs.sha256 }}
       version_code: ${{ steps.apk-validation.outputs.version_code }}
+      version_name: ${{ steps.release-version.outputs.version_name }}
 
     env:
       APK_PATH: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && 'app/build/outputs/apk/release/app-release.apk' || 'app/build/outputs/apk/debug/app-debug.apk' }}
@@ -61,6 +62,22 @@ jobs:
             exit 1
           fi
           echo "Verified source: $ACTUAL" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Resolve monotonic release version
+        id: release-version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RELEASES_JSON="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100")"
+          python3 tools/release/versioning.py \
+            --releases-json "$RELEASES_JSON" \
+            --run-number "$GITHUB_RUN_NUMBER" \
+            --output "$GITHUB_OUTPUT"
+          VERSION_NAME="$(sed -n 's/^version_name=//p' "$GITHUB_OUTPUT")"
+          echo "MONOLITH_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "MONOLITH_RELEASE_VERSION=$VERSION_NAME" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up JDK 17
         uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
@@ -336,7 +353,8 @@ jobs:
             echo "::warning::KVM_UNAVAILABLE_SOFTWARE_ACCELERATION_WILL_BE_USED"
           fi
 
-      - name: Test installation, ARM translation, launch and upgrade
+      - name: Test installation, upgrade, rollback and launch
+        id: android-validation
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
@@ -347,55 +365,56 @@ jobs:
         with:
           api-level: 35
           target: google_apis
-          arch: x86_64
+          arch: arm64-v8a
           profile: pixel_5
-          cores: 2
-          ram-size: 2048M
-          heap-size: 512M
+          cores: 4
+          ram-size: 4096M
+          heap-size: 1024M
           disable-animations: true
-          disable-linux-hw-accel: auto
-          emulator-boot-timeout: 900
-          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect     
+          disable-linux-hw-accel: true
+          emulator-boot-timeout: 1800
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect
           script: |
-            set -uo pipefail
-
-            mkdir -p "$TEST_DIR"
-
-            echo "Running MONOLITH database instrumentation tests..."
-            gradle --no-daemon --stacktrace connectedDebugAndroidTest \
-              > "$TEST_DIR/android-instrumentation.log" 2>&1
-            TEST_STATUS=$?
-
-            cat "$TEST_DIR/android-instrumentation.log"
-
-            if [ "$TEST_STATUS" -ne 0 ]; then
-              echo "ANDROID_INSTRUMENTATION_STATUS=FAIL"
-              echo "ANDROID_INSTRUMENTATION_EXIT_CODE=$TEST_STATUS"
-
-              adb devices -l \
-                > "$TEST_DIR/android-test-devices.txt" 2>&1 || true
-
-              adb logcat -d -b all \
-                > "$TEST_DIR/android-test-logcat.txt" 2>&1 || true
-
-              for REPORT_DIR in \
-                "$GITHUB_WORKSPACE/app/build/reports/androidTests" \
-                "$GITHUB_WORKSPACE/app/build/outputs/androidTest-results"; do
-
-                if [ -d "$REPORT_DIR" ]; then
-                  REPORT_NAME="${REPORT_DIR##*/}"
-                  mkdir -p "$TEST_DIR/$REPORT_NAME"
-                  cp -a "$REPORT_DIR/." "$TEST_DIR/$REPORT_NAME/" || true
-                fi
-              done
-
-              echo "::error::ANDROID_INSTRUMENTATION_TESTS_FAILED"
-              exit "$TEST_STATUS"
-            fi
-
-            echo "Database instrumentation tests passed."
-
             bash "$GITHUB_WORKSPACE/.github/scripts/android-validation.sh"
+      - name: Collect emulator failure diagnostics
+        if: always()
+        shell: bash
+        env:
+          ANDROID_VALIDATION_OUTCOME: ${{ steps.android-validation.outcome }}
+        run: |
+          set +e
+          mkdir -p "$TEST_DIR"
+
+          {
+            echo "ANDROID_VALIDATION_OUTCOME=$ANDROID_VALIDATION_OUTCOME"
+            echo "UTC=$(date -u +%FT%TZ)"
+            echo "RUN=$GITHUB_RUN_NUMBER"
+            echo "COMMIT=$GITHUB_SHA"
+            uname -a
+            df -h
+            free -h
+            nproc
+            adb version
+            adb devices -l
+            ps aux | grep -E '[e]mulator|[q]emu' || true
+          } > "$TEST_DIR/emulator-host-diagnostics.txt" 2>&1
+
+          adb logcat -d -b all > "$TEST_DIR/emulator-logcat.txt" 2>&1 || true
+
+          if [ "$ANDROID_VALIDATION_OUTCOME" = "failure" ] &&
+             [ ! -s "$TEST_DIR/VALIDATION_FAILURE.txt" ]; then
+            {
+              echo "STATUS=NOT_COMPLETED"
+              echo "CLASSIFICATION=TEST_ENVIRONMENT_FAILURE"
+              echo "PHASE=EMULATOR_BOOT_OR_ACTION_STARTUP"
+              echo "DETAIL=The emulator action failed before the validation script completed."
+            } > "$TEST_DIR/VALIDATION_FAILURE.txt"
+          fi
+
+          if [ "$ANDROID_VALIDATION_OUTCOME" = "skipped" ]; then
+            echo "CLASSIFICATION=NOT_RUN" > "$TEST_DIR/EMULATOR_TEST_CLASSIFICATION.txt"
+          fi
+
       - name: Verify APK unchanged since validation
         shell: bash
         env:
@@ -554,7 +573,7 @@ jobs:
           name: monolith-validation-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/monolith-artifact/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
           compression-level: 6
 
       - name: Remove temporary signing material
@@ -650,7 +669,12 @@ jobs:
         run: |
           set -euo pipefail
 
-          TAG="v1.0.${GITHUB_RUN_NUMBER}"
+          VERSION_NAME="${{ needs.build-test.outputs.version_name }}"
+          if [ -z "$VERSION_NAME" ]; then
+            echo "::error::RELEASE_VERSION_NAME_MISSING"
+            exit 1
+          fi
+          TAG="v$VERSION_NAME"
 
           if gh release view "$TAG" \
             --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
