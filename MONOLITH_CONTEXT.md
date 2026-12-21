@@ -329,3 +329,85 @@ Then determine the emulator startup root cause from evidence.
 Do not change emulator architecture, ABI configuration, or product code based on guesses.
 
 After resolving the environment issue, complete real installation and update testing, then proceed to the broader quality and stability system.
+
+## 16. Permanent Update Integrity Policy — 2026-12-21
+
+This policy is mandatory for every future MONOLITH update. It supersedes shortcuts that weaken update safety.
+
+### 16.1 Non-negotiable update invariants
+
+- Keep the Android application ID permanently stable as `com.monolith`, unless a formally approved migration plan explicitly addresses installation identity and user data.
+- Use one persistent production signing identity for every installable update. Never generate a random or temporary signing key for an APK presented as an upgrade.
+- Never rotate, replace, regenerate, or overwrite the production keystore merely to make a build pass.
+- Treat signing-certificate continuity as a release-blocking invariant. Verify the candidate APK certificate against the known installed/release identity before distributing it as an update.
+- Increase `versionCode` monotonically for every distributed build. Never reuse or decrease it.
+- Keep the user-facing `versionName` sequence deliberate and consistent with the product owner's convention (for example: 2.8 → 2.9 → 2.10). Do not silently substitute unrelated tag or workflow numbering.
+- A candidate update must install over the previous signed version without uninstalling it.
+- Verify that application-private user data survives the update. Never require uninstall/reinstall as the normal update procedure.
+- A release candidate is not approved until build, signature continuity, version progression, install-over-existing, data preservation, launch, and required functional checks pass.
+- Preserve the last proven stable APK and its evidence until a replacement has independently passed the required gates.
+
+### 16.2 Forbidden patching and workarounds
+
+The following are prohibited as ways to claim an issue fixed:
+
+- Generating a fresh random keystore or temporary signing identity for an upgrade candidate.
+- Asking the owner to uninstall the current app to bypass a signature or version conflict.
+- Changing the application ID/package name to bypass installation conflicts.
+- Lowering or resetting `versionCode` to force installation.
+- Disabling signature, integrity, installation, data-preservation, or release checks to obtain a green workflow.
+- Marking emulator/environment failures as product passes, or treating an unexecuted test as passed.
+- Retrying every build failure indiscriminately; retries are limited to identified transient dependency/network failures and must preserve the original failure evidence.
+- Suppressing, masking, or relabeling real errors as warnings without a documented engineering justification.
+- Publishing an APK from a failed, incomplete, unverified, or mismatched workflow run.
+- Calling a workaround, one-off manual operation, or temporary bypass a permanent fix.
+
+A change that violates these rules must not be merged or released.
+
+### 16.3 Required automated release gates
+
+The CI pipeline must verify, and retain evidence for:
+
+1. Exact source commit and build provenance.
+2. Stable package/application identity.
+3. Production signing certificate fingerprint continuity.
+4. Strictly increasing versionCode and intentional versionName.
+5. APK structural integrity and required native ABI/libraries.
+6. Installation over the previous production APK using update semantics (without uninstall).
+7. Preservation of a test marker in application-private data across the update.
+8. Successful app launch and required smoke/functional tests.
+9. Clear classification of PASS, PRODUCT_FAILURE, TEST_ENVIRONMENT_FAILURE, BLOCKED, NOT_RUN, or INCONCLUSIVE.
+10. Publication only after every mandatory gate passes.
+
+Where the test environment cannot validly execute a gate, the release remains blocked; the missing test must never be silently treated as success.
+
+### 16.4 Dependency reliability
+
+- Use the configured Gradle dependency cache and pinned toolchain.
+- Retry only recognized transient repository/network failures such as HTTP 429 and selected 5xx responses, with a small bounded retry count and backoff.
+- Preserve logs from every attempt.
+- Fail immediately for source, compilation, configuration, test, signing, or validation errors.
+- Do not claim dependency reliability is fixed solely because retries were added; verify it through subsequent workflow runs.
+
+### 16.5 Change control
+
+- Read the current file and SHA before each edit.
+- Make the smallest root-cause correction; no unrelated cleanup.
+- One implementation step at a time.
+- Verify the resulting file and SHA after each edit.
+- Run the relevant workflow and inspect job logs/artifacts.
+- Record exact commit, run ID, artifact identity, APK SHA-256, signing fingerprint, and test outcomes.
+- Never claim completion without actual evidence.
+
+### 16.6 Current implementation status
+
+This policy is a permanent requirement, not a claim that every gate is already implemented or passing.
+
+As of this entry:
+- A bounded retry for identified Gradle repository throttling was added to the workflow on the maintenance branch.
+- That retry has not yet been proven by a subsequent successful run.
+- The earlier PR build used a temporary debug signing key and is not an acceptable upgrade candidate.
+- The manual release path uses repository signing secrets, but certificate equality with the owner's currently installed APK has not been proven.
+- A real install-over-existing and data-preservation test has not yet passed for the current candidate.
+- Therefore, no current candidate may be described as a verified safe upgrade.
+

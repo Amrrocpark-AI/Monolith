@@ -46,20 +46,8 @@ trap collect_failure EXIT
 
 echo "=== MONOLITH ANDROID VALIDATION ==="
 
-echo "Running MONOLITH database instrumentation tests..."
-
-if gradle --no-daemon --stacktrace connectedDebugAndroidTest \
-  > "$TEST_DIR/android-instrumentation.log" 2>&1; then
-  cat "$TEST_DIR/android-instrumentation.log"
-  echo "Database instrumentation tests passed."
-else
-  TEST_STATUS=$?
-  cat "$TEST_DIR/android-instrumentation.log"
-  echo "ANDROID_INSTRUMENTATION_STATUS=FAIL"
-  echo "ANDROID_INSTRUMENTATION_EXIT_CODE=$TEST_STATUS"
-  echo "::error::ANDROID_INSTRUMENTATION_TESTS_FAILED"
-  exit "$TEST_STATUS"
-fi
+# Instrumentation tests are executed exactly once by run-android-instrumentation.sh.
+# This script handles the post-test install, version, and launch checks.
 
 adb wait-for-device
 
@@ -113,6 +101,8 @@ if [ "$IS_RELEASE_RUN" = "true" ]; then
   PREVIOUS_TAG="$(
     gh release list \
       --repo "$GITHUB_REPOSITORY" \
+      --exclude-drafts \
+      --exclude-pre-releases \
       --limit 1 \
       --json tagName \
       --jq '.[0].tagName // empty'
@@ -287,11 +277,20 @@ if ! grep -E \
   exit 1
 fi
 
+# Keep the complete device log for diagnostics, but evaluate startup errors
+# only from MONOLITH process IDs to avoid unrelated Android system warnings.
 adb logcat -d -b all > "$TEST_DIR/success-logcat.txt"
+
+APP_LOG="$TEST_DIR/application-process-logcat.txt"
+: > "$APP_LOG"
+
+for APP_PID in $PID; do
+  adb logcat -d -b all --pid="$APP_PID" >> "$APP_LOG"
+done
 
 if grep -Ei \
   "FATAL EXCEPTION|UnsatisfiedLinkError|dlopen failed|cannot locate symbol" \
-  "$TEST_DIR/success-logcat.txt" \
+  "$APP_LOG" \
   | tail -n 40 > "$TEST_DIR/native-and-crash-errors.txt"; then
 
   if [ -s "$TEST_DIR/native-and-crash-errors.txt" ]; then

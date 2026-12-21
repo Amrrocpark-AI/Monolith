@@ -17,9 +17,12 @@ import java.util.UUID
 class ProtectedConversationException(val conversationId: String) :
     IllegalStateException("المحادثة الرئيسية محمية من الحذف")
 
-class AppDatabase(context: Context) : SQLiteOpenHelper(
-    context,
-    "monolith_database",
+class AppDatabase(
+    context: Context,
+    databaseName: String = "monolith_database"
+) : SQLiteOpenHelper(
+    context.applicationContext,
+    databaseName,
     null,
     DB_VERSION
 ) {

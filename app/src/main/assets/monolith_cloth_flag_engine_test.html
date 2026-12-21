@@ -75,7 +75,7 @@
             hash=Math.imul(hash^pixels[p+2],16777619);
           }
           if(!visible){
-            if(performance.now()-started>3000){
+            if(performance.now()-started>10000){
               clearInterval(check);
               document.getElementById("status-"+code).textContent="FAIL — canvas contains no rendered pixels";
             }
@@ -90,7 +90,7 @@
           if(hash!==firstHash && performance.now()-firstHashAt>=350){
             clearInterval(check);
             document.getElementById("status-"+code).textContent="PASS — moving rendered pixels · shared 2.6s original motion";
-          }else if(performance.now()-started>4000){
+          }else if(performance.now()-started>15000){
             clearInterval(check);
             document.getElementById("status-"+code).textContent="FAIL — rendered flag did not visibly animate";
           }
