@@ -1,0 +1,2506 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>NEXUS - ابحث عن شخص</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #1d4ed8;
+            --primary-light: #3b82f6;
+            --gold: #f59e0b;
+            --purple: #9333ea;
+            --text-dark: #0f172a;
+            --text-muted: #64748b;
+            --border-soft: rgba(15, 23, 42, 0.08);
+            --input-bg: #f1f5f9;
+            --surface-soft: #f8fafc;
+            --success: #10b981;
+            --danger: #ef4444;
+            --male: #1d4ed8;
+            --female: #db2777;
+
+            --c-all: #1d4ed8;
+            --c-single: #10b981;
+            --c-married: #3b82f6;
+            --c-divorced: #f59e0b;
+            --c-widowed: #64748b;
+            --c-engaged: #be123c;
+            --c-in_rel: #db2777;
+            --c-separated: #7c3aed;
+            --c-unspecified: #64748b;
+
+            --col-head-top: 6px;
+            --col-head-h: 44px;
+            --col-head-bottom: calc(var(--col-head-top) + var(--col-head-h));
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background: #ffffff;
+            overflow: hidden;
+        }
+
+        .app-screen {
+            width: 100%;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+            overflow: hidden;
+        }
+
+        /* ===== الهيدر ===== */
+        .top-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px 8px;
+            flex-shrink: 0;
+            gap: 8px;
+            border-bottom: 1px solid var(--border-soft);
+        }
+
+        .back-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid var(--border-soft);
+            background: #fff;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .page-title-wrap {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .page-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: var(--text-dark);
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .title-icon {
+            width: 40px;
+            height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .title-icon svg {
+            width: 40px;
+            height: 40px;
+            display: block;
+            filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.16));
+        }
+
+        .header-spacer { width: 36px; flex-shrink: 0; }
+
+        /* ===== البحث ===== */
+        .search-section {
+            padding: 8px 12px 6px;
+            flex-shrink: 0;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--input-bg);
+            border: 1.5px solid var(--border-soft);
+            border-radius: 13px;
+            height: 46px;
+            padding: 0 5px 0 10px;
+            transition: 0.2s;
+            position: relative;
+        }
+
+        .search-box:focus-within {
+            background: #fff;
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+        }
+
+        .search-icon {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+
+        .search-input-wrap {
+            flex: 1;
+            min-width: 0;
+            position: relative;
+            display: flex;
+            align-items: center;
+            height: 100%;
+        }
+
+        .search-input-wrap input {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            min-width: 0;
+            position: relative;
+            z-index: 1;
+        }
+
+        .search-hint-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            pointer-events: none;
+            z-index: 2;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .search-hint-overlay.hidden { display: none; }
+
+        .hint-main-text {
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .hint-scan-inline {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            background: transparent;
+            border: none;
+            padding: 2px 3px;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            font-weight: 600;
+            transition: color 0.18s ease;
+        }
+
+        .hint-scan-inline:hover,
+        .hint-scan-inline:active { color: var(--primary); }
+
+        .hint-scan-icon {
+            width: 14px;
+            height: 14px;
+            display: inline-block;
+            flex-shrink: 0;
+            opacity: 0.78;
+        }
+
+        .scan-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: linear-gradient(145deg, #3b82f6 0%, #1d4ed8 65%, #1e40af 100%);
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+            box-shadow:
+                0 4px 12px -2px rgba(29, 78, 216, 0.55),
+                inset 0 1px 1px rgba(255, 255, 255, 0.4);
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
+        }
+
+        .scan-btn:active { transform: scale(0.93); }
+
+        .scan-btn::before {
+            content: '';
+            position: absolute;
+            top: 1px;
+            left: 4px;
+            right: 4px;
+            height: 45%;
+            border-radius: 8px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0));
+            pointer-events: none;
+        }
+
+        .scan-icon-svg {
+            width: 22px;
+            height: 22px;
+            position: relative;
+            z-index: 2;
+            display: block;
+        }
+
+        .scan-laser {
+            stroke: #ffffff;
+            stroke-width: 1.6;
+            stroke-linecap: round;
+            filter: drop-shadow(0 0 3px rgba(255,255,255,0.9));
+            animation: laserMove 1.8s ease-in-out infinite;
+        }
+
+        @keyframes laserMove {
+            0%, 100% { transform: translateY(-4.5px); opacity: 0.55; }
+            50%      { transform: translateY(4.5px);  opacity: 1; }
+        }
+
+        /* ===== أقراص الحالة ===== */
+        .status-rings-bar {
+            padding: 7px 10px 6px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            border-bottom: 1px solid var(--border-soft);
+            background: #fff;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scroll-snap-type: x proximity;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .status-rings-bar::-webkit-scrollbar { display: none; }
+
+        .ring-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0 2px;
+            flex: 0 0 auto;
+            min-width: 58px;
+            position: relative;
+            scroll-snap-align: start;
+        }
+
+        .ring-btn[data-status="all"]         { --c: var(--c-all); }
+        .ring-btn[data-status="single"]      { --c: var(--c-single); }
+        .ring-btn[data-status="married"]     { --c: var(--c-married); }
+        .ring-btn[data-status="divorced"]    { --c: var(--c-divorced); }
+        .ring-btn[data-status="widowed"]     { --c: var(--c-widowed); }
+        .ring-btn[data-status="engaged"]     { --c: var(--c-engaged); }
+        .ring-btn[data-status="in_rel"]      { --c: var(--c-in_rel); }
+        .ring-btn[data-status="separated"]   { --c: var(--c-separated); }
+        .ring-btn[data-status="unspecified"] { --c: var(--c-unspecified); }
+
+        .ring-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 1.5px solid var(--border-soft);
+            color: #94a3b8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            position: relative;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .ring-circle::after {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            border: 1.5px solid var(--c);
+            opacity: 0;
+            transform: scale(0.85);
+            transition: all 0.3s ease;
+        }
+
+        .ring-btn.active .ring-circle {
+            background: var(--c);
+            border-color: var(--c);
+            color: #ffffff;
+            transform: scale(1.06);
+            box-shadow: 0 4px 12px -2px var(--c);
+        }
+
+        .ring-btn.active .ring-circle::after {
+            opacity: 0.45;
+            transform: scale(1);
+        }
+
+        .ring-btn:active .ring-circle { transform: scale(0.92); }
+
+        .ring-label {
+            font-size: 0.6rem;
+            font-weight: 700;
+            color: #94a3b8;
+            height: 14px;
+            line-height: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+            text-align: center;
+            transition: color 0.25s ease;
+        }
+
+        .ring-btn.active .ring-label {
+            color: var(--c);
+            font-weight: 800;
+        }
+
+        /* ===== شريط الفئة العمرية ===== */
+        .age-filter-card {
+            margin: 7px 10px 6px;
+            background: #fff;
+            border: 1px solid rgba(245, 158, 11, 0.28);
+            border-radius: 14px;
+            box-shadow: 0 2px 10px rgba(245, 158, 11, 0.08);
+            flex-shrink: 0;
+            overflow: hidden;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .age-filter-card.is-custom {
+            border-color: rgba(147, 51, 234, 0.45);
+            box-shadow: 0 3px 12px rgba(147, 51, 234, 0.15);
+        }
+
+        .age-filter-card.is-all {
+            border-color: rgba(245, 158, 11, 0.65);
+            box-shadow: 0 3px 12px rgba(245, 158, 11, 0.18);
+        }
+
+        .age-bar-top {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px 5px 10px;
+            background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);
+            min-height: 36px;
+            border-radius: 13px 13px 0 0;
+        }
+
+        .age-filter-card.collapsed .age-bar-top {
+            border-radius: 13px;
+        }
+
+        .age-filter-card.is-custom .age-bar-top {
+            background: linear-gradient(180deg, #f5f3ff, #fff);
+        }
+
+        .age-toggle-area {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex: 1;
+            min-width: 0;
+            cursor: pointer;
+            background: transparent;
+            border: none;
+            padding: 2px 0;
+            text-align: right;
+        }
+
+        .age-diamond-dot {
+            width: 9px;
+            height: 9px;
+            background: linear-gradient(135deg, #f59e0b, #db2777, #2563eb);
+            transform: rotate(45deg);
+            border-radius: 2px;
+            flex-shrink: 0;
+            box-shadow: 0 0 5px rgba(245, 158, 11, 0.5);
+        }
+
+        .age-title {
+            font-size: 0.76rem;
+            font-weight: 800;
+            color: var(--text-dark);
+            white-space: nowrap;
+        }
+
+        .age-summary-badge {
+            font-size: 0.63rem;
+            font-weight: 800;
+            color: #92400e;
+            background: #fef3c7;
+            border: 1px solid #fde68a;
+            padding: 1px 7px;
+            border-radius: 999px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 140px;
+        }
+
+        .age-filter-card.is-custom .age-summary-badge {
+            color: #5b21b6;
+            background: #ede9fe;
+            border-color: #ddd6fe;
+        }
+
+        .age-filter-card.is-all .age-summary-badge {
+            color: #92400e;
+            background: #fde68a;
+            border-color: #f59e0b;
+        }
+
+        .age-chevron {
+            font-size: 0.62rem;
+            color: #94a3b8;
+            transition: transform 0.25s ease;
+            margin-inline-start: 3px;
+        }
+
+        .age-filter-card.collapsed .age-chevron {
+            transform: rotate(-90deg);
+        }
+
+        .age-icon-actions {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+
+        .age-icon-btn {
+            width: 30px;
+            height: 30px;
+            border: none;
+            background: transparent;
+            color: #d97706;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            transition: transform 0.12s ease, color 0.15s ease, filter 0.15s ease, background 0.15s ease;
+        }
+
+        .age-icon-btn svg {
+            width: 21px;
+            height: 21px;
+            display: block;
+        }
+
+        .age-icon-btn:active {
+            transform: scale(0.85);
+            background: rgba(245, 158, 11, 0.1);
+        }
+
+        .age-icon-btn.active-all {
+            color: #b45309;
+            filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.85));
+            transform: scale(1.08);
+        }
+
+        .age-icon-btn.active-reset {
+            color: #7c3aed;
+            filter: drop-shadow(0 0 5px rgba(124, 58, 237, 0.7));
+        }
+
+        .age-slider-body {
+            padding: 12px 14px 12px;
+            background: #ffffff;
+            border-top: 1px solid rgba(245, 158, 11, 0.14);
+            border-radius: 0 0 13px 13px;
+        }
+
+        .age-filter-card.collapsed .age-slider-body {
+            display: none;
+        }
+
+        .age-range-wrap {
+            position: relative;
+            user-select: none;
+            touch-action: none;
+        }
+
+        .age-track {
+            position: relative;
+            height: 15px;
+            border-radius: 999px;
+            background: linear-gradient(90deg,
+                #fbcfe8 0% 60.7%,
+                #c7d2fe 60.7% 76.6%,
+                #bfdbfe 76.6% 100%);
+            border: 1.5px solid rgba(245, 158, 11, 0.35);
+            box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.08);
+            margin: 16px 24px 14px;
+        }
+
+        .age-zone-tick {
+            position: absolute;
+            top: -3px;
+            bottom: -3px;
+            width: 2px;
+            background: rgba(255, 255, 255, 0.92);
+            box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.08);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .age-fill {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #1d4ed8 0%, #7c3aed 35%, #f59e0b 68%, #db2777 100%);
+            box-shadow: 0 2px 8px rgba(245, 158, 11, 0.42);
+            z-index: 2;
+            transition: opacity 0.2s;
+        }
+
+        .age-filter-card.is-default .age-fill {
+            background: linear-gradient(90deg, #2563eb, #8b5cf6, #ec4899);
+            opacity: 0.72;
+        }
+
+        .age-thumb {
+            position: absolute;
+            top: 50%;
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            border: 2.5px solid #f59e0b;
+            box-shadow:
+                0 3px 10px rgba(245, 158, 11, 0.45),
+                0 0 0 3px rgba(255, 255, 255, 0.9);
+            transform: translate(50%, -50%) rotate(45deg);
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 4;
+            transition: transform 0.12s ease, box-shadow 0.15s ease;
+        }
+
+        .age-thumb > span {
+            transform: rotate(-45deg);
+            font-size: 11px;
+            font-weight: 900;
+            color: #92400e;
+            line-height: 1;
+            pointer-events: none;
+        }
+
+        .age-thumb:active,
+        .age-thumb.dragging {
+            cursor: grabbing;
+            transform: translate(50%, -50%) rotate(45deg) scale(1.12);
+            box-shadow:
+                0 5px 14px rgba(245, 158, 11, 0.65),
+                0 0 0 4px rgba(255, 255, 255, 0.95);
+            z-index: 6;
+        }
+
+        .age-thumb.to-thumb {
+            border-color: #9333ea;
+            background: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%);
+            box-shadow:
+                0 3px 10px rgba(147, 51, 234, 0.45),
+                0 0 0 3px rgba(255, 255, 255, 0.92);
+        }
+
+        .age-thumb.to-thumb > span {
+            color: #6b21a8;
+        }
+
+        .age-thumb.to-thumb:active,
+        .age-thumb.to-thumb.dragging {
+            box-shadow:
+                0 5px 14px rgba(147, 51, 234, 0.65),
+                0 0 0 4px rgba(255, 255, 255, 0.95);
+        }
+
+        .age-zones-labels {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 6px 8px 0;
+            font-size: 10px;
+            font-weight: 800;
+        }
+
+        .age-zone-label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1px;
+            flex: 1;
+            text-align: center;
+        }
+
+        .age-zone-label .z-name {
+            padding: 1px 7px;
+            border-radius: 999px;
+            font-size: 0.58rem;
+        }
+
+        .age-zone-label .z-age {
+            font-size: 0.52rem;
+            color: #94a3b8;
+            font-weight: 700;
+        }
+
+        .age-zone-youth .z-name { color: #1d4ed8; background: #dbeafe; }
+        .age-zone-mid   .z-name { color: #6d28d9; background: #ede9fe; }
+        .age-zone-old   .z-name { color: #be185d; background: #fce7f3; }
+
+        .age-scale-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 8px 0;
+            font-size: 0.56rem;
+            color: #94a3b8;
+            font-weight: 700;
+        }
+
+        /* ===== التقسيم لعمودين ===== */
+        .split-board {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            min-height: 0;
+            overflow: hidden;
+            position: relative;
+            background: #ffffff;
+        }
+
+        .gender-column {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+        }
+
+        .column-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            height: var(--col-head-h);
+            padding: 0 8px;
+            font-size: 0.82rem;
+            font-weight: 800;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 2;
+            letter-spacing: 0.1px;
+        }
+
+        .column-header.male-head {
+            color: #ffffff;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 55%, #1e40af 100%);
+            border-bottom: 3px solid #93c5fd;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.28),
+                0 4px 10px -2px rgba(37, 99, 235, 0.32);
+            border-radius: 0 16px 0 0;
+            margin: var(--col-head-top) 6px 0 8px;
+        }
+
+        .column-header.female-head {
+            color: #ffffff;
+            background: linear-gradient(135deg, #ec4899 0%, #db2777 55%, #be185d 100%);
+            border-bottom: 3px solid #fbcfe8;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.28),
+                0 4px 10px -2px rgba(219, 39, 119, 0.32);
+            border-radius: 16px 0 0 0;
+            margin: var(--col-head-top) 8px 0 6px;
+        }
+
+        .column-count {
+            font-size: 0.68rem;
+            font-weight: 800;
+            background: #ffffff;
+            padding: 1px 7px;
+            border-radius: 999px;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.15);
+        }
+
+        .male-head .column-count { color: #1e3a8a; }
+        .female-head .column-count { color: #831843; }
+
+        .gender-column.males .column-list {
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(37, 99, 235, 0.07) 0%, transparent 70%),
+                #f8fafc;
+        }
+
+        .gender-column.females .column-list {
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(236, 72, 153, 0.07) 0%, transparent 70%),
+                #f8fafc;
+        }
+
+        .column-list {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 10px 7px 26px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            scrollbar-width: none;
+        }
+        .column-list::-webkit-scrollbar { display: none; }
+
+        .center-divider {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 54px;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .center-divider::before {
+            content: '';
+            position: absolute;
+            top: var(--col-head-bottom);
+            bottom: 0;
+            right: 50%;
+            width: 14px;
+            background: linear-gradient(to left, rgba(15, 23, 42, 0.07), transparent);
+            pointer-events: none;
+        }
+
+        .center-divider::after {
+            content: '';
+            position: absolute;
+            top: var(--col-head-bottom);
+            bottom: 0;
+            left: 50%;
+            width: 14px;
+            background: linear-gradient(to right, rgba(15, 23, 42, 0.07), transparent);
+            pointer-events: none;
+        }
+
+        .divider-bridge { display: none; }
+
+        .divider-heart-wrap {
+            position: absolute;
+            top: calc(var(--col-head-top) + var(--col-head-h) / 2);
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 46px;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 4;
+            background: #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
+        }
+
+        .divider-heart-svg {
+            width: 40px;
+            height: 40px;
+            display: block;
+            overflow: visible;
+        }
+
+        .divider-heart-svg .shimmer-bar {
+            animation: heartShimmer 2.2s linear infinite;
+        }
+        @keyframes heartShimmer {
+            0%   { transform: translateX(0);    opacity: 0; }
+            15%  { opacity: 1; }
+            60%  { transform: translateX(80px); opacity: 1; }
+            70%  { transform: translateX(80px); opacity: 0; }
+            100% { transform: translateX(80px); opacity: 0; }
+        }
+
+        .divider-junction-tip { display: none; }
+
+        .divider-spine {
+            position: absolute;
+            top: calc(var(--col-head-bottom) - 3px);
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 3px;
+            border-radius: 999px;
+            background: linear-gradient(
+                180deg,
+                #f59e0b 0%,
+                #ec4899 20%,
+                #8b5cf6 50%,
+                #3b82f6 78%,
+                #1d4ed8 100%
+            );
+            box-shadow:
+                0 0 8px rgba(245, 158, 11, 0.35),
+                0 0 14px rgba(59, 130, 246, 0.35),
+                0 0 16px rgba(236, 72, 153, 0.3);
+            z-index: 2;
+            -webkit-mask-image: linear-gradient(180deg, black 0%, black 85%, transparent 100%);
+            mask-image: linear-gradient(180deg, black 0%, black 85%, transparent 100%);
+        }
+
+        /* ===== البطاقة ===== */
+        .mini-card {
+            flex-shrink: 0;
+            background: #ffffff;
+            border: 1px solid var(--border-soft);
+            border-radius: 14px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: 0.2s;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+
+        .mini-card:hover {
+            border-color: rgba(29, 78, 216, 0.22);
+            box-shadow: 0 4px 14px -3px rgba(29, 78, 216, 0.12);
+        }
+
+        .card-cover {
+            width: 100%;
+            height: 52px;
+            background-size: cover;
+            background-position: center;
+            background-color: #e2e8f0;
+            position: relative;
+        }
+
+        .card-cover::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(15,23,42,0) 45%, rgba(15,23,42,0.18) 100%);
+            pointer-events: none;
+        }
+
+        .card-avatar-row {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: -22px;
+            padding: 0 8px;
+            z-index: 2;
+            height: 44px;
+        }
+
+        .mini-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 2.5px solid #ffffff;
+            background: linear-gradient(135deg, #60a5fa, #1d4ed8);
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+            flex-shrink: 0;
+        }
+
+        .mini-avatar.female { background: linear-gradient(135deg, #f472b6, #ec4899); }
+
+        .mini-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .status-badge-float {
+            position: absolute;
+            inset-inline-end: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.58rem;
+            font-weight: 700;
+            padding: 3px 7px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            line-height: 1.2;
+            background: #ffffff;
+            border: 1px solid var(--border-soft);
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+            white-space: nowrap;
+        }
+
+        .status-badge-float i { font-size: 0.52rem; }
+
+        .status-badge-float.badge-single   { color: #059669; background: #ecfdf5; border-color: rgba(16,185,129,0.2); }
+        .status-badge-float.badge-married  { color: #2563eb; background: #eff6ff; border-color: rgba(59,130,246,0.2); }
+        .status-badge-float.badge-divorced { color: #d97706; background: #fffbeb; border-color: rgba(245,158,11,0.22); }
+        .status-badge-float.badge-widowed  { color: #475569; background: #f1f5f9; border-color: rgba(100,116,139,0.2); }
+        .status-badge-float.badge-engaged     { color: #9f1239; background: #fff1f2; border-color: rgba(190,18,60,0.22); }
+        .status-badge-float.badge-in_rel      { color: #9d174d; background: #fdf2f8; border-color: rgba(219,39,119,0.22); }
+        .status-badge-float.badge-separated   { color: #5b21b6; background: #f5f3ff; border-color: rgba(124,58,237,0.22); }
+        .status-badge-float.badge-unspecified { color: #475569; background: #f8fafc; border-color: rgba(100,116,139,0.22); }
+
+        .card-more-btn {
+            position: absolute;
+            inset-inline-start: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 1px solid var(--border-soft);
+            background: #ffffff;
+            color: var(--text-dark);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.82rem;
+            z-index: 3;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+            transition: transform 0.15s, background 0.15s;
+            padding: 0;
+        }
+
+        .card-more-btn:hover {
+            background: var(--surface-soft);
+            transform: translateY(-50%) scale(1.06);
+        }
+
+        .card-more-btn:active {
+            transform: translateY(-50%) scale(0.92);
+        }
+
+        .card-info {
+            padding: 4px 8px 2px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1px;
+        }
+
+        .mini-name {
+            font-size: 0.76rem;
+            font-weight: 800;
+            color: var(--text-dark);
+            width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.25;
+        }
+
+        .mini-handle {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* ===== حالة النشاط الاجتماعي (مطوي / قابل للفتح) ===== */
+        .social-activity-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            padding: 0 5px;
+            margin-top: 4px;
+            margin-bottom: 2px;
+            width: 100%;
+        }
+
+        .social-toggle-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 4px 6px;
+            min-height: 22px;
+            border-radius: 6px;
+            border: 1px solid var(--border-soft);
+            background: var(--surface-soft);
+            color: var(--text-muted);
+            font-size: 8px;
+            font-weight: 800;
+            cursor: pointer;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .social-toggle-bar:hover { background: #eef2f7; }
+        .social-toggle-bar:active { transform: scale(0.98); }
+
+        .social-toggle-bar > .fa-chevron-down {
+            font-size: 7px;
+            transition: transform 0.22s ease;
+        }
+
+        .social-activity-bars.expanded .social-toggle-bar {
+            background: #eff6ff;
+            color: var(--primary);
+            border-color: #93c5fd;
+        }
+
+        .social-activity-bars.expanded .social-toggle-bar > .fa-chevron-down {
+            transform: rotate(180deg);
+        }
+
+        .social-toggle-dots {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            margin-inline-start: 2px;
+        }
+
+        .social-toggle-dots .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
+        }
+
+        .social-toggle-dots .dot.ok { background: #10b981; }
+        .social-toggle-dots .dot.no { background: #ef4444; }
+
+        .social-activity-bars.expanded .social-toggle-dots { display: none; }
+
+        .social-activity-body {
+            display: none;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .social-activity-bars.expanded .social-activity-body { display: flex; }
+
+        .social-activity-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--surface-soft);
+            border: 1px solid var(--border-soft);
+            border-radius: 5px;
+            padding: 2px 4px;
+            gap: 3px;
+            min-height: 16px;
+            line-height: 1.2;
+        }
+
+        .social-activity-bar .label {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            color: var(--text-dark);
+            font-size: 7px;
+            font-weight: 800;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .social-activity-bar .label i {
+            font-size: 6px;
+            opacity: 0.85;
+        }
+
+        .social-activity-bar .state {
+            display: inline-flex;
+            align-items: center;
+            gap: 1.5px;
+            font-size: 7px;
+            font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+        }
+
+        .social-activity-bar .state i {
+            font-size: 5.5px;
+            flex-shrink: 0;
+        }
+
+        .social-activity-bar .state.ok { color: #059669; }
+        .social-activity-bar .state.no { color: #dc2626; }
+
+        .card-actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            padding: 7px 6px 8px;
+            margin-top: 2px;
+        }
+
+        .act-btn {
+            height: 28px;
+            border-radius: 8px;
+            border: 1px solid rgba(15, 23, 42, 0.06);
+            background: var(--surface-soft);
+            color: #475569;
+            font-size: 0.63rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            padding: 0 2px;
+            transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.1s;
+            white-space: nowrap;
+        }
+
+        .act-btn i { font-size: 0.62rem; opacity: 0.85; }
+        .act-btn:active { transform: scale(0.97); }
+
+        .act-add {
+            background: rgba(29, 78, 216, 0.07);
+            color: var(--primary);
+            border-color: rgba(29, 78, 216, 0.14);
+        }
+        .act-add:hover { background: rgba(29, 78, 216, 0.12); }
+        .act-add.sent {
+            background: #ecfdf5;
+            color: #059669;
+            border-color: rgba(16, 185, 129, 0.2);
+            cursor: default;
+        }
+
+        .act-msg:hover { background: #eef2f7; color: var(--text-dark); }
+        .act-inspect:hover { background: #eef2f7; color: var(--text-dark); }
+
+        .column-empty {
+            text-align: center;
+            padding: 36px 8px;
+            color: var(--text-muted);
+            font-size: 0.72rem;
+            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .column-empty i { font-size: 1.2rem; opacity: 0.4; }
+
+        /* ===== الماسح الضوئي ===== */
+        .scanner-modal {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            color: #fff;
+        }
+        .scanner-modal.active { display: flex; }
+
+        .scanner-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            background: linear-gradient(180deg, rgba(0,0,0,0.8), transparent);
+            z-index: 2;
+            flex-shrink: 0;
+        }
+
+        .scanner-close {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255,255,255,0.15);
+            color: #fff;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        .scanner-title { font-size: 0.92rem; font-weight: 700; }
+
+        .scanner-reader-wrapper {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        #scannerReader { width: 100%; height: 100%; }
+
+        #scannerReader__header_message,
+        #scannerReader__dashboard_section_csr button,
+        #scannerReader__dashboard_section_swaplink {
+            display: none !important;
+        }
+        #scannerReader__dashboard { padding: 0 !important; }
+
+        .scanner-frame {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 68%;
+            max-width: 250px;
+            aspect-ratio: 1;
+            pointer-events: none;
+            z-index: 1;
+            border: 2px solid rgba(59, 130, 246, 0.4);
+            border-radius: 14px;
+        }
+
+        .scanner-scanline {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 2.5px;
+            background: linear-gradient(90deg, transparent, #3b82f6, transparent);
+            animation: scanMove 2s infinite ease-in-out;
+        }
+
+        @keyframes scanMove {
+            0%, 100% { top: 5%; }
+            50% { top: 95%; }
+        }
+
+        .scanner-bottom {
+            padding: 16px 18px;
+            text-align: center;
+            background: linear-gradient(0deg, rgba(0,0,0,0.8), transparent);
+            flex-shrink: 0;
+        }
+
+        .scanner-hint {
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.85);
+            margin-bottom: 9px;
+        }
+
+        .scanner-gallery-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.15);
+            border: 1.5px solid rgba(255,255,255,0.25);
+            color: #fff;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* ===== Toast ===== */
+        .toast {
+            position: fixed;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%) translateY(120px);
+            background: var(--text-dark);
+            color: #fff;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            opacity: 0;
+            transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 90;
+            max-width: 90%;
+            text-align: center;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        .toast.error { background: var(--danger); }
+        .toast.success { background: var(--success); }
+
+        /* ===== قائمة الخيارات ===== */
+        .action-sheet-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0);
+            z-index: 95;
+            pointer-events: none;
+            transition: background 0.3s ease;
+        }
+
+        .action-sheet-backdrop.active {
+            background: rgba(15, 23, 42, 0.45);
+            pointer-events: auto;
+        }
+
+        .action-sheet {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translate(-50%, 105%);
+            width: 100%;
+            max-width: 440px;
+            background: #fff;
+            border-radius: 20px 20px 0 0;
+            z-index: 96;
+            transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 -8px 32px rgba(15, 23, 42, 0.18);
+            padding-bottom: calc(10px + env(safe-area-inset-bottom));
+            max-height: 85dvh;
+            overflow-y: auto;
+        }
+
+        .action-sheet.active {
+            transform: translate(-50%, 0);
+        }
+
+        .action-sheet-handle {
+            width: 40px;
+            height: 4px;
+            background: #cbd5e1;
+            border-radius: 999px;
+            margin: 10px auto 4px;
+        }
+
+        .action-sheet-user {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px 16px;
+            border-bottom: 1px solid var(--border-soft);
+        }
+
+        .action-sheet-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #60a5fa, #1d4ed8);
+            overflow: hidden;
+            flex-shrink: 0;
+            border: 2.5px solid #fff;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.85rem;
+        }
+
+        .action-sheet-avatar.female {
+            background: linear-gradient(135deg, #f472b6, #ec4899);
+        }
+
+        .action-sheet-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .action-sheet-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .action-sheet-name {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--text-dark);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .action-sheet-code {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .action-sheet-list {
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .action-sheet-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 13px 12px;
+            border: none;
+            background: transparent;
+            border-radius: 12px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            text-align: right;
+            transition: background 0.15s;
+        }
+
+        .action-sheet-item:hover,
+        .action-sheet-item:active {
+            background: var(--surface-soft);
+        }
+
+        .action-sheet-item i {
+            width: 22px;
+            text-align: center;
+            font-size: 0.92rem;
+            color: var(--primary);
+            flex-shrink: 0;
+        }
+
+        .action-sheet-cancel {
+            width: calc(100% - 20px);
+            margin: 4px 10px 8px;
+            padding: 13px;
+            border: none;
+            background: var(--input-bg);
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: var(--text-dark);
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .action-sheet-cancel:hover {
+            background: #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-screen">
+    <header class="top-header">
+        <button class="back-btn" onclick="goBack()" aria-label="رجوع">
+            <i class="fa-solid fa-arrow-right"></i>
+        </button>
+
+        <div class="page-title-wrap">
+            <h1 class="page-title">ابحث عن شخص</h1>
+            <span class="title-icon" aria-hidden="true">
+                <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="12" cy="30" r="4.5" fill="#f9a8d4"/>
+                    <path d="M5 43c0-3.9 3.1-6.8 7-6.8s7 2.9 7 6.8" fill="#f9a8d4"/>
+                    <circle cx="52" cy="30" r="4.5" fill="#93c5fd"/>
+                    <path d="M45 43c0-3.9 3.1-6.8 7-6.8s7 2.9 7 6.8" fill="#93c5fd"/>
+                    <path d="M20 18h-5v5" stroke="#1d4ed8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M44 18h5v5" stroke="#1d4ed8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M20 46h-5v-5" stroke="#1d4ed8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M44 46h5v-5" stroke="#1d4ed8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="32" cy="27" r="6" fill="#1d4ed8"/>
+                    <path d="M21 43c0-5.5 4.9-9.5 11-9.5s11 4 11 9.5" fill="#1d4ed8"/>
+                    <circle cx="32" cy="27" r="8.5" stroke="#f59e0b" stroke-width="1.6" opacity=".85"/>
+                </svg>
+            </span>
+        </div>
+
+        <div class="header-spacer"></div>
+    </header>
+
+    <div class="search-section">
+        <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+
+            <div class="search-input-wrap">
+                <input
+                    type="text"
+                    id="searchInput"
+                    placeholder=""
+                    autocomplete="off"
+                    oninput="onSearchInput()"
+                    aria-label="ابحث بالاسم أو المعرف أو امسح الباركود"
+                >
+
+                <div class="search-hint-overlay" id="searchHintOverlay" aria-hidden="true">
+                    <span class="hint-main-text">ابحث بالاسم أو المعرف أو</span>
+                    <button type="button" class="hint-scan-inline" onclick="openScanner()">
+                        <svg class="hint-scan-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                            <path d="M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                            <path d="M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                            <path d="M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                            <line x1="8" y1="9" x2="8" y2="15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                            <line x1="11" y1="9" x2="11" y2="15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                            <line x1="14" y1="9" x2="14" y2="15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                            <line x1="16.8" y1="9" x2="16.8" y2="15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                        </svg>
+                        <span>امسح الباركود</span>
+                    </button>
+                </div>
+            </div>
+
+            <button class="scan-btn" onclick="openScanner()" aria-label="مسح باركود">
+                <svg class="scan-icon-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8" stroke="white" stroke-width="1.9" stroke-linecap="round"/>
+                    <path d="M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8" stroke="white" stroke-width="1.9" stroke-linecap="round"/>
+                    <path d="M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16" stroke="white" stroke-width="1.9" stroke-linecap="round"/>
+                    <path d="M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16" stroke="white" stroke-width="1.9" stroke-linecap="round"/>
+                    <rect x="7.5" y="7.5" width="1.4" height="9" rx="0.7" fill="white" opacity="0.95"/>
+                    <rect x="10.2" y="7.5" width="1.8" height="4" rx="0.6" fill="white" opacity="0.85"/>
+                    <rect x="10.2" y="12.5" width="1.8" height="4" rx="0.6" fill="white" opacity="0.6"/>
+                    <rect x="13.2" y="7.5" width="1.4" height="9" rx="0.7" fill="white" opacity="0.95"/>
+                    <rect x="15.9" y="7.5" width="1.1" height="9" rx="0.55" fill="white" opacity="0.8"/>
+                    <line class="scan-laser" x1="4.5" y1="12" x2="19.5" y2="12"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="status-rings-bar" id="statusRingsBar">
+        <button class="ring-btn active" data-status="all" onclick="setStatus('all', this)" aria-label="الكل">
+            <span class="ring-circle"><i class="fa-solid fa-layer-group"></i></span>
+            <span class="ring-label">الكل</span>
+        </button>
+        <button class="ring-btn" data-status="single" onclick="setStatus('single', this)" aria-label="أعزب">
+            <span class="ring-circle"><i class="fa-solid fa-user"></i></span>
+            <span class="ring-label">أعزب</span>
+        </button>
+        <button class="ring-btn" data-status="married" onclick="setStatus('married', this)" aria-label="متزوج">
+            <span class="ring-circle"><i class="fa-solid fa-ring"></i></span>
+            <span class="ring-label">متزوج</span>
+        </button>
+        <button class="ring-btn" data-status="divorced" onclick="setStatus('divorced', this)" aria-label="مطلق">
+            <span class="ring-circle"><i class="fa-solid fa-heart-crack"></i></span>
+            <span class="ring-label">مطلق</span>
+        </button>
+        <button class="ring-btn" data-status="widowed" onclick="setStatus('widowed', this)" aria-label="أرمل">
+            <span class="ring-circle"><i class="fa-solid fa-dove"></i></span>
+            <span class="ring-label">أرمل</span>
+        </button>
+        <button class="ring-btn" data-status="engaged" onclick="setStatus('engaged', this)" aria-label="خطوبة">
+            <span class="ring-circle"><i class="fa-solid fa-gem"></i></span>
+            <span class="ring-label">خطوبة</span>
+        </button>
+        <button class="ring-btn" data-status="in_rel" onclick="setStatus('in_rel', this)" aria-label="ارتباط">
+            <span class="ring-circle"><i class="fa-solid fa-heart"></i></span>
+            <span class="ring-label">ارتباط</span>
+        </button>
+        <button class="ring-btn" data-status="separated" onclick="setStatus('separated', this)" aria-label="انفصال">
+            <span class="ring-circle"><i class="fa-solid fa-link-slash"></i></span>
+            <span class="ring-label">انفصال</span>
+        </button>
+        <button class="ring-btn" data-status="unspecified" onclick="setStatus('unspecified', this)" aria-label="غير محدد">
+            <span class="ring-circle"><i class="fa-solid fa-circle-question"></i></span>
+            <span class="ring-label">غير محدد</span>
+        </button>
+    </div>
+
+    <div class="age-filter-card is-default" id="ageFilterCard">
+        <div class="age-bar-top">
+            <button type="button" class="age-toggle-area" onclick="toggleAgeCard()" aria-label="طي أو فتح شريط العمر">
+                <span class="age-diamond-dot"></span>
+                <span class="age-title">الفئة العمرية</span>
+                <span class="age-summary-badge" id="ageSummaryBadge">بدون تحديد عمر</span>
+                <i class="fa-solid fa-chevron-down age-chevron"></i>
+            </button>
+
+            <div class="age-icon-actions">
+                <button type="button" class="age-icon-btn" id="showAllBtn" onclick="setAgeAll()" title="عرض كل الأعمار (13 - 120)" aria-label="عرض كل الأعمار">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z"/>
+                    </svg>
+                </button>
+
+                <button type="button" class="age-icon-btn active-reset" id="resetDefaultBtn" onclick="setAgeDefault()" title="تعيين افتراضي (بدون تحديد عمر)" aria-label="تعيين افتراضي">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/>
+                        <path d="M3 4v4.2h4.2"/>
+                        <rect x="10.3" y="10.3" width="3.4" height="3.4" rx="0.7" transform="rotate(45 12 12)"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="age-slider-body">
+            <div class="age-range-wrap" id="ageWrap">
+                <div class="age-track" id="ageTrack">
+                    <div class="age-zone-tick" style="right: 15.9%;"></div>
+                    <div class="age-zone-tick" style="right: 39.3%;"></div>
+
+                    <div class="age-fill" id="ageFill"></div>
+
+                    <div class="age-thumb from-thumb" id="ageThumbFrom" aria-label="العمر الأدنى">
+                        <span id="ageValFrom">13</span>
+                    </div>
+                    <div class="age-thumb to-thumb" id="ageThumbTo" aria-label="العمر الأقصى">
+                        <span id="ageValTo">120</span>
+                    </div>
+                </div>
+
+                <div class="age-zones-labels">
+                    <div class="age-zone-label age-zone-youth">
+                        <span class="z-name">شباب</span>
+                        <span class="z-age">13 - 30</span>
+                    </div>
+                    <div class="age-zone-label age-zone-mid">
+                        <span class="z-name">متوسط</span>
+                        <span class="z-age">31 - 55</span>
+                    </div>
+                    <div class="age-zone-label age-zone-old">
+                        <span class="z-name">كبار</span>
+                        <span class="z-age">56 - 120</span>
+                    </div>
+                </div>
+
+                <div class="age-scale-row">
+                    <span>13</span>
+                    <span>45</span>
+                    <span>80</span>
+                    <span>120</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="split-board">
+        <section class="gender-column males">
+            <div class="column-header male-head">
+                <i class="fa-solid fa-mars"></i>
+                <span>ذكور</span>
+                <span class="column-count" id="maleCount">0</span>
+            </div>
+            <div class="column-list" id="maleList"></div>
+        </section>
+
+        <section class="gender-column females">
+            <div class="column-header female-head">
+                <i class="fa-solid fa-venus"></i>
+                <span>إناث</span>
+                <span class="column-count" id="femaleCount">0</span>
+            </div>
+            <div class="column-list" id="femaleList"></div>
+        </section>
+
+        <div class="center-divider" aria-hidden="true">
+            <div class="divider-heart-wrap">
+                <svg class="divider-heart-svg" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="heartBg" x1="8" y1="7" x2="48" y2="46" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#fff1f7"/>
+                            <stop offset="50%" stop-color="#ffffff"/>
+                            <stop offset="100%" stop-color="#eff6ff"/>
+                        </linearGradient>
+                        <linearGradient id="heartRim" x1="8" y1="18" x2="48" y2="18" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#ec4899"/>
+                            <stop offset="50%" stop-color="#f59e0b"/>
+                            <stop offset="100%" stop-color="#2563eb"/>
+                        </linearGradient>
+
+                        <linearGradient id="heartShimmer" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%"   stop-color="rgba(255,255,255,0)"/>
+                            <stop offset="50%"  stop-color="rgba(255,255,255,0.95)"/>
+                            <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+                        </linearGradient>
+
+                        <clipPath id="rimClip">
+                            <path d="M28 46.5 C28 46.5 7.5 33 7.5 18.8 C7.5 11.2 13.3 7 19 7 C22.8 7 26 9 28 11.9 C30 9 33.2 7 37 7 C42.7 7 48.5 11.2 48.5 18.8 C48.5 33 28 46.5 28 46.5 Z"/>
+                        </clipPath>
+                    </defs>
+
+                    <path d="M28 50.5 C28 50.5 5.5 35.5 5.5 19.5 C5.5 10.8 12 5.5 18.8 5.5 C22.8 5.5 26.2 7.7 28 11 C29.8 7.7 33.2 5.5 37.2 5.5 C44 5.5 50.5 10.8 50.5 19.5 C50.5 35.5 28 50.5 28 50.5 Z"
+                          fill="#f8fafc" stroke="#f8fafc" stroke-width="4.5" stroke-linejoin="round"/>
+
+                    <path d="M28 46.5 C28 46.5 7.5 33 7.5 18.8 C7.5 11.2 13.3 7 19 7 C22.8 7 26 9 28 11.9 C30 9 33.2 7 37 7 C42.7 7 48.5 11.2 48.5 18.8 C48.5 33 28 46.5 28 46.5 Z"
+                          fill="url(#heartBg)" stroke="url(#heartRim)" stroke-width="2.2" stroke-linejoin="round"/>
+
+                    <path d="M28 17.4 C28 17.4 25.1 15.1 25.1 12.9 C25.1 11.6 26.2 10.7 27.2 10.7 C27.6 10.7 27.9 10.9 28 11.2 C28.1 10.9 28.4 10.7 28.8 10.7 C29.8 10.7 30.9 11.6 30.9 12.9 C30.9 15.1 28 17.4 28 17.4 Z"
+                          fill="#f59e0b"/>
+
+                    <g fill="#ec4899">
+                        <path d="M18.6 18.3 C16.7 19.6 15.8 22.3 16.1 25.2 C16.4 27.7 17.9 28.8 19.2 27.8 C18.4 25.9 18.3 23.3 19.1 21.2 Z"/>
+                        <circle cx="21.8" cy="20" r="3.5"/>
+                        <ellipse cx="21.2" cy="32.5" rx="5.6" ry="4.4"/>
+                    </g>
+
+                    <g fill="#2563eb">
+                        <circle cx="33.9" cy="20" r="3.6"/>
+                        <ellipse cx="34.6" cy="32.5" rx="5.6" ry="4.4"/>
+                    </g>
+
+                    <path d="M26.9 27.8 C27.2 30.5 27.2 33.5 26.8 36.8" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/>
+
+                    <g clip-path="url(#rimClip)">
+                        <rect class="shimmer-bar" x="-20" y="0" width="16" height="56" fill="url(#heartShimmer)"/>
+                    </g>
+                </svg>
+            </div>
+
+            <div class="divider-spine"></div>
+        </div>
+    </div>
+</div>
+
+<!-- الماسح الضوئي -->
+<div class="scanner-modal" id="scannerModal">
+    <div class="scanner-top">
+        <button class="scanner-close" onclick="closeScanner()" aria-label="إغلاق">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        <span class="scanner-title">مسح الباركود / QR</span>
+        <div style="width:40px;"></div>
+    </div>
+    <div class="scanner-reader-wrapper">
+        <div id="scannerReader"></div>
+        <div class="scanner-frame">
+            <div class="scanner-scanline"></div>
+        </div>
+    </div>
+    <div class="scanner-bottom">
+        <p class="scanner-hint" id="scannerStatus">وجّه الكاميرا نحو الباركود أو رمز QR</p>
+        <label class="scanner-gallery-btn">
+            <i class="fa-solid fa-images"></i>
+            <span>اختر صورة من المعرض</span>
+            <input type="file" accept="image/*" onchange="scanFromFile(event)" style="display:none;">
+        </label>
+    </div>
+</div>
+
+<!-- قائمة الخيارات -->
+<div class="action-sheet-backdrop" id="actionSheetBackdrop" onclick="closeActionSheet()"></div>
+<div class="action-sheet" id="actionSheet" role="dialog" aria-modal="true" aria-labelledby="actionSheetName">
+    <div class="action-sheet-handle"></div>
+
+    <div class="action-sheet-user">
+        <div class="action-sheet-avatar" id="actionSheetAvatar"></div>
+        <div class="action-sheet-info">
+            <div class="action-sheet-name" id="actionSheetName"></div>
+            <div class="action-sheet-code" id="actionSheetCode"></div>
+        </div>
+    </div>
+
+    <div class="action-sheet-list">
+        <button class="action-sheet-item" onclick="inspectCurrent()">
+            <i class="fa-solid fa-id-card-clip"></i>
+            <span>عرض الملف الشخصي</span>
+        </button>
+        <button class="action-sheet-item" onclick="copyCurrentCode()">
+            <i class="fa-solid fa-hashtag"></i>
+            <span>نسخ رمز الحساب</span>
+        </button>
+        <button class="action-sheet-item" onclick="copyCurrentLink()">
+            <i class="fa-solid fa-link"></i>
+            <span>نسخ رابط الحساب</span>
+        </button>
+        <button class="action-sheet-item" onclick="shareCurrent()">
+            <i class="fa-solid fa-share-nodes"></i>
+            <span>مشاركة الحساب</span>
+        </button>
+    </div>
+
+    <button class="action-sheet-cancel" onclick="closeActionSheet()">إلغاء</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    const USERS = [
+        { id:'u1',  name:'أحمد علي',      gender:'male',   status:'single',   age:26, handle:'@ahmed_ali', code:'NX-10001',
+          photo:'https://randomuser.me/api/portraits/men/32.jpg',    cover:'https://picsum.photos/seed/nx10001/400/160',
+          chatAvailable: true, relationAvailable: true },
+        { id:'u2',  name:'فاطمة الزهراء', gender:'female', status:'married',  age:24, handle:'@fatima_z',  code:'NX-10002',
+          photo:'https://randomuser.me/api/portraits/women/44.jpg',  cover:'https://picsum.photos/seed/nx10002/400/160',
+          chatAvailable: false, relationAvailable: false },
+        { id:'u3',  name:'يوسف إبراهيم',  gender:'male',   status:'married',  age:31, handle:'@youssef_i', code:'NX-10003',
+          photo:'https://randomuser.me/api/portraits/men/45.jpg',    cover:'https://picsum.photos/seed/nx10003/400/160',
+          chatAvailable: true, relationAvailable: false },
+        { id:'u4',  name:'سارة محمد',     gender:'female', status:'widowed',  age:38, handle:'@sara_m',    code:'NX-10004',
+          photo:'https://randomuser.me/api/portraits/women/65.jpg',  cover:'https://picsum.photos/seed/nx10004/400/160',
+          chatAvailable: true, relationAvailable: true },
+        { id:'u5',  name:'خالد حسن',      gender:'male',   status:'divorced', age:42, handle:'@khaled_h',  code:'NX-10005',
+          photo:'https://randomuser.me/api/portraits/men/22.jpg',    cover:'https://picsum.photos/seed/nx10005/400/160',
+          chatAvailable: true, relationAvailable: true },
+        { id:'u6',  name:'نور الهدى',     gender:'female', status:'single',   age:21, handle:'@nour_h',    code:'NX-10006',
+          photo:'https://randomuser.me/api/portraits/women/12.jpg',  cover:'https://picsum.photos/seed/nx10006/400/160',
+          chatAvailable: true, relationAvailable: true },
+        { id:'u7',  name:'عمر السعيد',    gender:'male',   status:'single',   age:29, handle:'@omar_s',    code:'NX-10007',
+          photo:'https://randomuser.me/api/portraits/men/76.jpg',    cover:'https://picsum.photos/seed/nx10007/400/160',
+          chatAvailable: true, relationAvailable: true },
+        { id:'u8',  name:'ليلى أحمد',     gender:'female', status:'married',  age:45, handle:'@layla_a',   code:'NX-10008',
+          photo:'https://randomuser.me/api/portraits/women/33.jpg',  cover:'https://picsum.photos/seed/nx10008/400/160',
+          chatAvailable: true, relationAvailable: false },
+        { id:'u9',  name:'محمد رشيد',     gender:'male',   status:'married',  age:52, handle:'@mohamed_r', code:'NX-10009',
+          photo:'https://randomuser.me/api/portraits/men/51.jpg',    cover:'https://picsum.photos/seed/nx10009/400/160',
+          chatAvailable: false, relationAvailable: false },
+        { id:'u10', name:'زينب خالد',     gender:'female', status:'divorced', age:19, handle:'@zainab_k',  code:'NX-10010',
+          photo:'https://randomuser.me/api/portraits/women/28.jpg',  cover:'https://picsum.photos/seed/nx10010/400/160',
+          chatAvailable: true, relationAvailable: true },
+        { id:'u11', name:'عبد الرحمن',    gender:'male',   status:'single',   age:16, handle:'@abdul_r',   code:'NX-10011',
+          photo:'https://randomuser.me/api/portraits/men/15.jpg',    cover:'https://picsum.photos/seed/nx10011/400/160',
+          chatAvailable: true, relationAvailable: true },
+        { id:'u12', name:'مريم يوسف',     gender:'female', status:'single',   age:62, handle:'@mariam_y',  code:'NX-10012',
+          photo:'https://randomuser.me/api/portraits/women/57.jpg',  cover:'https://picsum.photos/seed/nx10012/400/160',
+          chatAvailable: true, relationAvailable: false },
+        { id:'u13', name:'كريم منصور',    gender:'male',   status:'engaged',  age:28, handle:'@karim_m',   code:'NX-10013',
+          photo:'https://randomuser.me/api/portraits/men/11.jpg',    cover:'https://picsum.photos/seed/nx10013/400/160',
+          chatAvailable: true, relationAvailable: false },
+        { id:'u14', name:'دينا سامي',     gender:'female', status:'separated',age:34, handle:'@dina_s',    code:'NX-10014',
+          photo:'https://randomuser.me/api/portraits/women/22.jpg',  cover:'https://picsum.photos/seed/nx10014/400/160',
+          chatAvailable: true, relationAvailable: true },
+        { id:'u15', name:'رامي فؤاد',     gender:'male',   status:'in_rel',   age:25, handle:'@rami_f',    code:'NX-10015',
+          photo:'https://randomuser.me/api/portraits/men/67.jpg',    cover:'https://picsum.photos/seed/nx10015/400/160',
+          chatAvailable: false, relationAvailable: false },
+        { id:'u16', name:'هالة نبيل',     gender:'female', status:'unspecified',age:30,handle:'@hala_n',   code:'NX-10016',
+          photo:'https://randomuser.me/api/portraits/women/19.jpg',  cover:'https://picsum.photos/seed/nx10016/400/160',
+          chatAvailable: true, relationAvailable: false },
+    ];
+
+    const AGE_MIN = 13;
+    const AGE_MAX = 120;
+
+    const state = {
+        query: '',
+        status: 'all',
+        sentRequests: new Set(),
+        expandedCards: new Set(),
+        ageMode: 'default',
+        ageFrom: AGE_MIN,
+        ageTo: AGE_MAX
+    };
+
+    function escapeHtml(str) {
+        return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function initials(name) {
+        return name.trim().split(/\s+/).slice(0,2).map(w => w[0]).join('').toUpperCase();
+    }
+
+    function statusLabel(status, gender) {
+        const isF = gender === 'female';
+        const map = {
+            single:      isF ? 'عزباء' : 'أعزب',
+            married:     isF ? 'متزوجة' : 'متزوج',
+            divorced:    isF ? 'مطلقة' : 'مطلق',
+            widowed:     isF ? 'أرملة' : 'أرمل',
+            engaged:     'خطوبة',
+            in_rel:      'ارتباط',
+            separated:   'انفصال',
+            unspecified: 'غير محدد'
+        };
+        return map[status] || status;
+    }
+
+    function statusIcon(status) {
+        const map = {
+            single:      'fa-user',
+            married:     'fa-ring',
+            divorced:    'fa-heart-crack',
+            widowed:     'fa-dove',
+            engaged:     'fa-gem',
+            in_rel:      'fa-heart',
+            separated:   'fa-link-slash',
+            unspecified: 'fa-circle-question'
+        };
+        return map[status] || 'fa-circle-info';
+    }
+
+    function getUserProfileLink(u) {
+        return 'https://nexus.app/u/' + u.code;
+    }
+
+    function filterUsers() {
+        const q = state.query.toLowerCase().trim();
+        return USERS.filter(u => {
+            if (state.status !== 'all' && u.status !== state.status) return false;
+            if (state.ageMode === 'custom') {
+                if (u.age < state.ageFrom || u.age > state.ageTo) return false;
+            }
+            if (!q) return true;
+            return (u.name + ' ' + u.handle + ' ' + u.code).toLowerCase().includes(q);
+        });
+    }
+
+    function toggleSocial(id, el) {
+        const wrap = el.closest('.social-activity-bars');
+        if (!wrap) return;
+        if (state.expandedCards.has(id)) {
+            state.expandedCards.delete(id);
+            wrap.classList.remove('expanded');
+        } else {
+            state.expandedCards.add(id);
+            wrap.classList.add('expanded');
+        }
+    }
+
+    function renderCard(u) {
+        const isSent = state.sentRequests.has(u.id);
+        const isSocialOpen = state.expandedCards.has(u.id);
+        const fb = escapeHtml(initials(u.name));
+        const cover = escapeHtml(u.cover);
+        const photo = escapeHtml(u.photo);
+
+        const chatState = u.chatAvailable
+            ? '<i class="fa-solid fa-check"></i> متاح'
+            : '<i class="fa-solid fa-xmark"></i> غير متاح';
+
+        const relationState = u.relationAvailable
+            ? '<i class="fa-solid fa-check"></i> متاح لتعارف'
+            : '<i class="fa-solid fa-xmark"></i> غير متاح لتعارف';
+
+        return `
+            <div class="mini-card">
+                <div class="card-cover" style="background-image:url('${cover}');"></div>
+
+                <div class="card-avatar-row">
+                    <span class="status-badge-float badge-${u.status}">
+                        <i class="fa-solid ${statusIcon(u.status)}"></i>
+                        ${statusLabel(u.status, u.gender)}
+                    </span>
+
+                    <div class="mini-avatar ${u.gender === 'female' ? 'female' : ''}">
+                        <img src="${photo}" alt="${fb}"
+                             onerror="this.style.display='none'; this.parentElement.textContent='${fb}';">
+                    </div>
+
+                    <button class="card-more-btn" onclick="openActionSheet('${u.id}')" aria-label="المزيد من الخيارات">
+                        <i class="fa-solid fa-ellipsis"></i>
+                    </button>
+                </div>
+
+                <div class="card-info">
+                    <div class="mini-name">${escapeHtml(u.name)}</div>
+                    <div class="mini-handle">${escapeHtml(u.handle)}</div>
+                </div>
+
+                <div class="social-activity-bars ${isSocialOpen ? 'expanded' : ''}">
+                    <div class="social-toggle-bar" onclick="toggleSocial('${u.id}', this)" role="button" aria-expanded="${isSocialOpen ? 'true' : 'false'}">
+                        <span>حالة نشاط اجتماعي</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                        <span class="social-toggle-dots">
+                            <span class="dot ${u.chatAvailable ? 'ok' : 'no'}"></span>
+                            <span class="dot ${u.relationAvailable ? 'ok' : 'no'}"></span>
+                        </span>
+                    </div>
+                    <div class="social-activity-body">
+                        <div class="social-activity-bar">
+                            <b class="label"><i class="fa-solid fa-comment"></i> دردشة</b>
+                            <span class="state ${u.chatAvailable ? 'ok' : 'no'}">${chatState}</span>
+                        </div>
+                        <div class="social-activity-bar">
+                            <b class="label"><i class="fa-solid fa-link"></i> تكوين علاقة</b>
+                            <span class="state ${u.relationAvailable ? 'ok' : 'no'}">${relationState}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-actions">
+                    <button class="act-btn act-add ${isSent ? 'sent' : ''}" ${isSent ? 'disabled' : ''}
+                            onclick="addFriend('${u.id}', this)">
+                        <i class="fa-solid ${isSent ? 'fa-check' : 'fa-user-plus'}"></i>
+                        <span>${isSent ? 'تم' : 'إضافة'}</span>
+                    </button>
+                    <button class="act-btn act-msg" onclick="messageUser('${u.id}')">
+                        <i class="fa-regular fa-comment"></i>
+                        <span>مراسلة</span>
+                    </button>
+                    <button class="act-btn act-inspect" onclick="inspectUser('${u.id}')">
+                        <i class="fa-solid fa-id-card-clip"></i>
+                        <span>فحص</span>
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderResults() {
+        const filtered = filterUsers();
+        const males = filtered.filter(u => u.gender === 'male');
+        const females = filtered.filter(u => u.gender === 'female');
+
+        document.getElementById('maleCount').textContent = males.length;
+        document.getElementById('femaleCount').textContent = females.length;
+
+        document.getElementById('maleList').innerHTML = males.length
+            ? males.map(renderCard).join('')
+            : `<div class="column-empty"><i class="fa-solid fa-user-slash"></i><span>لا يوجد ذكور</span></div>`;
+
+        document.getElementById('femaleList').innerHTML = females.length
+            ? females.map(renderCard).join('')
+            : `<div class="column-empty"><i class="fa-solid fa-user-slash"></i><span>لا توجد إناث</span></div>`;
+    }
+
+    function updateSearchHintVisibility() {
+        const input = document.getElementById('searchInput');
+        const overlay = document.getElementById('searchHintOverlay');
+        if (!input || !overlay) return;
+        overlay.classList.toggle('hidden', input.value.length > 0);
+    }
+
+    let searchTimeout;
+    function onSearchInput() {
+        updateSearchHintVisibility();
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            state.query = document.getElementById('searchInput').value;
+            renderResults();
+        }, 100);
+    }
+
+    function setStatus(val, btn) {
+        state.status = val;
+        document.querySelectorAll('.ring-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderResults();
+    }
+
+    const ageCard = document.getElementById('ageFilterCard');
+    const ageTrack = document.getElementById('ageTrack');
+    const ageFill = document.getElementById('ageFill');
+    const ageThumbFrom = document.getElementById('ageThumbFrom');
+    const ageThumbTo = document.getElementById('ageThumbTo');
+    const ageValFrom = document.getElementById('ageValFrom');
+    const ageValTo = document.getElementById('ageValTo');
+    const ageSummaryBadge = document.getElementById('ageSummaryBadge');
+    const showAllBtn = document.getElementById('showAllBtn');
+    const resetDefaultBtn = document.getElementById('resetDefaultBtn');
+
+    function agePct(age) {
+        return ((age - AGE_MIN) / (AGE_MAX - AGE_MIN)) * 100;
+    }
+
+    function renderAgeUI() {
+        const pFrom = agePct(state.ageFrom);
+        const pTo = agePct(state.ageTo);
+
+        ageThumbFrom.style.right = pFrom + '%';
+        ageThumbTo.style.right = pTo + '%';
+
+        ageFill.style.right = pFrom + '%';
+        ageFill.style.left = (100 - pTo) + '%';
+
+        ageValFrom.textContent = state.ageFrom;
+        ageValTo.textContent = state.ageTo;
+
+        const close = Math.abs(pFrom - pTo) < 10;
+        ageThumbFrom.style.zIndex = close ? 5 : 4;
+        ageThumbTo.style.zIndex = close ? 4 : 5;
+
+        ageCard.classList.remove('is-default', 'is-custom', 'is-all');
+
+        if (state.ageMode === 'custom') {
+            ageCard.classList.add('is-custom');
+            ageSummaryBadge.textContent = 'من ' + state.ageFrom + ' إلى ' + state.ageTo + ' سنة';
+            showAllBtn.classList.remove('active-all');
+            resetDefaultBtn.classList.remove('active-reset');
+        } else if (state.ageMode === 'all') {
+            ageCard.classList.add('is-all');
+            ageSummaryBadge.textContent = 'عرض الكل (13 - 120)';
+            showAllBtn.classList.add('active-all');
+            resetDefaultBtn.classList.remove('active-reset');
+        } else {
+            ageCard.classList.add('is-default');
+            ageSummaryBadge.textContent = 'بدون تحديد عمر';
+            showAllBtn.classList.remove('active-all');
+            resetDefaultBtn.classList.add('active-reset');
+        }
+    }
+
+    function setAgeDefault() {
+        state.ageMode = 'default';
+        state.ageFrom = AGE_MIN;
+        state.ageTo = AGE_MAX;
+        renderAgeUI();
+        renderResults();
+        showToast('تم التعيين الافتراضي — بدون تحديد عمر', 'success');
+    }
+
+    function setAgeAll() {
+        state.ageMode = 'all';
+        state.ageFrom = AGE_MIN;
+        state.ageTo = AGE_MAX;
+        renderAgeUI();
+        renderResults();
+        showToast('عرض كل الأعمار (13 - 120)', 'success');
+    }
+
+    function ageFromClientX(clientX) {
+        const rect = ageTrack.getBoundingClientRect();
+        let ratio = (rect.right - clientX) / rect.width;
+        ratio = Math.max(0, Math.min(1, ratio));
+        return Math.round(AGE_MIN + ratio * (AGE_MAX - AGE_MIN));
+    }
+
+    function updateAgeFrom(clientX) {
+        let val = ageFromClientX(clientX);
+        state.ageFrom = Math.max(AGE_MIN, Math.min(val, state.ageTo - 1));
+        state.ageMode = 'custom';
+        renderAgeUI();
+        renderResults();
+    }
+
+    function updateAgeTo(clientX) {
+        let val = ageFromClientX(clientX);
+        state.ageTo = Math.min(AGE_MAX, Math.max(val, state.ageFrom + 1));
+        state.ageMode = 'custom';
+        renderAgeUI();
+        renderResults();
+    }
+
+    function bindAgeDrag(thumb, updateFn) {
+        thumb.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            thumb.classList.add('dragging');
+            thumb.setPointerCapture(e.pointerId);
+            updateFn(e.clientX);
+
+            const onMove = (ev) => updateFn(ev.clientX);
+            const onUp = () => {
+                thumb.classList.remove('dragging');
+                thumb.removeEventListener('pointermove', onMove);
+                thumb.removeEventListener('pointerup', onUp);
+                thumb.removeEventListener('pointercancel', onUp);
+            };
+            thumb.addEventListener('pointermove', onMove);
+            thumb.addEventListener('pointerup', onUp);
+            thumb.addEventListener('pointercancel', onUp);
+        });
+    }
+
+    bindAgeDrag(ageThumbFrom, updateAgeFrom);
+    bindAgeDrag(ageThumbTo, updateAgeTo);
+
+    ageTrack.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.age-thumb')) return;
+        const clickedAge = ageFromClientX(e.clientX);
+        const distFrom = Math.abs(clickedAge - state.ageFrom);
+        const distTo = Math.abs(clickedAge - state.ageTo);
+        if (distFrom <= distTo) updateAgeFrom(e.clientX);
+        else updateAgeTo(e.clientX);
+    });
+
+    function toggleAgeCard() {
+        ageCard.classList.toggle('collapsed');
+    }
+
+    function addFriend(id, btn) {
+        if (state.sentRequests.has(id)) return;
+        state.sentRequests.add(id);
+
+        if (btn) {
+            btn.disabled = true;
+            btn.classList.add('sent');
+            btn.innerHTML = '<i class="fa-solid fa-check"></i><span>تم</span>';
+        }
+
+        const u = USERS.find(x => x.id === id);
+        showToast('تم إرسال طلب الصداقة إلى ' + (u ? u.name : ''), 'success');
+    }
+
+    function messageUser(id) {
+        const u = USERS.find(x => x.id === id);
+        if (!u) return;
+        if (!u.chatAvailable) {
+            showToast(u.name + ' غير متاح للدردشة', 'error');
+            return;
+        }
+        showToast('فتح محادثة مع: ' + u.name, 'success');
+    }
+
+    function inspectUser(id) {
+        const u = USERS.find(x => x.id === id);
+        if (!u) return;
+        showToast('فحص حساب: ' + u.name + ' (' + u.age + ' سنة) — ' + u.code);
+    }
+
+    function goBack() {
+        if (history.length > 1) history.back();
+    }
+
+    let toastTimer;
+    function showToast(msg, type = '') {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.className = 'toast ' + type;
+        void el.offsetWidth;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+    }
+
+    let currentUser = null;
+
+    function openActionSheet(id) {
+        const u = USERS.find(x => x.id === id);
+        if (!u) return;
+        currentUser = u;
+
+        const avatarEl = document.getElementById('actionSheetAvatar');
+        const fb = escapeHtml(initials(u.name));
+
+        avatarEl.className = 'action-sheet-avatar' + (u.gender === 'female' ? ' female' : '');
+        avatarEl.innerHTML = '';
+        const img = document.createElement('img');
+        img.src = u.photo;
+        img.alt = fb;
+        img.onerror = function() {
+            avatarEl.textContent = fb;
+        };
+        avatarEl.appendChild(img);
+
+        document.getElementById('actionSheetName').textContent = u.name;
+        document.getElementById('actionSheetCode').textContent = u.code + ' • ' + u.handle;
+
+        document.getElementById('actionSheetBackdrop').classList.add('active');
+        document.getElementById('actionSheet').classList.add('active');
+    }
+
+    function closeActionSheet() {
+        document.getElementById('actionSheetBackdrop').classList.remove('active');
+        document.getElementById('actionSheet').classList.remove('active');
+        currentUser = null;
+    }
+
+    async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+            try {
+                await navigator.clipboard.writeText(text);
+                return true;
+            } catch (_) {}
+        }
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        let ok = false;
+        try {
+            ok = document.execCommand('copy');
+        } catch (_) {
+            ok = false;
+        }
+        ta.remove();
+        return ok;
+    }
+
+    async function copyCurrentCode() {
+        if (!currentUser) return;
+        const u = currentUser;
+        const ok = await copyText(u.code);
+        if (ok) {
+            showToast('تم نسخ رمز الحساب: ' + u.code, 'success');
+            closeActionSheet();
+        } else {
+            showToast('تعذّر النسخ — انسخه يدوياً: ' + u.code, 'error');
+        }
+    }
+
+    async function copyCurrentLink() {
+        if (!currentUser) return;
+        const u = currentUser;
+        const link = getUserProfileLink(u);
+        const ok = await copyText(link);
+        if (ok) {
+            showToast('تم نسخ رابط الحساب', 'success');
+            closeActionSheet();
+        } else {
+            showToast('تعذّر النسخ — الرابط: ' + link, 'error');
+        }
+    }
+
+    async function shareCurrent() {
+        if (!currentUser) return;
+        const u = currentUser;
+        const link = getUserProfileLink(u);
+        const title = 'حساب ' + u.name;
+        const text = u.name + ' (' + u.handle + ')\n' + link;
+
+        if (navigator.share) {
+            try {
+                await navigator.share({ title, text, url: link });
+                closeActionSheet();
+                return;
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+            }
+        }
+
+        const ok = await copyText(link);
+        if (ok) {
+            showToast('المشاركة غير مدعومة — تم نسخ الرابط', 'success');
+            closeActionSheet();
+        } else {
+            showToast('تعذّرت المشاركة', 'error');
+        }
+    }
+
+    function inspectCurrent() {
+        if (!currentUser) return;
+        const u = currentUser;
+        closeActionSheet();
+        setTimeout(() => inspectUser(u.id), 150);
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && currentUser) {
+            closeActionSheet();
+        }
+    });
+
+    let html5QrCode = null;
+    let isScannerRunning = false;
+
+    function openScanner() {
+        document.getElementById('scannerModal').classList.add('active');
+        document.getElementById('scannerStatus').textContent = 'وجّه الكاميرا نحو الباركود أو رمز QR';
+        setTimeout(startScanner, 150);
+    }
+
+    function startScanner() {
+        if (isScannerRunning) return;
+        document.getElementById('scannerReader').innerHTML = '';
+        html5QrCode = new Html5Qrcode('scannerReader');
+
+        const config = {
+            fps: 10,
+            qrbox: (vw, vh) => {
+                const s = Math.floor(Math.min(vw, vh) * 0.7);
+                return { width: s, height: s };
+            },
+            aspectRatio: 1
+        };
+
+        html5QrCode.start({ facingMode: 'environment' }, config, onScanSuccess, () => {})
+            .then(() => { isScannerRunning = true; })
+            .catch(() => html5QrCode.start({ facingMode: 'user' }, config, onScanSuccess, () => {}))
+            .then(() => { isScannerRunning = true; })
+            .catch(() => {
+                document.getElementById('scannerStatus').textContent = 'تعذّر الوصول للكاميرا — استخدم المعرض.';
+                isScannerRunning = false;
+            });
+    }
+
+    function onScanSuccess(decodedText) {
+        stopScanner().then(() => {
+            closeScanner();
+            const user = USERS.find(u => u.code === decodedText.trim());
+            if (user) {
+                document.getElementById('searchInput').value = user.name;
+                state.query = user.name;
+                state.status = 'all';
+                updateSearchHintVisibility();
+
+                document.querySelectorAll('.ring-btn').forEach(b => b.classList.remove('active'));
+                const allBtn = document.querySelector('.ring-btn[data-status="all"]');
+                if (allBtn) allBtn.classList.add('active');
+
+                renderResults();
+                showToast('تم العثور على: ' + user.name, 'success');
+            } else {
+                document.getElementById('searchInput').value = decodedText;
+                state.query = decodedText;
+                updateSearchHintVisibility();
+                renderResults();
+                showToast('لم يتم العثور على مستخدم بهذا الرمز', 'error');
+            }
+        });
+    }
+
+    function stopScanner() {
+        return new Promise(resolve => {
+            if (!html5QrCode || !isScannerRunning) return resolve();
+            html5QrCode.stop()
+                .then(() => { try { html5QrCode.clear(); } catch(_){} html5QrCode = null; isScannerRunning = false; resolve(); })
+                .catch(() => { html5QrCode = null; isScannerRunning = false; resolve(); });
+        });
+    }
+
+    function closeScanner() {
+        stopScanner().then(() => {
+            document.getElementById('scannerModal').classList.remove('active');
+        });
+    }
+
+    function scanFromFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        document.getElementById('scannerStatus').textContent = 'جاري تحليل الصورة...';
+
+        const tempId = 'scannerTemp';
+        let tempDiv = document.getElementById(tempId);
+        if (!tempDiv) {
+            tempDiv = document.createElement('div');
+            tempDiv.id = tempId;
+            tempDiv.style.display = 'none';
+            document.body.appendChild(tempDiv);
+        }
+
+        const scanner = new Html5Qrcode(tempId);
+        scanner.scanFile(file, false)
+            .then(text => onScanSuccess(text))
+            .catch(() => {
+                document.getElementById('scannerStatus').textContent = 'لم يُعثر على باركود في الصورة';
+                showToast('تعذّر قراءة الباركود من الصورة', 'error');
+            })
+            .finally(() => {
+                try { scanner.clear(); } catch(_) {}
+                if (tempDiv && tempDiv.parentNode) tempDiv.parentNode.removeChild(tempDiv);
+            });
+        event.target.value = '';
+    }
+
+    renderAgeUI();
+    renderResults();
+    updateSearchHintVisibility();
+</script>
+</body>
+</html>
