@@ -153,22 +153,45 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [ "$IS_RELEASE_RUN" = "true" ]; then
-            gradle --no-daemon --stacktrace \
-              clean \
-              testDebugUnitTest \
-              lintDebug \
-              testReleaseUnitTest \
-              lintRelease \
-              assembleRelease
-          else
-            gradle --no-daemon --stacktrace \
-              clean \
-              testDebugUnitTest \
-              lintDebug \
-              assembleDebug
-          fi
+          run_build() {
+            if [ "$IS_RELEASE_RUN" = "true" ]; then
+              gradle --no-daemon --stacktrace \
+                clean \
+                testDebugUnitTest \
+                lintDebug \
+                testReleaseUnitTest \
+                lintRelease \
+                assembleRelease
+            else
+              gradle --no-daemon --stacktrace \
+                clean \
+                testDebugUnitTest \
+                lintDebug \
+                assembleDebug
+            fi
+          }
 
+          # Retry only transient Maven/Gradle repository throttling or server errors.
+          for ATTEMPT in 1 2 3; do
+            if run_build 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"; then
+              exit 0
+            fi
+
+            if ! grep -Eqi '429|Too Many Requests|HTTP response code: 5[0-9][0-9]|status code 5[0-9][0-9]' "$RUNNER_TEMP/gradle-build.log"; then
+              echo "::error::GRADLE_BUILD_FAILED_WITH_NON_RETRYABLE_ERROR"
+              exit 1
+            fi
+
+            if [ "$ATTEMPT" -eq 3 ]; then
+              echo "::error::GRADLE_REPOSITORY_THROTTLING_PERSISTED_AFTER_RETRIES"
+              exit 1
+            fi
+
+            WAIT_SECONDS=$((ATTEMPT * 30))
+            echo "Transient repository throttling detected; retry $((ATTEMPT + 1))/3 in ${WAIT_SECONDS}s."
+            sleep "$WAIT_SECONDS"
+          done
+          
       - name: Run MAQIS adversarial source checks
         shell: bash
         run: |
