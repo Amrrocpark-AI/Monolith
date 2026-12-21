@@ -16,13 +16,13 @@ class AppDatabaseInstrumentationTest {
     fun messageCanBeInsertedAndReadBack() {
         val testContext = InstrumentationRegistry
             .getInstrumentation()
-            .context
+            .targetContext
 
-        val databaseName = "monolith_database"
+        val databaseName = "monolith_database_test_${UUID.randomUUID()}"
 
         testContext.deleteDatabase(databaseName)
 
-        val database = AppDatabase(testContext)
+        val database = AppDatabase(testContext, databaseName)
 
         try {
             val conversationId = "ci-test-${UUID.randomUUID()}"
@@ -60,9 +60,9 @@ class AppDatabaseInstrumentationTest {
     fun upgradingFromVersion12To13PreservesExistingMessages() {
         val testContext = InstrumentationRegistry
             .getInstrumentation()
-            .context
+            .targetContext
 
-        val databaseName = "monolith_database"
+        val databaseName = "monolith_database_test_${UUID.randomUUID()}"
 
         testContext.deleteDatabase(databaseName)
 
@@ -122,7 +122,7 @@ class AppDatabaseInstrumentationTest {
             legacyDatabase.version = 12
         }
 
-        val database = AppDatabase(testContext)
+        val database = AppDatabase(testContext, databaseName)
 
         try {
             val upgradedDatabase = database.writableDatabase
