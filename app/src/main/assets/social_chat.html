@@ -771,6 +771,46 @@
   </iframe>
 
   <script>
+    window.addEventListener('message', function(event) {
+      if (event.origin !== window.location.origin) return;
+
+      const activityFrame = document.getElementById('monolithActivityFeedFrame');
+      if (
+        event.source === activityFrame?.contentWindow &&
+        event.data?.type === 'MONOLITH_OPEN_PEOPLE_SEARCH'
+      ) {
+        let overlay = document.getElementById('monolithPeopleSearchOverlay');
+        if (!overlay) {
+          overlay = document.createElement('div');
+          overlay.id = 'monolithPeopleSearchOverlay';
+          overlay.setAttribute('role', 'dialog');
+          overlay.setAttribute('aria-label', 'البحث عن الأشخاص');
+          overlay.style.cssText = 'position:fixed;inset:0;z-index:1200;background:#fff;';
+
+          const frame = document.createElement('iframe');
+          frame.id = 'monolithPeopleSearchFrame';
+          frame.src = 'monolith_people_search.html';
+          frame.title = 'البحث عن الأشخاص';
+          frame.style.cssText = 'display:block;width:100%;height:100%;border:0;background:#fff;';
+          overlay.appendChild(frame);
+          document.body.appendChild(overlay);
+        } else {
+          overlay.style.display = 'block';
+        }
+        return;
+      }
+
+      const searchFrame = document.getElementById('monolithPeopleSearchFrame');
+      if (
+        searchFrame &&
+        event.source === searchFrame.contentWindow &&
+        event.data?.type === 'MONOLITH_CLOSE_PEOPLE_SEARCH'
+      ) {
+        document.getElementById('monolithPeopleSearchOverlay')?.remove();
+        return;
+      }
+    });
+
             window.addEventListener('message', function(event) {
   const center = document.getElementById('notificationPerformanceCenter');
   const icon = document.getElementById('monolithNotificationIcon');
