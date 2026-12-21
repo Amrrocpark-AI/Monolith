@@ -475,6 +475,27 @@
       border-top: 1px solid rgba(255, 255, 255, 0.35);
     }
 
+    .people-search-slot {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      z-index: 5;
+      width: 68px;
+      height: 68px;
+      display: block;
+      border: 0;
+      background: transparent;
+      overflow: hidden;
+    }
+    .people-search-slot iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: transparent;
+      overflow: hidden;
+    }
+
     .filter-btn {
       border: 1px solid rgba(255, 255, 255, 0.85);
       background: rgba(255, 255, 255, 0.72);
@@ -1048,6 +1069,10 @@
             </svg>
           </span>
         </button>
+      </div>
+
+      <div class="people-search-slot" aria-label="البحث عن الأشخاص">
+        <iframe src="./monolith_people_search_icon.html" title="البحث عن الأشخاص" scrolling="no"></iframe>
       </div>
 
       <div class="customize-popover" id="customizePopover">
