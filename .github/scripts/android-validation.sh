@@ -106,7 +106,7 @@ run_upgrade_probe() {
     "$TEST_PACKAGE/androidx.test.runner.AndroidJUnitRunner" \
     | tee "$output"
 
-  grep -Eq 'OK \\(1 test\\)' "$output" || {
+  grep -Eq 'OK \(1 test\)' "$output" || {
     echo "::error::UPGRADE_DATA_PROBE_FAILED: $mode"
     exit 1
   }
@@ -173,7 +173,7 @@ for release in json.load(sys.stdin):
         "app-debug.apk" if "app-debug.apk" in assets else None
     )
     if asset:
-        print(release.get("tag_name", "") + "\\t" + asset)
+        print(release.get("tag_name", "") + "\t" + asset)
         break
 '
   )"
@@ -320,7 +320,7 @@ for line in source.read_text(encoding="utf-8").splitlines():
     if "=" in line:
         key, value = line.split("=", 1)
         values[key] = value
-target.write_text(json.dumps(values, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+target.write_text(json.dumps(values, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 PY
 
 {
