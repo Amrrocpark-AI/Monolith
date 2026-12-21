@@ -1244,9 +1244,22 @@
       `;
     }
 
-    function countryFlagSVG(countryCode, instanceId) {
+    function whiteFlagSVG() {
+      const originalSvg = moroccoFlagSVG();
+      const starPattern = /<g>\s*<animateTransform attributeName="transform"[\s\S]*?<path d="M20\.6 8\.2[\s\S]*?<\/g>/;
+      const withoutStar = originalSvg.replace(starPattern, '');
+      if (withoutStar === originalSvg) return '';
+      return withoutStar.replace(
+        '<path fill="url(#moroccoRed)">',
+        '<path fill="#ffffff">'
+      );
+    }
+
+    function countryFlagSVG(countryCode, instanceId, countryVisible) {
       const code = String(countryCode || '').trim().toLowerCase();
-      if (!/^[a-z]{2}$/.test(code)) return '';
+      if (countryVisible === false || !/^[a-z]{2}$/.test(code)) {
+        return whiteFlagSVG();
+      }
       if (code === 'ma') return moroccoFlagSVG();
 
       try {
@@ -1335,7 +1348,7 @@
       track.innerHTML = list.map(u => {
         const uid = `${currentShape}-${u.id}`;
         const countryCode = String(u.country || u.countryCode || u.country_code || u.iso2 || '').trim().toLowerCase();
-        const countryFlag = countryFlagSVG(countryCode, uid);
+        const countryFlag = countryFlagSVG(countryCode, uid, u.countryVisible !== false);
         const outerPath = isPetal ? cfg.outer : cfg.path;
         const innerPath = isPetal ? cfg.inner : cfg.path;
         const clipTransform = isPetal ? '' : `transform="translate(50 50) scale(${cfg.imgScale}) translate(-50 -50)"`;
