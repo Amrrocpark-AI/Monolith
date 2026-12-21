@@ -143,11 +143,25 @@
       });
     }
 
-    stage.addEventListener('click', toggle);
+    function openPeopleSearch(){
+      if (window.parent !== window) {
+        window.parent.postMessage(
+          { type: 'MONOLITH_OPEN_PEOPLE_SEARCH' },
+          window.location.origin
+        );
+      }
+    }
+
+    function activateSearch(){
+      toggle();
+      openPeopleSearch();
+    }
+
+    stage.addEventListener('click', activateSearch);
     stage.addEventListener('keydown', event => {
       if (event.key === 'Enter' || event.key === ' '){
         event.preventDefault();
-        toggle();
+        activateSearch();
       }
     });
     setTimeout(() => { if (!formed) toggle(); }, 600);
