@@ -147,7 +147,7 @@
       if (window.parent !== window) {
         window.parent.postMessage(
           { type: 'MONOLITH_OPEN_PEOPLE_SEARCH' },
-          window.location.origin
+          window.location.origin === 'null' ? '*' : window.location.origin
         );
       }
     }
