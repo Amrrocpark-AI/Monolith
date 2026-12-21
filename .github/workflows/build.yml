@@ -201,6 +201,11 @@ jobs:
             -p 'test_*.py' \
             -v 2>&1 | tee "$TEST_DIR/maqis-unit-tests.log" || TEST_STATUS=$?
 
+          python3 -m unittest discover \
+            -s tools/release \
+            -p 'test_*.py' \
+            -v 2>&1 | tee "$TEST_DIR/release-versioning-tests.log" || TEST_STATUS=$?
+
           python3 tools/maqis/maqis.py \
             2>&1 | tee "$TEST_DIR/maqis-execution.log" || CHECK_STATUS=$?
 
