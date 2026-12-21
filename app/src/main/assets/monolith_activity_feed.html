@@ -1268,28 +1268,28 @@
           ? window.MonolithFlagEngine.resolveSourceCode(code)
           : code;
         const flagTag = 'flag-' + sourceCode;
-        if (!window.customElements || !customElements.get(flagTag)) return '';
+        if (!window.customElements || !customElements.get(flagTag)) return whiteFlagSVG();
 
         const flagElement = document.createElement(flagTag);
-        if (typeof flagElement.svg !== 'function') return '';
+        if (typeof flagElement.svg !== 'function') return whiteFlagSVG();
 
         const sourceSvg = flagElement.svg();
-        if (typeof sourceSvg !== 'string' || !sourceSvg.includes('<svg')) return '';
+        if (typeof sourceSvg !== 'string' || !sourceSvg.includes('<svg')) return whiteFlagSVG();
 
         const originalSvg = moroccoFlagSVG();
         const clothMatch = originalSvg.match(/<path fill="url\(#moroccoRed\)">[\s\S]*?<\/path>/);
-        if (!clothMatch) return '';
+        if (!clothMatch) return whiteFlagSVG();
 
         const starPattern = /<g>\s*<animateTransform attributeName="transform"[\s\S]*?<path d="M20\.6 8\.2[\s\S]*?<\/g>/;
         const flagTemplate = originalSvg.replace(starPattern, '');
-        if (flagTemplate === originalSvg || /M20\.6 8\.2/.test(flagTemplate)) return '';
+        if (flagTemplate === originalSvg || /M20\.6 8\.2/.test(flagTemplate)) return whiteFlagSVG();
 
         let encodedSvg;
         try {
           encodedSvg = 'data:image/svg+xml;base64,' +
             btoa(unescape(encodeURIComponent(sourceSvg)));
         } catch (error) {
-          return '';
+          return whiteFlagSVG();
         }
 
         const safeId = 'country-cloth-' + String(instanceId || 'flag').replace(/[^a-zA-Z0-9_-]/g, '-');
@@ -1302,10 +1302,10 @@
           'xlink:href="' + encodedSvg + '" clip-path="url(#' + safeId + '-cloth)"/>';
 
         const renderedSvg = flagTemplate.replace(clothMatch[0], countryArtwork);
-        if (renderedSvg === flagTemplate || renderedSvg.includes('url(#moroccoRed)')) return '';
+        if (renderedSvg === flagTemplate || renderedSvg.includes('url(#moroccoRed)')) return whiteFlagSVG();
         return renderedSvg;
       } catch (error) {
-        return '';
+        return whiteFlagSVG();
       }
     }
 
