@@ -161,9 +161,8 @@ if [ "$IS_RELEASE_RUN" = "true" ]; then
     exit 1
   fi
 
-  RELEASES_JSON="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100")"
   PREVIOUS_RELEASE_INFO="$(
-    printf '%s' "$RELEASES_JSON" | python3 -c '
+    gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" | python3 -c '
 import json, sys
 for release in json.load(sys.stdin):
     if release.get("draft") or release.get("prerelease") or not release.get("published_at"):
