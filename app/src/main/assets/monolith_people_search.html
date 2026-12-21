@@ -2260,6 +2260,13 @@
     }
 
     function goBack() {
+        if (window.parent !== window) {
+            window.parent.postMessage(
+                { type: 'MONOLITH_CLOSE_PEOPLE_SEARCH' },
+                window.location.origin
+            );
+            return;
+        }
         if (history.length > 1) history.back();
     }
 
