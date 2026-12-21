@@ -241,7 +241,7 @@ for release in json.load(sys.stdin):
   echo "Installing previous published release: $PREVIOUS_TAG ($OLD_VERSION)"
   adb install "$OLD_APK" | tee "$TEST_DIR/previous-install.txt"
   INSTALL_STATUS="PREVIOUS_INSTALL_PASS"
-  adb install "$UPGRADE_TEST_APK" | tee "$TEST_DIR/upgrade-test-install.txt"
+  adb install -t "$UPGRADE_TEST_APK" | tee "$TEST_DIR/upgrade-test-install.txt"
   launch_and_verify "previous"
 
   echo "Seeding app-private file, SharedPreferences, and SQLite markers on previous version..."
