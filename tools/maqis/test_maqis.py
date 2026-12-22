@@ -193,7 +193,7 @@ class MAQISTests(unittest.TestCase):
             ".github/workflows/build.yml",
             "monolith-production-version-allocation "
             "monolith-release-code- "
-            "RELEASE_TAG_IMMUTABILITY_RULESET_MISSING "
+            "GOVERNANCE_PROBE_UPDATE_UNBLOCKED "
             "git log --all --format=%H -- VERSION_CODE | while "
             'VERSION_NAME="MONOLITH-$VERSION_CODE" '
             'VERSION_NAME="MONOLITH-CI-$VERSION_CODE" '
