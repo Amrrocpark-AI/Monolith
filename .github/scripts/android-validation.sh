@@ -121,7 +121,7 @@ if [ "$IS_RELEASE_RUN" = "true" ]; then
       gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
         --paginate \
         --slurp \
-        --jq '[.[][] | select(.draft == false and .prerelease == false) | select(any(.assets[]; .name == "app-release.apk"))][0].tag_name // empty'
+        --jq '[.[][] | select(.draft == false and .prerelease == false) | select((.body // "") | contains("MONOLITH_UPGRADE_BASELINE=1")) | select(any(.assets[]; .name == "app-release.apk"))][0].tag_name // empty'
     )"
   fi
 
