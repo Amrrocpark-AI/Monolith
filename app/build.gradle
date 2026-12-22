@@ -71,7 +71,7 @@ android {
     // تم حذف sourceSets الخاصة بالنظام القديم.
 
     def releaseKeystorePath = System.getenv("KEYSTORE_FILE")
-    if (releaseBuildRequested) {
+    if (releaseTaskRequested) {
         def requiredSigningValues = [
             KEYSTORE_FILE: releaseKeystorePath,
             KEYSTORE_PASSWORD: System.getenv("KEYSTORE_PASSWORD"),
