@@ -488,22 +488,29 @@ def check_release_version_architecture():
     ):
         forbidden.append("debug build type reuses production signing configuration")
 
-    pack_start = workflow_text.find("# Downloadable APKs are created only for fully verified production releases.")
-    pack_end = workflow_text.find('if [ "$APK_INCLUDED" = "true" ]; then', pack_start)
+    pack_start = workflow_text.find("# Preserve every APK that passed APK validation")
+    pack_end = workflow_text.find('if [ "$RELEASE_READY" = "true" ]; then', pack_start)
     if pack_start < 0 or pack_end < 0:
-        forbidden.append("production-only APK packaging boundary is missing")
+        forbidden.append("validated APK preservation and separate distribution gate are missing")
     else:
         pack_block = workflow_text[pack_start:pack_end]
-        if 'if [ "$RELEASE_READY" = "true" ]; then' not in pack_block:
-            forbidden.append("APK packaging is not gated by production release readiness")
+        if 'if [ -n "${VALIDATED_APK_SHA256:-}" ]; then' not in pack_block:
+            forbidden.append("artifact APK preservation does not require successful structural validation")
         if 'cp "$APK_PATH" "$BUNDLE/$APK_FILE_NAME"' not in pack_block:
-            forbidden.append("verified production APK is not copied into release evidence")
-        if "APK_CHANGED_BEFORE_ARTIFACT_PACKAGING" in pack_block:
-            forbidden.append("obsolete validation-artifact APK packaging path remains")
+            forbidden.append("structurally validated production APK is not copied into run artifact")
+        if "APK_CHANGED_AFTER_STRUCTURAL_VALIDATION" not in pack_block:
+            forbidden.append("APK checksum is not rechecked after structural validation")
         if "PACKAGED_APK_CHECKSUM_MISMATCH" not in pack_block:
-            forbidden.append("packaged production APK checksum is not verified")
+            forbidden.append("staged artifact APK checksum is not verified")
         if "APK_SIZE_BYTES" not in pack_block:
-            forbidden.append("packaged production APK size is not recorded")
+            forbidden.append("staged artifact APK size is not recorded")
+        if 'if [ "$RELEASE_READY" = "true" ]; then' in pack_block:
+            forbidden.append("APK preservation is still incorrectly coupled to distribution readiness")
+
+    if 'if [ "$RELEASE_READY" = "true" ]; then' not in workflow_text:
+        forbidden.append("official distribution approval gate is missing")
+    if "DISTRIBUTABLE_APK=NO" not in workflow_text:
+        forbidden.append("failed distribution gates are not marked non-distributable")
 
     if re.search(r"versionName\s+['\"]2\.8['\"]", gradle_text):
         forbidden.append("fixed versionName remains in Gradle")
