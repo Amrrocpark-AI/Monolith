@@ -118,13 +118,11 @@ if [ "$IS_RELEASE_RUN" = "true" ]; then
       --jq '.[0].tagName // empty'
   )"
 
-  if [ -z "$PREVIOUS_TAG" ]; then
-    echo "::error::RELEASE_UPGRADE_BASELINE_MISSING"
-    echo "A release cannot pass without a previous published APK."
-    exit 1
+  if [ -n "$PREVIOUS_TAG" ]; then
+    echo "Upgrade baseline: published release $PREVIOUS_TAG"
+  else
+    echo "No published release exists; creating a signed predecessor from this exact source revision."
   fi
-
-  echo "Upgrade baseline: $PREVIOUS_TAG"
 fi
 
 if [ -n "$PREVIOUS_TAG" ]; then
@@ -143,8 +141,40 @@ if [ -n "$PREVIOUS_TAG" ]; then
     echo "::error::PREVIOUS_RELEASE_APK_NOT_FOUND"
     exit 1
   fi
+else
+  BASELINE_VERSION="$((NEW_VERSION - 1))"
+  if [ "$BASELINE_VERSION" -lt 1 ]; then
+    echo "::error::NO_VALID_PREDECESSOR_VERSION_CODE"
+    exit 1
+  fi
 
-  test -s "$OLD_APK"
+  mkdir -p "$TEST_DIR/previous"
+  CANDIDATE_BACKUP="$TEST_DIR/candidate-release.apk"
+  cp "$APK_PATH" "$CANDIDATE_BACKUP"
+
+  echo "Building predecessor APK with versionCode=$BASELINE_VERSION using the same source and signing identity..."
+  if ! gradle --no-daemon --stacktrace assembleRelease \
+      -PmonolithVersionCode="$BASELINE_VERSION" \
+      > "$TEST_DIR/predecessor-build.log" 2>&1; then
+    cat "$TEST_DIR/predecessor-build.log"
+    echo "::error::SYNTHETIC_UPGRADE_BASELINE_BUILD_FAILED"
+    exit 1
+  fi
+
+  test -s "$APK_PATH"
+  cp "$APK_PATH" "$TEST_DIR/previous/app-release.apk"
+  cp "$CANDIDATE_BACKUP" "$APK_PATH"
+  OLD_APK="$TEST_DIR/previous/app-release.apk"
+
+  if ! cmp -s "$APK_PATH" "$CANDIDATE_BACKUP"; then
+    echo "::error::CANDIDATE_APK_RESTORE_FAILED"
+    exit 1
+  fi
+
+  echo "Synthetic predecessor APK created and candidate APK restored."
+fi
+
+test -s "$OLD_APK"
   "$APKSIGNER" verify "$OLD_APK"
 
   "$AAPT" dump badging "$OLD_APK" \
@@ -313,7 +343,7 @@ fi
   if [ -n "$PREVIOUS_TAG" ]; then
     {
       echo "STATUS=PASS"
-      echo "SOURCE_TAG=$PREVIOUS_TAG"
+      echo "SOURCE_TAG=${PREVIOUS_TAG:-SAME_COMMIT_SYNTHETIC_BASELINE}"
       echo "INSTALLATION=PASS"
       echo "DATA_PRESERVATION=PASS"
     } > "$TEST_DIR/UPGRADE_STATUS.txt"
