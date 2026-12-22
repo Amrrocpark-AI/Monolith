@@ -162,7 +162,7 @@ class ClothFlagEngineWebViewTest {
     }
 
     private fun evaluate(
-        instrumentation: androidx.test.platform.app.InstrumentationRegistry,
+        instrumentation: Instrumentation,
         webView: WebView,
         script: String
     ): String {
@@ -179,7 +179,7 @@ class ClothFlagEngineWebViewTest {
     }
 
     private fun destroyHarness(
-        instrumentation: androidx.test.platform.app.InstrumentationRegistry,
+        instrumentation: Instrumentation,
         harness: Harness
     ) {
         instrumentation.runOnMainSync {
