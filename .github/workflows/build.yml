@@ -384,8 +384,15 @@ jobs:
               | head -n 1
           )"
 
-          if [ -z "$VERSION_CODE" ]; then
-            echo "::error::APK_VERSION_CODE_UNREADABLE"
+          VERSION_NAME="$(sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p" "$META" | head -n 1)"
+          if [ -z "$VERSION_CODE" ] || [ -z "$VERSION_NAME" ]; then
+            echo "::error::APK_VERSION_METADATA_UNREADABLE"
+            exit 1
+          fi
+          if [ "$VERSION_CODE" != "$MONOLITH_VERSION_CODE" ] || [ "$VERSION_NAME" != "$MONOLITH_VERSION_NAME" ]; then
+            echo "::error::APK_VERSION_METADATA_MISMATCH"
+            echo "Expected: $MONOLITH_VERSION_NAME ($MONOLITH_VERSION_CODE)"
+            echo "Actual:   $VERSION_NAME ($VERSION_CODE)"
             exit 1
           fi
 
@@ -735,11 +742,11 @@ jobs:
             exit 1
           fi
 
-          VERSIONED_APK="MONOLITH-$VERSION_NAME.apk"
+          VERSIONED_APK="MONOLITH-$VERSION_NAME-$VERSION_CODE.apk"
           cp "$APK" "release-assets/$VERSIONED_APK"
           sha256sum "release-assets/$VERSIONED_APK" > "release-assets/$VERSIONED_APK.sha256"
 
-          ZIP_NAME="MONOLITH-$VERSION_NAME.zip"
+          ZIP_NAME="MONOLITH-$VERSION_NAME-$VERSION_CODE.zip"
           (
             cd release-assets
             zip -j "$ZIP_NAME" "$VERSIONED_APK" "$VERSIONED_APK.sha256" SHA256SUMS.txt BUILD-PROVENANCE.txt
