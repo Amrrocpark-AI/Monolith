@@ -867,7 +867,18 @@ jobs:
 
           VERSION_NAME="${{ needs.build-test.outputs.version_name }}"
           VERSION_CODE="${{ needs.build-test.outputs.version_code }}"
-          TAG="v$VERSION_NAME-build.$VERSION_CODE"
+          TAG="${{ needs.allocate-version.outputs.release_tag }}"
+
+          if [ -z "$TAG" ]; then
+            echo "::error::RESERVED_RELEASE_TAG_MISSING"
+            exit 1
+          fi
+
+          RESERVED_TAG_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha')"
+          if [ "$RESERVED_TAG_SHA" != "$GITHUB_SHA" ]; then
+            echo "::error::RELEASE_TAG_RESERVATION_COMMIT_MISMATCH"
+            exit 1
+          fi
 
           if gh release view "$TAG" \
             --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
