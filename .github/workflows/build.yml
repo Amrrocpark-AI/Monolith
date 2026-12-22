@@ -742,6 +742,7 @@ jobs:
         env:
           VALIDATED_APK_SHA256: ${{ steps.apk-validation.outputs.sha256 }}
           ATTESTATION_OUTCOME: ${{ steps.release-attestation.outcome }}
+          JOB_STATUS: ${{ job.status }}
         run: |
           set -euo pipefail
 
@@ -749,7 +750,8 @@ jobs:
           mkdir -p "$BUNDLE/evidence"
 
           RELEASE_READY=false
-          if [ "$IS_RELEASE_RUN" = "true" ] && \
+          if [ "${JOB_STATUS:-failure}" = "success" ] && \
+             [ "$IS_RELEASE_RUN" = "true" ] && \
              [ -n "${VALIDATED_APK_SHA256:-}" ] && \
              [ "${ATTESTATION_OUTCOME:-}" = "success" ] && \
              [ -s "$APK_PATH" ] && \
