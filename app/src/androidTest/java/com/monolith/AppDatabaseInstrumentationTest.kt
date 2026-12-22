@@ -16,8 +16,8 @@ import java.util.UUID
 
 
 private class IsolatedDatabaseContext(base: Context) : ContextWrapper(base) {
-    // Context.getDir() creates the app-private parent directory even when
-    // the test package cache directory has not been initialized.
+    // Keep instrumentation databases under the instrumentation package's
+    // private cache directory, never in the production application's database path.
     private val databaseDirectory = File(
         base.cacheDir,
         "monolith-instrumentation/databases"
