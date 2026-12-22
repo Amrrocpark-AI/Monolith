@@ -750,3 +750,16 @@ Current design boundaries:
 - Direct-upgrade testing remains separate and can only use actual published production releases.
 
 These source hashes are checkpoints, not proof that the current CI or production release has passed. Replace them whenever the corresponding file changes.
+
+
+## 29. Owner Device Installation State — 2026-12-22
+
+The repository owner explicitly confirmed on 2026-12-22 that MONOLITH is **not installed on their phone** and that they currently have no installed MONOLITH application. Treat this as the current device state unless the owner explicitly reports a change.
+
+Required engineering consequences:
+- Do not assume an installed MONOLITH package exists on the owner's phone.
+- Do not describe the immediate goal as updating an installed copy or ask the owner to test an in-place upgrade from a package that is not installed.
+- The immediate delivery gate is a newly produced, independently installable production APK whose package identity, production signing certificate, integrity, and clean-install/launch evidence are verified.
+- Upgrade/data-preservation testing is a separate future test and must only be reported when a real installed predecessor is actually available. It must not block producing the standalone APK.
+- Do not tell the owner to uninstall, clear data, or perform any device cleanup; there is currently no installed MONOLITH app to remove.
+- Do not claim the APK is ready or provide a download link until a production artifact has actually been built, verified, and published.
