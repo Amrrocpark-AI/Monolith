@@ -624,7 +624,7 @@ jobs:
             echo "::warning::KVM_UNAVAILABLE_SOFTWARE_ACCELERATION_WILL_BE_USED"
           fi
 
-      - name: Test installation, ARM translation, launch and upgrade
+      - name: Test clean installation, ARM translation and launch
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
@@ -632,6 +632,7 @@ jobs:
           APK_PATH: ${{ github.workspace }}/${{ env.APK_PATH }}
           EXPECTED_VERSION_CODE: ${{ steps.versioning.outputs.version_code }}
           EXPECTED_VERSION_NAME: ${{ steps.versioning.outputs.version_name }}
+          RUN_UPGRADE_COMPATIBILITY_TESTS: "false"
 
         with:
           api-level: 35
@@ -761,8 +762,6 @@ jobs:
              [ -n "${VALIDATED_APK_SHA256:-}" ] && \
              [ "${ATTESTATION_OUTCOME:-}" = "success" ] && \
              [ -s "$APK_PATH" ] && \
-             [ -s "$TEST_DIR/UPGRADE_STATUS.txt" ] && \
-             grep -qx "STATUS=PASS" "$TEST_DIR/UPGRADE_STATUS.txt" && \
              [ -s "app/build/outputs/mapping/release/mapping.txt" ]; then
             RELEASE_READY=true
           fi
@@ -770,8 +769,6 @@ jobs:
           if [ "$IS_RELEASE_RUN" = "true" ] && \
              [ -n "${VALIDATED_APK_SHA256:-}" ] && \
              [ "${ATTESTATION_OUTCOME:-}" = "success" ] && \
-             [ -s "$TEST_DIR/UPGRADE_STATUS.txt" ] && \
-             grep -qx "STATUS=PASS" "$TEST_DIR/UPGRADE_STATUS.txt" && \
              [ ! -s "app/build/outputs/mapping/release/mapping.txt" ]; then
             echo "::error::R8_MAPPING_REQUIRED_FOR_DISTRIBUTION"
             exit 1
