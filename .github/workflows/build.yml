@@ -18,8 +18,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: monolith-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  # RECONSTRUCTION CHANGE: never cancel a main/release run mid-publish.
+  # Serialize all production runs so version allocation and tag publication
+  # observe the preceding completed release. PR checks remain isolated by PR number.
+  group: monolith-${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'production' }}
+  # Keep every production run queued; PR runs may be superseded by newer commits.
+  queue: max
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
