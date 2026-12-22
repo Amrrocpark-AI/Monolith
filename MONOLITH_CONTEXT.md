@@ -347,3 +347,65 @@ This is a mandatory engineering rule for every proposed feature, subsystem, work
 
 This design gate applies to MONOLITH as a whole, not only to its release and upgrade pipeline.
 
+## 17. Professional Software Engineering References and Review Notes
+
+The following recognized standards and professional engineering references are part of MONOLITH's architectural review guidance. They are reference frameworks, not certifications and not proof that the project complies with them.
+
+### Standards and references
+
+- **ISO/IEC 25010:2023 — Product quality model**
+  https://www.iso.org/standard/78176.html
+  Use its product-quality characteristics as a structured checklist when defining and evaluating quality requirements across the software lifecycle. Assess relevant qualities such as functional suitability, performance efficiency, compatibility, interaction capability, reliability, security, maintainability, and flexibility as applicable to the product and the current edition's model.
+
+- **ISO/IEC/IEEE 42010:2022 — Architecture description**
+  https://www.iso.org/standard/74393.html
+  Use it as guidance for describing the system architecture clearly: stakeholders and concerns, architecture viewpoints and views, system boundaries, elements, relationships, and rationale. Architecture documentation must communicate the actual system, not an aspirational diagram disconnected from implementation.
+
+- **ISO/IEC/IEEE 42030:2019 — Architecture evaluation**
+  https://www.iso.org/standard/73436.html
+  Use it to structure architecture evaluations around stakeholder concerns, fitness for purpose, quality attributes, risks, opportunities, and decision support. Record evidence and trade-offs; do not treat an informal review as a formal conformance assessment.
+
+- **ISO/IEC/IEEE 42020:2019 — Architecture processes**
+  https://www.iso.org/obp/ui?_escaped_fragment_=iso%3Astd%3Aiso-iec-ieee%3A42020%3Aed-1%3Av1%3Aen
+  Use it as process guidance for architecture activities across the lifecycle, including governance, roles, decision-making, change management, and traceability.
+
+- **IEEE Systems Engineering standards and best-practice references**
+  https://ieeesystemscouncil.org/standards/system-engineering-standards
+  Relevant references include root-cause analysis (IEC 62740) and system/software/hardware verification and validation (IEEE 1012-2024). Select and apply the relevant practices according to project scope; do not claim compliance merely because a reference is listed.
+
+- **Australian Government Architecture Digital — Software Engineering Standard**
+  https://architecture.digital.gov.au/standard/software-engineering-standard
+  Apply its practical guidance on critical thinking, validating assumptions, documenting intent and trade-offs, reviewing work, and independently verifying AI-generated artifacts.
+
+- **US CMS — Application Development Technical Reference Architecture**
+  https://security.cms.gov/technical-reference-architecture/application-development
+  Use as a supporting reference for secure application-development practices, documentation, and threat modeling where relevant.
+
+- **Engineers and Geoscientists BC — Safety-Critical Software Professional Practice Guidelines**
+  https://www.egbc.ca/getmedia/78073fda-5a83-4f0f-b12f-0a40dcbbc29d/EGBC-Safety-Critical-Software-V1-0.pdf.aspx#page=21
+  Use only as supplementary guidance for traceability, systematic architecture, multiple architectural views, interfaces, and deployment context. MONOLITH must not be described as safety-critical solely because this reference is consulted.
+
+### How MONOLITH should apply these references
+
+1. Start with a system-wide architecture inventory based on the actual repository and runtime behavior.
+2. Identify stakeholders, system boundaries, components, interfaces, dependencies, data flows, lifecycle states, and external services.
+3. Convert relevant quality needs into measurable requirements and acceptance criteria.
+4. Document architecture decisions, their rationale, alternatives, trade-offs, and consequences.
+5. Evaluate proposed changes against quality attributes, security, compatibility, performance, maintainability, operational behavior, and recovery.
+6. Perform threat modeling and risk analysis for relevant trust boundaries and sensitive data flows.
+7. Use root-cause analysis for failures; separate product defects from test-environment failures and insufficient evidence.
+8. Define verification and validation evidence before implementation, then test the affected end-to-end lifecycle.
+9. Independently review AI-generated code, configuration, tests, and documentation against the actual repository and observed behavior.
+10. Record findings, unresolved risks, decisions, and evidence in this context file.
+
+### Mandatory limits
+
+- These references are engineering guidance; they do not automatically make MONOLITH compliant, certified, secure, or production-ready.
+- Do not claim formal ISO/IEEE compliance without a defined scope, applicable requirements, documented assessment, and sufficient evidence.
+- Do not implement every recommendation blindly. Determine applicability, cost, risk, and architectural impact first.
+- The initial action is an evidence-based architecture and quality assessment. No code change is authorized by this note alone.
+
+### 2026-12-22 note
+
+Added the professional standards and engineering references above as persistent review guidance. No application code, build workflow, or runtime behavior was changed by this note.
+
