@@ -141,7 +141,7 @@ if [ -n "$PREVIOUS_TAG" ]; then
     echo "::error::PREVIOUS_RELEASE_APK_NOT_FOUND"
     exit 1
   fi
-else
+elif [ "$IS_RELEASE_RUN" = "true" ]; then
   BASELINE_VERSION="$((NEW_VERSION - 1))"
   if [ "$BASELINE_VERSION" -lt 1 ]; then
     echo "::error::NO_VALID_PREDECESSOR_VERSION_CODE"
@@ -172,9 +172,12 @@ else
   fi
 
   echo "Synthetic predecessor APK created and candidate APK restored."
+else
+  OLD_APK=""
 fi
 
-test -s "$OLD_APK"
+if [ -n "$OLD_APK" ]; then
+  test -s "$OLD_APK"
   "$APKSIGNER" verify "$OLD_APK"
 
   "$AAPT" dump badging "$OLD_APK" \
