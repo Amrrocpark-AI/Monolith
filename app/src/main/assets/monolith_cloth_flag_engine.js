@@ -53,12 +53,20 @@
 
   function imageFromSvg(markup) {
     return new Promise(function (resolve, reject) {
-      var blob = new Blob([markup], { type: "image/svg+xml;charset=utf-8" });
-      var url = URL.createObjectURL(blob);
       var image = new Image();
-      image.onload = function () { URL.revokeObjectURL(url); if (!(image.naturalWidth > 0 && image.naturalHeight > 0)) { reject(new Error("MCFE: SVG decoded without intrinsic dimensions")); return; } resolve(image); };
-      image.onerror = function () { URL.revokeObjectURL(url); reject(new Error("MCFE: SVG rasterization failed")); };
-      image.src = url;
+      image.onload = function () {
+        if (!(image.naturalWidth > 0 && image.naturalHeight > 0)) {
+          reject(new Error("MCFE: SVG decoded without intrinsic dimensions"));
+          return;
+        }
+        resolve(image);
+      };
+      image.onerror = function () {
+        reject(new Error("MCFE: SVG rasterization failed"));
+      };
+      // FlagMeister itself uses an inline data URI for WebView compatibility.
+      // Keep SVG decoding local and deterministic; no Blob URL lifecycle is needed.
+      image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(markup);
     });
   }
 
@@ -89,15 +97,22 @@
     return cubicBezier(guess, 0, 1);
   }
 
-  function sampleClothDisplacement(nx, segment, local) {
-    var start = segment * 2;
+  function sampleClothDisplacement(nx, motionSegment, motionProgress) {
+    // Time and space are independent dimensions:
+    // motionSegment selects two temporal keyframes; spatialSegment selects
+    // the quadratic curve section across the flag's width.
+    var spatialSegment = 0;
+    while (spatialSegment < 3 && nx > WAVE_X[(spatialSegment + 1) * 2]) {
+      spatialSegment++;
+    }
+    var start = spatialSegment * 2;
     var span = WAVE_X[start + 2] - WAVE_X[start];
     var t = span > 0 ? Math.max(0, Math.min(1, (nx - WAVE_X[start]) / span)) : 0;
-    var from = WAVE_KEYS[segment];
-    var to = WAVE_KEYS[segment + 1];
-    var a = from[start] * (1 - local) + to[start] * local;
-    var b = from[start + 1] * (1 - local) + to[start + 1] * local;
-    var c = from[start + 2] * (1 - local) + to[start + 2] * local;
+    var from = WAVE_KEYS[motionSegment];
+    var to = WAVE_KEYS[motionSegment + 1];
+    var a = from[start] * (1 - motionProgress) + to[start] * motionProgress;
+    var b = from[start + 1] * (1 - motionProgress) + to[start + 1] * motionProgress;
+    var c = from[start + 2] * (1 - motionProgress) + to[start + 2] * motionProgress;
     var u = 1 - t;
     return u * u * a + 2 * u * t * b + t * t * c;
   }
@@ -154,7 +169,7 @@
         var dy = h * y / rows;
         var destination = point(dx, dy, motionSegment, motionProgress, w, h);
         var displacement = destination.y - dy;
-        meshSignature += displacement * displacement * (1 + x * 0.17 + y * 0.11);
+        meshSignature += displacement * (1 + x * 0.17 + y * 0.11);
         meshPeak = Math.max(meshPeak, Math.abs(displacement));
         nodes[y][x] = { source: { x: sx, y: sy }, dest: destination };
       }
