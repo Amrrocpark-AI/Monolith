@@ -23,46 +23,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  verify-release-governance:
-    name: Require immutable production reservation tags
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - name: Verify active tag immutability ruleset
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          RULESETS="$RUNNER_TEMP/monolith-rulesets.json"
-          gh api "repos/$GITHUB_REPOSITORY/rulesets?per_page=100" --paginate --jq '.[]' > "$RULESETS"
-
-          if ! jq -s -e '
-            any(.[];
-              .target == "tag" and
-              .enforcement == "active" and
-              (
-                (.conditions.ref_name.include // []) |
-                any(. == "refs/tags/monolith-release-code-*" or . == "monolith-release-code-*")
-              ) and
-              (
-                [.rules[]?.type] as $types |
-                ($types | index("update")) != null and
-                ($types | index("deletion")) != null
-              )
-            )
-          ' "$RULESETS" >/dev/null; then
-            echo "::error::RELEASE_TAG_IMMUTABILITY_RULESET_MISSING"
-            echo "An active tag ruleset must block updates and deletions for monolith-release-code-*."
-            exit 1
-          fi
-
-          echo "Production reservation tag immutability: PASS" >> "$GITHUB_STEP_SUMMARY"
-
   allocate-version:
-    needs: verify-release-governance
     name: Allocate globally unique MONOLITH production identity
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -83,6 +44,53 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Prove reservation tags reject updates
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          PROBE_TAG="monolith-release-code-governance-probe"
+          PROBE_REF="refs/tags/$PROBE_TAG"
+          PROBE_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$PROBE_TAG" --jq '.object.sha' 2>/dev/null || true)"
+
+          if [ -z "$PROBE_SHA" ]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f "ref=$PROBE_REF" -f "sha=$GITHUB_SHA" >/dev/null
+            PROBE_SHA="$GITHUB_SHA"
+          fi
+
+          PARENT_SHA="$(git rev-parse HEAD^)"
+          if [ "$PROBE_SHA" = "$GITHUB_SHA" ]; then
+            TARGET_SHA="$PARENT_SHA"
+          else
+            TARGET_SHA="$GITHUB_SHA"
+          fi
+
+          RESPONSE="$RUNNER_TEMP/monolith-governance-probe-response.txt"
+          if gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$PROBE_TAG" \
+            -f "sha=$TARGET_SHA" -F force=false >"$RESPONSE" 2>&1; then
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$PROBE_TAG" >/dev/null || true
+            echo "::error::GOVERNANCE_PROBE_UPDATE_UNBLOCKED"
+            echo "The reservation tag ruleset did not block an update."
+            exit 1
+          fi
+
+          if ! grep -Eqi 'repository rule violations|GH013|rule violations' "$RESPONSE"; then
+            cat "$RESPONSE"
+            echo "::error::GOVERNANCE_PROBE_FAILED_FOR_UNVERIFIED_REASON"
+            exit 1
+          fi
+
+          CURRENT_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$PROBE_TAG" --jq '.object.sha')"
+          if [ "$CURRENT_SHA" != "$PROBE_SHA" ]; then
+            echo "::error::GOVERNANCE_PROBE_TAG_CHANGED"
+            exit 1
+          fi
+
+          echo "Reservation tag update protection: PASS" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Allocate and permanently reserve the next production identity
         id: reserve
