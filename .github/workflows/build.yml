@@ -638,6 +638,6 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "MONOLITH $TAG" \
-            --generate-notes
+            --notes "MONOLITH_UPGRADE_BASELINE=1"
 
           echo "Published verified release: $TAG" >> "$GITHUB_STEP_SUMMARY"
