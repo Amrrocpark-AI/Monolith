@@ -180,7 +180,7 @@ File:
 .github/workflows/build.yml
 
 Latest inspected file SHA:
-8a1452f00185988ac7ca6cfd9140da72d00875fb
+c9b41c4c1907d83308ff324ae08295f0b191c730
 
 Direct link:
 https://github.com/Amrrocpark-AI/Monolith/blob/main/.github/workflows/build.yml
@@ -699,7 +699,7 @@ A production build is not allowed to proceed without:
 
 PR/manual validation APKs are not distributed as downloadable artifacts. Their successful clean-install result is not an upgrade result.
 
-The allocator reservation namespace must be protected by a repository ruleset that prevents tag updates and deletions. The ruleset is an external GitHub repository setting and must be independently verified before claiming a mathematically durable no-reuse guarantee.
+The allocator reservation namespace must be protected by a repository ruleset that prevents tag updates and deletions. The ruleset is an external GitHub repository setting and must be independently verified before claiming a mathematically durable no-reuse guarantee. The current repository rulesets endpoint returned an empty list during inspection; the workflow now fails closed until the required active tag ruleset exists.
 
 The current release-pipeline change is not considered complete until the workflow, MAQIS, Android instrumentation tests, APK metadata/signature checks, production in-place upgrade test, and preservation evidence all pass. Do not test or modify the functioning cloth flag engine.
 
