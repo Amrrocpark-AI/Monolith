@@ -106,6 +106,7 @@ if [ "$NEW_VERSION" != "$EXPECTED_VERSION_CODE" ]; then
 fi
 
 PREVIOUS_TAG=""
+OLD_APK=""
 
 if [ "$IS_RELEASE_RUN" = "true" ]; then
   echo "Looking for the newest previously published official MONOLITH APK..."
