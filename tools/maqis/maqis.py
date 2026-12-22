@@ -451,6 +451,9 @@ def check_release_version_architecture():
         "staged APK checksum verification": "PACKAGED_APK_CHECKSUM_MISMATCH",
         "staged APK digest evidence": "PACKAGED_APK_SHA256",
         "non-distributable validation artifact marker": "DISTRIBUTABLE_APK=NO",
+        "standalone ZIP checksum manifest": "ZIP_SHA256SUMS.txt",
+        "standalone ZIP checksum verification": "sha256sum --check ZIP_SHA256SUMS.txt",
+        "standalone ZIP includes its checksum manifest": 'unzip -Z1 "$ZIP_NAME" | grep -Fxq "ZIP_SHA256SUMS.txt"',
     }
 
     missing = [
