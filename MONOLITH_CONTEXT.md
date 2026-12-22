@@ -409,3 +409,23 @@ The following recognized standards and professional engineering references are p
 
 Added the professional standards and engineering references above as persistent review guidance. No application code, build workflow, or runtime behavior was changed by this note.
 
+## 18. Android Production APK Signing Certificate — Observed Evidence (2026-12-22)
+
+The following certificate identity was extracted from the production-variant APK produced by GitHub Actions run [51045163425](https://github.com/Amrrocpark-AI/Monolith/actions/runs/51045163425), built from commit `d438689518fd6497fe2c9a0cadd7ad46c533c0cf`.
+
+- **Certificate subject (DN):** `EMAILADDRESS=igniscoretechnology@gmail.com, C=MA, ST=Oriental, L=Bouarfa, OU=Development, O=Monolith, CN=Ignis.core.amrroc`
+- **Certificate SHA-256:** `c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6`
+- **Certificate SHA-1:** `9bcae512f3db76de93e600e64ae04860bcedc4ad`
+- **Public-key algorithm and size:** RSA, 2048 bits.
+- **APK signature scheme observed:** v2 = true; v1 = false; v3 = false.
+- **Evidence source:** APK signature-verification output in the run's `Build and Verify Android APK` job logs.
+
+### Interpretation and limits
+
+- This is an observed certificate fingerprint for that exact APK/build only. It is a reference value for comparison with APKs from later source revisions.
+- A code-only change should not change this certificate fingerprint when the same production keystore and signing identity are used.
+- The workflow log shows that release-signing secrets were present for this run, but their secret values and the private keystore are not readable from the repository evidence and must never be recorded here.
+- **Signing continuity across different builds is not yet proven** until the SHA-256 certificate fingerprint is extracted from a later production APK and compared with the value above (or a documented Android signing-certificate lineage is verified).
+- This run did **not** prove a successful upgrade: its emulator validation job failed later. Certificate extraction/signature verification is not equivalent to a successful Android update installation.
+
+This section records evidence only; it does not change signing configuration, secrets, application code, or release behavior.
