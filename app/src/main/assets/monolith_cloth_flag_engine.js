@@ -258,6 +258,7 @@
     }).catch(function (error) {
       state.running = false;
       wrapper.setAttribute("data-error", "true");
+      wrapper.setAttribute("data-error-reason", error && error.message ? error.message : "unknown-svg-render-error");
       if (global.console && console.error) console.error(error);
     });
     return wrapper;
