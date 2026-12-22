@@ -195,6 +195,7 @@ class MAQISTests(unittest.TestCase):
             "monolith-release-code- "
             "GOVERNANCE_PROBE_UPDATE_UNBLOCKED "
             "git log --all --format=%H -- VERSION_CODE | while "
+            "MONOLITH_VERSION_LEDGER_BOOTSTRAP: dynamic UTC epoch seed; no predecessor APK or run number. "
             'VERSION_NAME="MONOLITH-$VERSION_CODE" '
             'VERSION_NAME="MONOLITH-CI-$VERSION_CODE" '
             "RELEASE_READY=false "
