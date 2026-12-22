@@ -265,24 +265,42 @@ if [ ! -s "$UPGRADE_CASES_FILE" ] && [ "$IS_RELEASE_RUN" = "true" ]; then
 fi
 
 if [ ! -s "$UPGRADE_CASES_FILE" ]; then
-  echo "No prior production predecessor is available; clean-install validation only."
+  if [ "$IS_RELEASE_RUN" = "true" ]; then
+    echo "::error::PRODUCTION_UPGRADE_PREDECESSOR_UNAVAILABLE"
+    echo "A production candidate cannot pass release validation without a real compatible predecessor."
+    exit 1
+  fi
+  echo "Validation-only build: clean installation tested; production upgrade is NOT_APPLICABLE."
   adb install "$APK_PATH" | tee "$TEST_DIR/fresh-install.txt"
 else
-  # Verify the transition policy independently from installation: equal/lower
-  # codes are rejected, while a large positive gap remains a valid upgrade.
-  if validate_version_transition 19 19; then
+  # Exercise the policy using the candidate's generated identity, never fixed sample versions.
+  if [ "$NEW_VERSION" -le 1 ]; then
+    echo "::error::CANDIDATE_VERSION_CODE_CANNOT_EXERCISE_LOWER_BOUND"
+    exit 1
+  fi
+  LOWER_VERSION="$((NEW_VERSION - 1))"
+  if validate_version_transition "$NEW_VERSION" "$NEW_VERSION"; then
     echo "::error::VERSION_VALIDATOR_ACCEPTED_EQUAL_VERSION_CODES"
     exit 1
   fi
-  if validate_version_transition 18 19; then
+  if validate_version_transition "$LOWER_VERSION" "$NEW_VERSION"; then
     echo "::error::VERSION_VALIDATOR_ACCEPTED_LOWER_VERSION_CODE"
     exit 1
   fi
-  if ! validate_version_transition 2758 19; then
+  if [ "$NEW_VERSION" -ge 2100000000 ]; then
+    echo "::error::VERSION_CODE_SPACE_EXHAUSTED"
+    exit 1
+  fi
+  if [ "$NEW_VERSION" -gt 2099999000 ]; then
+    LARGE_GAP_VERSION=2100000000
+  else
+    LARGE_GAP_VERSION="$((NEW_VERSION + 1000))"
+  fi
+  if ! validate_version_transition "$LARGE_GAP_VERSION" "$NEW_VERSION"; then
     echo "::error::VERSION_VALIDATOR_REJECTED_LARGE_VERSION_GAP"
     exit 1
   fi
-  echo "Version transition self-tests: equal=REJECTED, lower=REJECTED, large-gap=ACCEPTED."
+  echo "Version transition policy: equal=REJECTED, lower=REJECTED, arbitrary higher gap=ACCEPTED."
 
   # Production APKs are non-debuggable; use the disposable emulator's root
   # adbd to create a private marker without weakening the release manifest.
