@@ -460,8 +460,8 @@ def check_release_version_architecture():
     forbidden = []
     if "VERSION_HISTORY_UNRESOLVED" in workflow_text:
         forbidden.append("empty version ledger has no automatic bootstrap")
-    if "INITIAL_CODE="$( in workflow_text:
-        forbidden.append("initial version ledger seed is malformed")
+    if 'INITIAL_CODE="$(date -u +%s)"' not in workflow_text:
+        forbidden.append("empty version ledger bootstrap does not use a generated UTC seed")
     if "PRODUCTION_UPGRADE_PREDECESSOR_UNAVAILABLE" in validation_text:
         forbidden.append("production build still fails when no predecessor APK is available")
     if 'RUN_UPGRADE_COMPATIBILITY_TESTS: "false"' not in workflow_text:
