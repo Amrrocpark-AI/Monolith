@@ -45,7 +45,7 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
-      - name: Atomically reserve the next version code and immutable tag
+      - name: Atomically reserve the next version code and reserved tag
         id: reserve
         shell: bash
         env:
@@ -145,7 +145,7 @@ jobs:
           fi
 
           # Reserve before compiling/signing. A failed build consumes this code;
-          # the immutable tag prevents a later run from reusing it.
+          # the reserved tag prevents a later run from reusing it.
           gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
             -f "ref=refs/tags/$TAG" \
             -f "sha=$GITHUB_SHA" >/dev/null
@@ -157,7 +157,7 @@ jobs:
             echo "## Reserved MONOLITH production identity"
             echo "- versionName: $VERSION_NAME"
             echo "- versionCode: $VERSION_CODE"
-            echo "- Immutable reservation tag: $TAG"
+            echo "- Reserved tag: $TAG"
             echo "- Source commit: $GITHUB_SHA"
             echo "- GitHub run number: $GITHUB_RUN_NUMBER (trace metadata only)"
           } >> "$GITHUB_STEP_SUMMARY"
