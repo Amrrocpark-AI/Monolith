@@ -654,3 +654,35 @@ This is a concrete improvement over latest-only predecessor selection, but it do
 - **End-to-end proof:** not yet established.
 - **Main branch:** unchanged by this decision until the associated PR is merged.
 
+
+
+## 25. GitHub Actions Run Artifacts — Build-to-Build Upgrade Experiments (2026-12-22)
+
+This section defines the distinction between a GitHub Actions workflow run and the Android application version. It is an operational rule for inspecting and testing artifacts; it does not redefine Android release numbering.
+
+### Run identity is not application version identity
+
+- A GitHub Actions run number (for example, `2824`) identifies a workflow execution in the repository. Its run ID is a separate unique identifier for that execution.
+- Each run may publish one or more downloadable workflow artifacts. An artifact can contain an APK and supporting validation/evidence files. The APK must be inspected; the run number alone does not establish its Android `versionCode`, `versionName`, signing identity, build variant, or update compatibility.
+- The Actions run list is therefore a collection/index of build executions and their attached artifacts—not a list of Android app versions and not a fixed count of application releases.
+- Never describe run 2824, 2825, 2830, or any other run number as an Android version unless the APK metadata independently proves that value. Do not infer that the next run number must exist, that a particular run is already available, or that the user has selected a fixed endpoint for an experiment.
+
+### User-directed artifact-to-artifact upgrade experiment
+
+- The user may download an APK artifact from any selected earlier workflow run, install it, and retain that installation as the predecessor for a later experiment.
+- After a later workflow run actually completes and its artifact is available, the user may download that later APK and attempt an in-place update over the retained earlier installation. The selected run numbers and the number of runs involved are entirely user-directed; there is no fixed target such as 2825 or 2830.
+- Do not uninstall the predecessor or clear application data when the purpose is to test an update. An uninstall/reinstall is a clean-install test, not an in-place upgrade test.
+- Before interpreting the result, inspect both APKs' actual metadata and signing evidence. Confirm the same `applicationId`, compatible signing certificate/lineage, and a strictly higher candidate `versionCode`. The GitHub run number is not a substitute for any of these checks.
+- A successful package installation is not, by itself, proof that application data survived. Verify representative pre-existing data after the update, and record the exact predecessor and candidate run IDs/numbers, artifact names, APK SHA-256 values, package/version metadata, signing fingerprints, installation output, launch result, and data-preservation result.
+- An artifact from a PR, Debug build, failed workflow, or other non-production run is not automatically a valid production predecessor. Its actual build variant and signing identity determine what it can validly test. Never claim production upgrade compatibility from a Debug-to-Debug experiment.
+- If a candidate run or artifact does not exist yet, say so plainly. Do not invent its run number, APK, or test result.
+
+### Permanent interpretation rule
+
+When discussing GitHub Actions build history, always keep these separate:
+1. **Run number / run ID:** identifies the workflow execution.
+2. **Artifact:** downloadable output attached to that execution.
+3. **Android `versionName` / `versionCode`:** metadata embedded in the APK, with `versionCode` governing Android update ordering.
+4. **Upgrade experiment:** an explicitly selected predecessor APK and a later compatible candidate APK installed in place, with data preservation verified.
+
+This note records the intended interpretation and test discipline. It does not claim that any unperformed artifact-to-artifact upgrade has passed.
