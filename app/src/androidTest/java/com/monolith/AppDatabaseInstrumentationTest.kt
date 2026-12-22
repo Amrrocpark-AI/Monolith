@@ -17,8 +17,8 @@ import java.util.UUID
 
 
 private class IsolatedDatabaseContext(base: Context) : ContextWrapper(base) {
-    // Keep instrumentation databases under the instrumentation package's
-    // private cache directory, never in the production application's database path.
+    // Use the target application's valid private cache directory, but keep test
+    // databases in a dedicated subdirectory separate from the production DB.
     private val databaseDirectory = File(
         base.cacheDir,
         "monolith-instrumentation/databases"
@@ -83,7 +83,7 @@ class AppDatabaseInstrumentationTest {
     @Test
     fun isolatedContextPreservesWriteAheadLoggingMode() {
         val testContext = IsolatedDatabaseContext(
-            InstrumentationRegistry.getInstrumentation().context
+            InstrumentationRegistry.getInstrumentation().targetContext
         )
         val databaseName = "monolith-mode-" + UUID.randomUUID().toString()
         val database = testContext.openOrCreateDatabase(
@@ -102,7 +102,7 @@ class AppDatabaseInstrumentationTest {
     @Test
     fun messageCanBeInsertedAndReadBack() {
         val testContext = IsolatedDatabaseContext(
-            InstrumentationRegistry.getInstrumentation().context
+            InstrumentationRegistry.getInstrumentation().targetContext
         )
 
         val databaseName = "monolith_database"
@@ -146,7 +146,7 @@ class AppDatabaseInstrumentationTest {
     @Test
     fun upgradingFromVersion12To13PreservesExistingMessages() {
         val testContext = IsolatedDatabaseContext(
-            InstrumentationRegistry.getInstrumentation().context
+            InstrumentationRegistry.getInstrumentation().targetContext
         )
 
         val databaseName = "monolith_database"
