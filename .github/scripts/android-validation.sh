@@ -284,9 +284,8 @@ else
   fi
   echo "Version transition self-tests: equal=REJECTED, lower=REJECTED, large-gap=ACCEPTED."
 
-  # Release APKs are intentionally non-debuggable, so run-as is unavailable.
-  # Use the disposable Android emulator's root adbd to place a private marker
-  # with the app's actual UID; never weaken the production APK's debuggable flag.
+  # Production APKs are non-debuggable; use the disposable emulator's root
+  # adbd to create a private marker without weakening the release manifest.
   if ! adb root > "$TEST_DIR/adb-root.txt" 2>&1; then
     cat "$TEST_DIR/adb-root.txt"
     echo "::error::EMULATOR_ROOT_REQUIRED_FOR_RELEASE_DATA_PRESERVATION"
