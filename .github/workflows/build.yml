@@ -604,6 +604,50 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/build.yml"
 
+      - name: Prepare standalone MONOLITH ZIP and provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APK="release-assets/app-release.apk"
+          META="release-assets/evidence/apk-badging.txt"
+          SIGNATURE="release-assets/evidence/apk-signature.txt"
+
+          test -s "$APK"
+          test -s "$META"
+          test -s "$SIGNATURE"
+
+          VERSION_CODE="$(sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" "$META" | head -n 1)"
+          VERSION_NAME="$(sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p" "$META" | head -n 1)"
+          CERT_SHA256="$(awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' "$SIGNATURE" | tr -d ':')"
+          APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
+
+          test -n "$VERSION_CODE"
+          test -n "$VERSION_NAME"
+          test -n "$CERT_SHA256"
+
+          cat > release-assets/BUILD-PROVENANCE.txt <<EOF
+          PRODUCT=MONOLITH
+          APPLICATION_ID=com.monolith
+          VERSION_CODE=$VERSION_CODE
+          VERSION_NAME=$VERSION_NAME
+          BUILD_RUN_NUMBER=$GITHUB_RUN_NUMBER
+          WORKFLOW_RUN_ID=$GITHUB_RUN_ID
+          SOURCE_COMMIT=$GITHUB_SHA
+          BUILD_VARIANT=release
+          APK_SHA256=$APK_SHA256
+          SIGNING_CERTIFICATE_SHA256=$CERT_SHA256
+          EOF
+
+          ZIP_NAME="MONOLITH-$VERSION_CODE.zip"
+          (
+            cd release-assets
+            zip -j "$ZIP_NAME" app-release.apk SHA256SUMS.txt BUILD-PROVENANCE.txt
+            sha256sum "$ZIP_NAME" > "$ZIP_NAME.sha256"
+          )
+
+          echo "Standalone distribution: $ZIP_NAME" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Publish immutable versioned release
         shell: bash
         env:
@@ -622,9 +666,12 @@ jobs:
           gh release create "$TAG" \
             release-assets/app-release.apk \
             release-assets/SHA256SUMS.txt \
+            release-assets/MONOLITH-*.zip \
+            release-assets/MONOLITH-*.zip.sha256 \
+            release-assets/BUILD-PROVENANCE.txt \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "MONOLITH $TAG" \
-            --notes "MONOLITH_UPGRADE_BASELINE=1"
+            --notes "Official MONOLITH production build. All official releases share the same application identity and production signing lineage."
 
           echo "Published verified release: $TAG" >> "$GITHUB_STEP_SUMMARY"
