@@ -837,14 +837,29 @@ jobs:
           BUILD_RUN_NUMBER=$GITHUB_RUN_NUMBER
           WORKFLOW_RUN_ID=$GITHUB_RUN_ID
           SOURCE_COMMIT=$GITHUB_SHA
+          RELEASE_TAG=$RELEASE_TAG
+          BUILD_RUN_ATTEMPT=$GITHUB_RUN_ATTEMPT
+          BUILT_AT_UTC=$(date -u +%FT%TZ)
           BUILD_VARIANT=release
+          MIN_SDK=26
+          TARGET_SDK=34
+          NATIVE_ABI=arm64-v8a
           APK_SHA256=$APK_SHA256
           SIGNING_CERTIFICATE_SHA256=$CERT_SHA256
           EOF
 
           EXPECTED_VERSION_NAME="${{ needs.build-test.outputs.version_name }}"
-          if [ "$VERSION_NAME" != "$EXPECTED_VERSION_NAME" ]; then
-            echo "::error::PUBLISHED_APK_VERSION_NAME_MISMATCH"
+          EXPECTED_VERSION_CODE="${{ needs.build-test.outputs.version_code }}"
+          RELEASE_TAG="${{ needs.allocate-version.outputs.release_tag }}"
+          if [ "$VERSION_NAME" != "$EXPECTED_VERSION_NAME" ] || [ "$VERSION_CODE" != "$EXPECTED_VERSION_CODE" ]; then
+            echo "::error::PUBLISHED_APK_VERSION_IDENTITY_MISMATCH"
+            echo "Expected: $EXPECTED_VERSION_NAME ($EXPECTED_VERSION_CODE)"
+            echo "Actual:   $VERSION_NAME ($VERSION_CODE)"
+            exit 1
+          fi
+          EXPECTED_CERT_SHA256="c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6"
+          if [ "$CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::PUBLISHED_APK_SIGNING_CERTIFICATE_MISMATCH"
             exit 1
           fi
 
@@ -856,6 +871,10 @@ jobs:
           (
             cd release-assets
             zip -j "$ZIP_NAME" "$VERSIONED_APK" "$VERSIONED_APK.sha256" SHA256SUMS.txt BUILD-PROVENANCE.txt
+            unzip -t "$ZIP_NAME"
+            unzip -Z1 "$ZIP_NAME" | grep -Fxq "$VERSIONED_APK"
+            unzip -Z1 "$ZIP_NAME" | grep -Fxq "$VERSIONED_APK.sha256"
+            unzip -Z1 "$ZIP_NAME" | grep -Fxq "BUILD-PROVENANCE.txt"
             sha256sum "$ZIP_NAME" > "$ZIP_NAME.sha256"
           )
 
