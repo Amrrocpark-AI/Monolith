@@ -13,11 +13,20 @@ android {
         applicationId "com.monolith"
         minSdk 26
         targetSdk 34
-        // Production versionCode is reserved by the release workflow before building.
-        // Local builds use the checked-in high-water mark; run numbers are trace metadata only.
-        def monolithVersionCodeValue = System.getenv("MONOLITH_VERSION_CODE") ?: file("${rootDir}/VERSION_CODE").text.trim()
+        // Production identities are supplied only by the serialized release allocator.
+        // Local/debug builds receive an ephemeral build-generated identity.
+        def monolithVersionCodeValue = System.getenv("MONOLITH_VERSION_CODE")
+        if (monolithVersionCodeValue == null || monolithVersionCodeValue.trim().isEmpty()) {
+            def releaseTaskRequested = gradle.startParameter.taskNames.any {
+                it.toLowerCase(Locale.ROOT).contains("release")
+            }
+            if (releaseTaskRequested) {
+                throw new GradleException("MONOLITH_RELEASE_IDENTITY_REQUIRED")
+            }
+            monolithVersionCodeValue = (System.currentTimeMillis() / 1000L).toLong().toString()
+        }
         if (!(monolithVersionCodeValue ==~ /[0-9]+/)) {
-            throw new GradleException("MONOLITH_VERSION_CODE_INVALID: " + monolithVersionCodeValue)
+            throw new GradleException("MONOLITH_VERSION_CODE_INVALID")
         }
         def monolithVersionCode = monolithVersionCodeValue.toInteger()
         if (monolithVersionCode < 1 || monolithVersionCode > 2100000000) {
@@ -26,9 +35,9 @@ android {
         versionCode monolithVersionCode
 
         def monolithVersionName = System.getenv("MONOLITH_VERSION_NAME")
-            ?: file("${rootDir}/VERSION").text.trim()
-        if (!(monolithVersionName ==~ /[0-9]+(\.[0-9]+){1,2}/)) {
-            throw new GradleException("MONOLITH_VERSION_NAME_INVALID: " + monolithVersionName)
+            ?: "MONOLITH-CI-${monolithVersionCode}"
+        if (!(monolithVersionName ==~ /MONOLITH(-CI)?-[0-9]+/)) {
+            throw new GradleException("MONOLITH_VERSION_NAME_INVALID")
         }
         versionName monolithVersionName
 
