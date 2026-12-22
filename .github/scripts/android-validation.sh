@@ -108,89 +108,27 @@ fi
 PREVIOUS_TAG=""
 
 if [ "$IS_RELEASE_RUN" = "true" ]; then
-  echo "Resolving mandatory upgrade baseline..."
-
-  if [ "${FORCE_SELF_SEEDED_BASELINE:-false}" = "true" ]; then
-    echo "FORCED_SELF_SEEDED_BASELINE=true; published releases will not be used."
-    PREVIOUS_TAG=""
-  else
-    # Only a published production APK can be an upgrade predecessor.
-    # Historical debug-only releases and drafts must never be treated as
-    # production installations; when none exists, seed a baseline below.
-    PREVIOUS_TAG="$(
-      gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-        --paginate \
-        --slurp \
-        --jq '[.[][] | select(.draft == false and .prerelease == false) | select((.body // "") | contains("MONOLITH_UPGRADE_BASELINE=1")) | select(any(.assets[]; .name == "app-release.apk"))][0].tag_name // empty'
-    )"
-  fi
-
-  if [ -n "$PREVIOUS_TAG" ]; then
-    echo "Upgrade baseline: published release $PREVIOUS_TAG"
-  else
-    echo "No published release selected; creating a signed predecessor from this exact source revision."
-  fi
+  echo "Looking for the newest previously published official MONOLITH APK..."
+  PREVIOUS_TAG="$(
+    gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+      --paginate \
+      --slurp \
+      --jq '[.[][] | select(.draft == false and .prerelease == false) | select(any(.assets[]; .name == "app-release.apk"))][0].tag_name // empty'
+  )"
 fi
 
 if [ -n "$PREVIOUS_TAG" ]; then
+  echo "Upgrade predecessor: published official release $PREVIOUS_TAG"
   mkdir -p "$TEST_DIR/previous"
-
   gh release download "$PREVIOUS_TAG" \
     --repo "$GITHUB_REPOSITORY" \
-    --pattern 'app-*.apk' \
+    --pattern 'app-release.apk' \
     --dir "$TEST_DIR/previous"
-
-  if [ -s "$TEST_DIR/previous/app-release.apk" ]; then
-    OLD_APK="$TEST_DIR/previous/app-release.apk"
-  else
-    echo "::error::PREVIOUS_RELEASE_APK_NOT_FOUND"
-    exit 1
-  fi
-else
-  BASELINE_VERSION="${BASELINE_VERSION_CODE:-$((NEW_VERSION - 1))}"
-  if ! [[ "$BASELINE_VERSION" =~ ^[0-9]+$ ]] || \
-     [ "$BASELINE_VERSION" -lt 1 ] || \
-     [ "$BASELINE_VERSION" -ge "$NEW_VERSION" ]; then
-    echo "::error::INVALID_SYNTHETIC_BASELINE_VERSION_CODE"
-    echo "Candidate versionCode: $NEW_VERSION"
-    echo "Requested baseline versionCode: $BASELINE_VERSION"
-    exit 1
-  fi
-
-  echo "Synthetic predecessor versionCode=$BASELINE_VERSION; candidate versionCode=$NEW_VERSION; gap=$((NEW_VERSION - BASELINE_VERSION))."
-
-  mkdir -p "$TEST_DIR/previous"
-  CANDIDATE_BACKUP="$TEST_DIR/candidate-release.apk"
-  cp "$APK_PATH" "$CANDIDATE_BACKUP"
-
-  echo "Building predecessor APK with versionCode=$BASELINE_VERSION using the same source and signing identity..."
-  if [ "$IS_RELEASE_RUN" = "true" ]; then
-    BUILD_TASK="assembleRelease"
-  else
-    BUILD_TASK="assembleDebug"
-  fi
-
-  if ! gradle --no-daemon --stacktrace "$BUILD_TASK" \
-      -PmonolithVersionCode="$BASELINE_VERSION" \
-      > "$TEST_DIR/predecessor-build.log" 2>&1; then
-    cat "$TEST_DIR/predecessor-build.log"
-    echo "::error::SYNTHETIC_UPGRADE_BASELINE_BUILD_FAILED"
-    exit 1
-  fi
-
-  test -s "$APK_PATH"
-  cp "$APK_PATH" "$TEST_DIR/previous/app-release.apk"
-  cp "$CANDIDATE_BACKUP" "$APK_PATH"
   OLD_APK="$TEST_DIR/previous/app-release.apk"
-
-  if ! cmp -s "$APK_PATH" "$CANDIDATE_BACKUP"; then
-    echo "::error::CANDIDATE_APK_RESTORE_FAILED"
-    exit 1
-  fi
-
-  echo "Synthetic predecessor APK created and candidate APK restored."
+  test -s "$OLD_APK"
 else
   OLD_APK=""
+  echo "No earlier published production APK exists; this run performs a clean-install check only."
 fi
 
 if [ -n "$OLD_APK" ]; then
@@ -271,7 +209,9 @@ if [ -n "$OLD_APK" ]; then
   echo "Previous signer SHA-256: $OLD_CERT"
   echo "Candidate signer SHA-256: $NEW_CERT"
   if [ "$OLD_CERT" != "$NEW_CERT" ]; then
-    echo "Signer certificates differ; Android Package Manager will validate whether a legitimate signing lineage permits this update."
+    echo "::error::PRODUCTION_SIGNING_CERTIFICATE_CHANGED"
+    echo "The official update path requires the same production signing certificate."
+    exit 1
   fi
 
   echo "Installing previously published APK..."
@@ -399,12 +339,12 @@ fi
   if [ -n "$OLD_APK" ]; then
     {
       echo "STATUS=PASS"
-      echo "SOURCE_TAG=${PREVIOUS_TAG:-SAME_COMMIT_SYNTHETIC_BASELINE}"
+      echo "SOURCE_TAG=${PREVIOUS_TAG:-NO_PREVIOUS_PRODUCTION_RELEASE}"
       echo "INSTALLATION=PASS"
       echo "DATA_PRESERVATION=PASS"
     } > "$TEST_DIR/UPGRADE_STATUS.txt"
 
-    echo "- Upgrade source: ${PREVIOUS_TAG:-SAME_COMMIT_SYNTHETIC_BASELINE}"
+    echo "- Upgrade source: ${PREVIOUS_TAG:-NO_PREVIOUS_PRODUCTION_RELEASE}"
     echo "- Upgrade installation: PASS"
     echo "- Data preservation: PASS"
     echo "- Upgrade test: PASS"
