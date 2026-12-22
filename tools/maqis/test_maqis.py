@@ -196,7 +196,9 @@ class MAQISTests(unittest.TestCase):
             ".github/workflows/build.yml",
             "monolith-production-version-allocation "
             "monolith-release-code- "
-            
+            "lookup_tag_sha() "
+            "grep -Eq 'HTTP 404' "
+            "Preserve its original target "
             "git log --all --format=%H -- VERSION_CODE | while "
             "MONOLITH_VERSION_LEDGER_BOOTSTRAP: dynamic UTC calendar seed; no predecessor APK or run number. "
             'INITIAL_CODE="$(date -u +%Y%m%d)" '
