@@ -537,7 +537,8 @@ def check_release_version_architecture():
                 "Production signing fails closed",
                 "Validation builds are non-distributable",
                 "No synthetic or previous-run predecessor APK fallback",
-                "Production APK packaging requires release readiness"
+                "Structurally validated APK is retained independently of later gates",
+                "Official distribution still requires release readiness"
             ]
         )
 
