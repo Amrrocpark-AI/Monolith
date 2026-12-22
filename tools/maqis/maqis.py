@@ -434,6 +434,7 @@ def check_release_version_architecture():
     required = {
         "serialized allocator": "monolith-production-version-allocation",
         "unique reservation namespace": "monolith-release-code-",
+        "active immutable tag governance gate": "RELEASE_TAG_IMMUTABILITY_RULESET_MISSING",
         "historical one-time migration": "git log --all --format=%H -- VERSION_CODE | while",
         "generated production label": 'VERSION_NAME="MONOLITH-$VERSION_CODE"',
         "non-production CI label": 'VERSION_NAME="MONOLITH-CI-$VERSION_CODE"',
