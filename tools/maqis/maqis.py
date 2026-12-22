@@ -457,14 +457,11 @@ def check_release_version_architecture():
         forbidden.append("production build still fails when no predecessor APK is available")
     if 'RUN_UPGRADE_COMPATIBILITY_TESTS: "false"' not in workflow_text:
         forbidden.append("normal APK build does not explicitly disable predecessor-dependent upgrade testing")
-    release_gate = re.search(
-        r'RELEASE_READY=false(?P<gate>.*?)(?=if \\[ "$RELEASE_READY" = "true" \\]; then)',
-        workflow_text,
-        re.DOTALL
-    )
-    if not release_gate:
+    gate_start = workflow_text.find("RELEASE_READY=false")
+    gate_end = workflow_text.find('if [ "$RELEASE_READY" = "true" ]; then', gate_start)
+    if gate_start < 0 or gate_end < 0:
         forbidden.append("production distribution gate could not be inspected")
-    elif "UPGRADE_STATUS" in release_gate.group("gate"):
+    elif "UPGRADE_STATUS" in workflow_text[gate_start:gate_end]:
         forbidden.append("production distribution still depends on upgrade-test status")
     if re.search(r'versionName\s+["\']2\.8["\']', gradle_text):
         forbidden.append("fixed versionName remains in Gradle")
