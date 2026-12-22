@@ -13,17 +13,17 @@ android {
         applicationId "com.monolith"
         minSdk 26
         targetSdk 34
-        // Production identities are supplied only by the serialized release allocator.
-        // Local/debug builds receive an ephemeral build-generated identity.
+        // Production identity must come from the serialized release allocator.
+        // Validation builds use a non-distributable identity and never enter release history.
+        def releaseTaskRequested = gradle.startParameter.taskNames.any {
+            it.toLowerCase(Locale.ROOT).contains("release")
+        }
         def monolithVersionCodeValue = System.getenv("MONOLITH_VERSION_CODE")
         if (monolithVersionCodeValue == null || monolithVersionCodeValue.trim().isEmpty()) {
-            def releaseTaskRequested = gradle.startParameter.taskNames.any {
-                it.toLowerCase(Locale.ROOT).contains("release")
-            }
             if (releaseTaskRequested) {
                 throw new GradleException("MONOLITH_RELEASE_IDENTITY_REQUIRED")
             }
-            monolithVersionCodeValue = (System.currentTimeMillis() / 1000L).toLong().toString()
+            monolithVersionCodeValue = "1"
         }
         if (!(monolithVersionCodeValue ==~ /[0-9]+/)) {
             throw new GradleException("MONOLITH_VERSION_CODE_INVALID")
@@ -35,9 +35,12 @@ android {
         versionCode monolithVersionCode
 
         def monolithVersionName = System.getenv("MONOLITH_VERSION_NAME")
-            ?: "MONOLITH-CI-${monolithVersionCode}"
-        if (!(monolithVersionName ==~ /MONOLITH(-CI)?-[0-9]+/)) {
-            throw new GradleException("MONOLITH_VERSION_NAME_INVALID")
+            ?: "MONOLITH-VALIDATION"
+        if (releaseTaskRequested && !(monolithVersionName ==~ /MONOLITH-[0-9]+/)) {
+            throw new GradleException("MONOLITH_RELEASE_VERSION_NAME_INVALID")
+        }
+        if (!releaseTaskRequested && monolithVersionName != "MONOLITH-VALIDATION") {
+            throw new GradleException("MONOLITH_VALIDATION_VERSION_NAME_INVALID")
         }
         versionName monolithVersionName
 
@@ -66,9 +69,29 @@ android {
 
     // تم حذف sourceSets الخاصة بالنظام القديم.
 
+    def releaseKeystorePath = System.getenv("KEYSTORE_FILE")
+    if (releaseBuildRequested) {
+        def requiredSigningValues = [
+            KEYSTORE_FILE: releaseKeystorePath,
+            KEYSTORE_PASSWORD: System.getenv("KEYSTORE_PASSWORD"),
+            KEY_ALIAS: System.getenv("KEY_ALIAS")
+        ]
+        def missingSigningValues = requiredSigningValues.findAll { key, value ->
+            value == null || value.trim().isEmpty()
+        }.keySet()
+        if (!missingSigningValues.isEmpty()) {
+            throw new GradleException("MONOLITH_RELEASE_SIGNING_CONFIGURATION_MISSING: ${missingSigningValues.join(',')}")
+        }
+        if (!file(releaseKeystorePath).isFile()) {
+            throw new GradleException("MONOLITH_RELEASE_KEYSTORE_FILE_NOT_FOUND")
+        }
+    }
+
     signingConfigs {
         release {
-            storeFile file(System.getenv("KEYSTORE_FILE") ?: "dummy.keystore")
+            if (releaseKeystorePath != null && !releaseKeystorePath.trim().isEmpty()) {
+                storeFile file(releaseKeystorePath)
+            }
             storePassword System.getenv("KEYSTORE_PASSWORD")
             keyAlias System.getenv("KEY_ALIAS")
             keyPassword System.getenv("KEYSTORE_PASSWORD")
@@ -77,10 +100,8 @@ android {
     }
 
     buildTypes {
-        debug {
-            signingConfig signingConfigs.release
-        }
-
+        // Debug uses Android Gradle Plugin's standard debug signing configuration.
+        // It is validation-only and is never included in a distributable artifact.
         release {
             signingConfig signingConfigs.release
             minifyEnabled true
