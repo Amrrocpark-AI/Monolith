@@ -13,17 +13,6 @@ on:
       - reopened
       - ready_for_review
   workflow_dispatch:
-    inputs:
-      force_self_seeded_baseline:
-        description: "Ignore published releases and build a signed synthetic predecessor"
-        required: false
-        type: boolean
-        default: false
-      baseline_version_code:
-        description: "Synthetic predecessor versionCode (must be lower than the candidate)"
-        required: false
-        type: number
-        default: 19
 
 permissions:
   contents: read
@@ -53,8 +42,6 @@ jobs:
       APK_FILE_NAME: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && 'app-release.apk' || 'app-debug.apk' }}
       TEST_DIR: ${{ github.workspace }}/.monolith-validation
       IS_RELEASE_RUN: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
-      FORCE_SELF_SEEDED_BASELINE: ${{ github.event_name == 'workflow_dispatch' && inputs.force_self_seeded_baseline || false }}
-      BASELINE_VERSION_CODE: ${{ github.event_name == 'workflow_dispatch' && inputs.baseline_version_code || 19 }}
 
     steps:
       - name: Checkout exact source revision
