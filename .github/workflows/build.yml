@@ -209,8 +209,8 @@ jobs:
               MAX_RESERVED_CODE="$LEGACY_USED_CODE"
             fi
           elif [ "$MAX_RESERVED_CODE" -eq 0 ] && [ "$MAX_RELEASE_CODE" -eq 0 ]; then
-            # MONOLITH_VERSION_LEDGER_BOOTSTRAP: dynamic UTC epoch seed; no predecessor APK or run number.
-            INITIAL_CODE="$(date -u +%s)"
+            # MONOLITH_VERSION_LEDGER_BOOTSTRAP: dynamic UTC calendar seed; no predecessor APK or run number.
+            INITIAL_CODE="$(date -u +%Y%m%d)"
             if ! [[ "$INITIAL_CODE" =~ ^[0-9]+$ ]] || \
                [ "$INITIAL_CODE" -lt 1 ] || \
                [ "$INITIAL_CODE" -ge 2100000000 ]; then
