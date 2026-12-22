@@ -13,8 +13,8 @@ android {
         applicationId "com.monolith"
         minSdk 26
         targetSdk 34
-        // versionCode is allocated from the previous official release provenance.
-        // GitHub run numbers remain build-trace metadata, never the release identity.
+        // Production versionCode is reserved by the release workflow before building.
+        // Local builds use the checked-in high-water mark; run numbers are trace metadata only.
         def monolithVersionCodeValue = System.getenv("MONOLITH_VERSION_CODE") ?: file("${rootDir}/VERSION_CODE").text.trim()
         if (!(monolithVersionCodeValue ==~ /[0-9]+/)) {
             throw new GradleException("MONOLITH_VERSION_CODE_INVALID: " + monolithVersionCodeValue)
