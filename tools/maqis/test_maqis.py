@@ -193,7 +193,7 @@ class MAQISTests(unittest.TestCase):
             ".github/workflows/build.yml",
             "monolith-production-version-allocation "
             "monolith-release-code- "
-            "git log -1 --format=%H -- VERSION_CODE "
+            "git log --all --format=%H -- VERSION_CODE | while "
             'VERSION_NAME="MONOLITH-$VERSION_CODE" '
             'VERSION_NAME="MONOLITH-CI-$VERSION_CODE" '
             'if [ "$IS_RELEASE_RUN" = "true" ] && [ -s "$APK_PATH" ]; then'
