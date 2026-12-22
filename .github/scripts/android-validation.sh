@@ -61,6 +61,17 @@ else
   exit "$TEST_STATUS"
 fi
 
+# Instrumentation installs the debug variant. Remove that CI-only installation
+# before testing the published APK lifecycle on this disposable emulator.
+if adb shell pm list packages | tr -d '\r' | grep -Fxq 'package:com.monolith'; then
+  adb uninstall com.monolith | tee "$TEST_DIR/instrumentation-app-uninstall.txt"
+fi
+
+if adb shell pm list packages | tr -d '\r' | grep -Fxq 'package:com.monolith'; then
+  echo "::error::INSTRUMENTATION_APP_REMAINS_INSTALLED"
+  exit 1
+fi
+
 adb wait-for-device
 
 BOOT_STATUS="$(adb shell getprop sys.boot_completed | tr -d '\r')"
