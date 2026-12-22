@@ -198,7 +198,13 @@ class MAQISTests(unittest.TestCase):
             'VERSION_NAME="MONOLITH-$VERSION_CODE" '
             'VERSION_NAME="MONOLITH-CI-$VERSION_CODE" '
             "RELEASE_READY=false "
+            "# Preserve every APK that passed APK validation "
+            "APK_INCLUDED=false "
+            'if [ -n "${VALIDATED_APK_SHA256:-}" ]; then '
+            'cp "$APK_PATH" "$BUNDLE/$APK_FILE_NAME" '
+            "APK_CHANGED_BEFORE_ARTIFACT_PACKAGING "
             'if [ "$RELEASE_READY" = "true" ]; then '
+            "VALIDATION_APK_INCLUDED=YES "
             "DISTRIBUTABLE_APK=NO "
             'RUN_UPGRADE_COMPATIBILITY_TESTS: "false"'
         )
