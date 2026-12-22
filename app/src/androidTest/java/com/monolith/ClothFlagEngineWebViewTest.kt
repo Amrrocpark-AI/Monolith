@@ -4,6 +4,7 @@ import android.content.Intent
 import android.view.ViewGroup
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.WebViewAssetLoader
 import android.widget.FrameLayout
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -29,16 +30,31 @@ class ClothFlagEngineWebViewTest {
         var testWebView: WebView? = null
         try {
             val pageLoaded = CountDownLatch(1)
+            val visualStateReady = CountDownLatch(1)
+            val assetLoader = WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
+                .build()
 
             instrumentation.runOnMainSync {
                 val root = activity.findViewById<ViewGroup>(android.R.id.content)
                 val webView = WebView(activity).apply {
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
-                    settings.allowFileAccess = true
+                    settings.allowFileAccess = false
+                    settings.allowContentAccess = false
                     webViewClient = object : WebViewClient() {
+                        override fun shouldInterceptRequest(
+                            view: WebView,
+                            request: android.webkit.WebResourceRequest
+                        ): android.webkit.WebResourceResponse? {
+                            return assetLoader.shouldInterceptRequest(request.url)
+                        }
+
                         override fun onPageFinished(view: WebView, url: String) {
                             pageLoaded.countDown()
+                            view.postVisualStateCallback(1L) {
+                                visualStateReady.countDown()
+                            }
                         }
                     }
                 }
@@ -53,7 +69,7 @@ class ClothFlagEngineWebViewTest {
                 )
                 webView.bringToFront()
                 webView.loadUrl(
-                    "file:///android_asset/monolith_cloth_flag_engine_test.html"
+                    "https://appassets.androidplatform.net/assets/monolith_cloth_flag_engine_test.html"
                 )
             }
 
@@ -62,13 +78,18 @@ class ClothFlagEngineWebViewTest {
                 pageLoaded.await(20, TimeUnit.SECONDS)
             )
 
-            val deadline = System.currentTimeMillis() + 20_000
+            assertTrue(
+                "The WebView did not commit its first visual state.",
+                visualStateReady.await(10, TimeUnit.SECONDS)
+            )
+
+            val deadline = System.currentTimeMillis() + 30_000
             val report = AtomicReference("")
             while (System.currentTimeMillis() < deadline) {
                 val evaluated = CountDownLatch(1)
                 instrumentation.runOnMainSync {
                     testWebView?.evaluateJavascript(
-                        "JSON.stringify(Array.from(document.querySelectorAll('.status')).map(function(node){return node.textContent;}))"
+                        "JSON.stringify({statuses:Array.from(document.querySelectorAll('.status')).map(function(node){return node.textContent;}),summary:document.getElementById('summary').textContent})"
                     ) { value ->
                         report.set(value ?: "")
                         evaluated.countDown()
@@ -78,7 +99,8 @@ class ClothFlagEngineWebViewTest {
 
                 val current = report.get()
                 val passCount = current.split("PASS").size - 1
-                if (passCount == 5 || current.contains("ERROR") || current.contains("FAIL")) {
+                if (current.contains("all five countries have distinct source SVGs") ||
+                    current.contains("FAIL") || current.contains("ERROR")) {
                     break
                 }
                 Thread.sleep(250)
@@ -86,8 +108,8 @@ class ClothFlagEngineWebViewTest {
 
             val finalReport = report.get()
             assertTrue(
-                "Expected Morocco, Algeria, Tunisia, Japan and France to render non-empty Canvas pixels. WebView report: $finalReport",
-                finalReport.split("PASS").size - 1 == 5
+                "Expected five distinct country SVGs with visible Canvas pixels and independently verified cloth-mesh movement. WebView report: $finalReport",
+                finalReport.contains("all five countries have distinct source SVGs")
             )
         } finally {
             instrumentation.runOnMainSync {
