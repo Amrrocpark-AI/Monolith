@@ -103,7 +103,7 @@ jobs:
           set -euo pipefail
 
           BASE_VERSION="$(tr -d '[:space:]' < VERSION)"
-          if [[ ! "$BASE_VERSION" =~ ^[0-9]+\\.[0-9]+$ ]]; then
+          if [[ ! "$BASE_VERSION" =~ ^[0-9]+\.[0-9]+$ ]]; then
             echo "::error::VERSION_SOURCE_FILE_INVALID"
             exit 1
           fi
@@ -111,7 +111,7 @@ jobs:
           VERSION_NAME="$BASE_VERSION"
 
           if [ "$IS_RELEASE_RUN" = "true" ]; then
-            LAST_RELEASE_TAG="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --slurp --jq '[.[][] | select(.draft == false and .prerelease == false) | select(any(.assets[]; .name == "app-release.apk")) | .tag_name | select(test("^v[0-9]+\\.[0-9]+$"))][0] // empty')"
+            LAST_RELEASE_TAG="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --slurp --jq '[.[][] | select(.draft == false and .prerelease == false) | select(any(.assets[]; .name == "app-release.apk")) | .tag_name | select(test("^v[0-9]+\.[0-9]+$"))][0] // empty')"
 
             if [ -n "$LAST_RELEASE_TAG" ]; then
               LAST_VERSION="${LAST_RELEASE_TAG#v}"
@@ -120,7 +120,7 @@ jobs:
           import sys
 
           def pair(value):
-              match = re.fullmatch(r"(\\d+)\\.(\\d+)", value)
+              match = re.fullmatch(r"(\d+)\.(\d+)", value)
               if not match:
                   raise SystemExit("Invalid official version tag: " + value)
               return tuple(map(int, match.groups()))
