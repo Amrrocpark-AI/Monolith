@@ -81,3 +81,17 @@ A change is complete only when all of the following are true:
 6. The change is isolated on a reviewable branch until approved for integration.
 
 **Engineering principle:** MONOLITH must become more reliable with every accepted change. Completing a feature is not permission to forget it; it creates an obligation to protect it.
+
+## 8. Distribution scope and release authorization
+
+The current project phase is **GitHub-only engineering preparation**. The objective is to make MONOLITH technically ready for a possible future distribution through Google Play or another platform; readiness work does not authorize an actual publication.
+
+- Use GitHub branches, pull requests, Actions, versioned source, and release artifacts as the current engineering workspace and evidence trail.
+- Do not publish, submit, upload, or distribute MONOLITH through Google Play or any other external app store or distribution platform during this phase.
+- Do not create a public production release or trigger an external distribution/publishing workflow unless the owner explicitly requests that action.
+- Do not merge a development branch into `main` without the owner's explicit authorization.
+- Continue implementation, code review, CI validation, signing-configuration checks, upgrade-compatibility tests, and documentation on the designated development branch without asking for separate approval for each ordinary engineering step.
+- Treat future store-readiness checks (packaging, signing, versioning, privacy/compliance documentation, and platform requirements) as preparation only. Passing them must never be described as store approval or publication.
+- Any later transition from GitHub-only preparation to external distribution requires a separate, explicit decision by the owner.
+
+**Current boundary:** Prepare professionally; keep the work on GitHub; do not publish.
