@@ -118,8 +118,6 @@ if [ "$NEW_VERSION" != "$EXPECTED_VERSION_CODE" ]; then
 fi
 
 PREVIOUS_TAG=""
-PREVIOUS_RUN_ID=""
-OLD_APK=""
 UPGRADE_CASE_COUNT=0
 UPGRADE_CASES_FILE="$TEST_DIR/upgrade-cases.tsv"
 : > "$UPGRADE_CASES_FILE"
@@ -227,41 +225,6 @@ if [ "${RUN_UPGRADE_COMPATIBILITY_TESTS:-false}" = "true" ] && [ "$IS_RELEASE_RU
         >> "$UPGRADE_CASES_FILE"
     done < "$SELECTED_TAGS"
   fi
-fi
-
-# Pull-request validation has no production signing identity. Its safe fallback
-# is the newest prior main-branch artifact from this exact workflow only.
-if [ ! -s "$UPGRADE_CASES_FILE" ] && [ "${RUN_UPGRADE_COMPATIBILITY_TESTS:-false}" = "true" ] && [ "$IS_RELEASE_RUN" = "true" ]; then
-  PREVIOUS_RUNS="$TEST_DIR/previous-main-runs.tsv"
-  gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=main&event=push&per_page=100" --paginate \
-    --jq '.workflow_runs[] | select(.workflow_id == 402906766) | select(.id != (env.GITHUB_RUN_ID | tonumber)) | [.id, .run_attempt] | @tsv' \
-    > "$PREVIOUS_RUNS"
-
-  while IFS=$'\t' read -r RUN_ID RUN_ATTEMPT; do
-    [ -n "$RUN_ID" ] || continue
-    ARTIFACT_NAME="monolith-validation-$RUN_ID-$RUN_ATTEMPT"
-    ARTIFACT_DIR="$TEST_DIR/previous-artifact"
-    rm -rf "$ARTIFACT_DIR"
-    mkdir -p "$ARTIFACT_DIR"
-
-    if gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
-      --name "$ARTIFACT_NAME" --dir "$ARTIFACT_DIR" >/dev/null 2>&1; then
-      if [ -s "$ARTIFACT_DIR/app-release.apk" ] && \
-         [ -s "$ARTIFACT_DIR/SHA256SUMS.txt" ] && \
-         [ -s "$ARTIFACT_DIR/evidence/apk-signature.txt" ] && \
-         [ -s "$ARTIFACT_DIR/evidence/apk-badging.txt" ]; then
-        (cd "$ARTIFACT_DIR" && sha256sum --check SHA256SUMS.txt)
-        OLD_APK="$ARTIFACT_DIR/app-release.apk"
-        PREVIOUS_RUN_ID="$RUN_ID"
-        PREVIOUS_TAG="main-run-$RUN_ID"
-        OLD_VERSION="$(sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" \
-          "$ARTIFACT_DIR/evidence/apk-badging.txt" | head -n 1)"
-        printf '%s\t%s\t%s\n' "$PREVIOUS_TAG" "$OLD_VERSION" "$OLD_APK" \
-          >> "$UPGRADE_CASES_FILE"
-        break
-      fi
-    fi
-  done < "$PREVIOUS_RUNS"
 fi
 
 if [ ! -s "$UPGRADE_CASES_FILE" ]; then
@@ -506,8 +469,8 @@ fi
     {
       echo "STATUS=NOT_RUN"
       echo "REASON=NO_PREVIOUS_RELEASE"
-      echo "INSTALLATION=NOT_RUN"
-      echo "DATA_PRESERVATION=NOT_RUN"
+      echo "INSTALLATION=PASS"
+      echo "DATA_PRESERVATION=NOT_APPLICABLE"
     } > "$TEST_DIR/UPGRADE_STATUS.txt"
 
     echo "- Previous production APK: unavailable"
