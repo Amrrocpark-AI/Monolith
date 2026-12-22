@@ -20,6 +20,7 @@ class AppDatabaseInstrumentationTest {
 
         val databaseName = "monolith_database"
 
+        testContext.getDatabasePath(databaseName).parentFile?.mkdirs()
         testContext.deleteDatabase(databaseName)
 
         val database = AppDatabase(testContext)
@@ -64,6 +65,7 @@ class AppDatabaseInstrumentationTest {
 
         val databaseName = "monolith_database"
 
+        testContext.getDatabasePath(databaseName).parentFile?.mkdirs()
         testContext.deleteDatabase(databaseName)
 
         val messageId = "legacy-message-${UUID.randomUUID()}"
