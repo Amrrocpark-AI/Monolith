@@ -176,6 +176,12 @@ if [ "$IS_RELEASE_RUN" = "true" ]; then
     SORTED_RELEASES="$TEST_DIR/published-production-index-sorted.tsv"
     sort -n -k1,1 "$RELEASE_INDEX" > "$SORTED_RELEASES"
 
+    DUPLICATE_CODES="$(cut -f1 "$SORTED_RELEASES" | uniq -d)"
+    if [ -n "$DUPLICATE_CODES" ]; then
+      echo "::error::DUPLICATE_HISTORICAL_VERSION_CODES: $DUPLICATE_CODES"
+      exit 1
+    fi
+
     OLDEST_CODE="$(head -n 1 "$SORTED_RELEASES" | cut -f1)"
     OLDEST_TAG="$(head -n 1 "$SORTED_RELEASES" | cut -f2)"
     NEWEST_CODE="$(tail -n 1 "$SORTED_RELEASES" | cut -f1)"
@@ -225,7 +231,7 @@ fi
 
 # Pull-request validation has no production signing identity. Its safe fallback
 # is the newest prior main-branch artifact from this exact workflow only.
-if [ ! -s "$UPGRADE_CASES_FILE" ]; then
+if [ ! -s "$UPGRADE_CASES_FILE" ] && [ "$IS_RELEASE_RUN" = "true" ]; then
   PREVIOUS_RUNS="$TEST_DIR/previous-main-runs.tsv"
   gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=main&event=push&per_page=100" --paginate \
     --jq '.workflow_runs[] | select(.workflow_id == 402906766) | select(.id != (env.GITHUB_RUN_ID | tonumber)) | [.id, .run_attempt] | @tsv' \
