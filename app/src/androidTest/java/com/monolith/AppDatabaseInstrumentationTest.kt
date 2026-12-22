@@ -34,17 +34,18 @@ private class IsolatedDatabaseContext(base: Context) : ContextWrapper(base) {
         name: String,
         mode: Int,
         factory: SQLiteDatabase.CursorFactory?
-    ): SQLiteDatabase = openIsolatedDatabase(name, factory, null)
+    ): SQLiteDatabase = openIsolatedDatabase(name, mode, factory, null)
 
     override fun openOrCreateDatabase(
         name: String,
         mode: Int,
         factory: SQLiteDatabase.CursorFactory?,
         errorHandler: DatabaseErrorHandler?
-    ): SQLiteDatabase = openIsolatedDatabase(name, factory, errorHandler)
+    ): SQLiteDatabase = openIsolatedDatabase(name, mode, factory, errorHandler)
 
     private fun openIsolatedDatabase(
         name: String,
+        mode: Int,
         factory: SQLiteDatabase.CursorFactory?,
         errorHandler: DatabaseErrorHandler?
     ): SQLiteDatabase {
@@ -71,6 +72,25 @@ private fun deleteIsolatedDatabase(context: Context, name: String) {
 
 @RunWith(AndroidJUnit4::class)
 class AppDatabaseInstrumentationTest {
+
+    @Test
+    fun isolatedContextPreservesWriteAheadLoggingMode() {
+        val testContext = IsolatedDatabaseContext(
+            InstrumentationRegistry.getInstrumentation().context
+        )
+        val databaseName = "monolith-mode-" + UUID.randomUUID().toString()
+        val database = testContext.openOrCreateDatabase(
+            databaseName,
+            Context.MODE_ENABLE_WRITE_AHEAD_LOGGING,
+            null
+        )
+        try {
+            assertTrue(database.isWriteAheadLoggingEnabled)
+        } finally {
+            database.close()
+            deleteIsolatedDatabase(testContext, databaseName)
+        }
+    }
 
     @Test
     fun messageCanBeInsertedAndReadBack() {
