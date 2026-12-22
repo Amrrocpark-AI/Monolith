@@ -13,7 +13,13 @@ android {
         applicationId "com.monolith"
         minSdk 26
         targetSdk 34
-        versionCode (System.getenv("GITHUB_RUN_NUMBER")?.toInteger() ?: 19)
+        // Allows CI to build a signed predecessor APK for first-release upgrade validation.
+        // Normal builds continue to use the GitHub Actions run number.
+        def monolithVersionCode = providers.gradleProperty("monolithVersionCode")
+            .orElse(providers.provider { System.getenv("GITHUB_RUN_NUMBER") ?: "19" })
+            .get()
+            .toInteger()
+        versionCode monolithVersionCode
         versionName "2.8"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
