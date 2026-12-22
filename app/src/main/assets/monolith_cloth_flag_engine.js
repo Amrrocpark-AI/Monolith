@@ -42,7 +42,7 @@
     if (!svgRoot || svgRoot.localName !== "svg" || svgDocument.querySelector("parsererror")) {
       throw new Error("MCFE: invalid SVG markup for " + code);
     }
-    var viewBox = (svgRoot.getAttribute("viewBox") || "0 0 640 480").trim().split(/[\\s,]+/).map(Number);
+    var viewBox = (svgRoot.getAttribute("viewBox") || "0 0 640 480").trim().split(/[\s,]+/).map(Number);
     if (viewBox.length === 4 && viewBox[2] > 0 && viewBox[3] > 0) {
       // Give the SVG image a natural size matching its viewBox; avoids browser-default 300x150 letterboxing.
       svgRoot.setAttribute("width", String(viewBox[2]));
@@ -135,6 +135,9 @@
     var motionSegment = Math.min(3, Math.floor(framePosition));
     var motionProgress = originalEase(framePosition - motionSegment);
     ctx.clearRect(0, 0, w, h);
+    // Paint a deterministic source layer first. The cloth mesh is then drawn
+    // over it; this prevents a blank flag if a browser drops an edge triangle.
+    ctx.drawImage(image, 0, 0, w, h);
     var rows = GRID_Y, cols = GRID_X;
     var nodes = [];
     for (var y = 0; y <= rows; y++) {
