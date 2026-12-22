@@ -100,6 +100,18 @@ NEW_VERSION="$(
     "$TEST_DIR/candidate-metadata.txt" | head -n 1
 )"
 
+NEW_VERSION_NAME="$(
+  sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p" \\
+    "$TEST_DIR/candidate-metadata.txt" | head -n 1
+)"
+
+if [ "$NEW_VERSION_NAME" != "$EXPECTED_VERSION_NAME" ]; then
+  echo "::error::APK_VERSION_NAME_MISMATCH"
+  echo "Expected versionName: $EXPECTED_VERSION_NAME"
+  echo "Actual versionName:   $NEW_VERSION_NAME"
+  exit 1
+fi
+
 if [ "$NEW_VERSION" != "$EXPECTED_VERSION_CODE" ]; then
   echo "::error::APK_VERSION_CHANGED_AFTER_VALIDATION"
   exit 1
