@@ -53,12 +53,15 @@ private class IsolatedDatabaseContext(base: Context) : ContextWrapper(base) {
             "Unable to create isolated database parent directory: ${databaseFile.absolutePath}"
         }
 
-        val flags = SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.CREATE_IF_NECESSARY
-        return if (errorHandler == null) {
-            SQLiteDatabase.openDatabase(databaseFile.absolutePath, factory, flags)
-        } else {
-            SQLiteDatabase.openDatabase(databaseFile.absolutePath, factory, flags, errorHandler)
+        // Match Android ContextImpl flag semantics while keeping the test DB isolated.
+        var flags = SQLiteDatabase.CREATE_IF_NECESSARY
+        if ((mode and Context.MODE_ENABLE_WRITE_AHEAD_LOGGING) != 0) {
+            flags = flags or SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING
         }
+        if ((mode and Context.MODE_NO_LOCALIZED_COLLATORS) != 0) {
+            flags = flags or SQLiteDatabase.NO_LOCALIZED_COLLATORS
+        }
+        return SQLiteDatabase.openDatabase(databaseFile.absolutePath, factory, flags, errorHandler)
     }
 }
 
