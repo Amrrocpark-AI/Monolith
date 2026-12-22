@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MONOLITH Universal Offline Flag Renderer — Verification</title>
+  <script src="./monolith_universal_flag_engine.js"></script>
+  <style>
+    html,body{margin:0;padding:12px;background:#10151d;color:#edf2f7;font:14px/1.5 system-ui,sans-serif}
+    #summary{padding:12px;border:1px solid #526174;border-radius:8px;overflow-wrap:anywhere}
+    #stage{position:absolute;left:-100000px;top:0;width:1px;height:1px;overflow:hidden}
+  </style>
+</head>
+<body>
+  <div id="summary" role="status">READY</div>
+  <div id="stage" aria-hidden="true"></div>
+  <script>
+    (function () {
+      "use strict";
+      window.runFlagAssetTest = function (codes) {
+        var summary = document.getElementById("summary");
+        var stage = document.getElementById("stage");
+        if (!window.MonolithFlagEngine || !Array.isArray(codes) || !codes.length) {
+          summary.textContent = "FAIL — renderer or country inventory unavailable";
+          return;
+        }
+
+        var expected = codes.map(function (code) { return String(code).toLowerCase(); });
+        var results = expected.map(function (code) {
+          var slot = document.createElement("div");
+          stage.appendChild(slot);
+          var svg;
+          try {
+            svg = MonolithFlagEngine.mount(slot, code, {
+              width: 38,
+              height: 24,
+              motion: false,
+              label: "Verification " + code.toUpperCase()
+            });
+          } catch (error) {
+            slot.remove();
+            return Promise.resolve({ code: code, error: String(error) });
+          }
+
+          var image = svg.querySelector("image");
+          if (!image) {
+            slot.remove();
+            return Promise.resolve({ code: code, error: "No SVG image node" });
+          }
+
+          var href = image.getAttribute("href");
+          var correctPath = "./flags/4x3/" + code + ".svg";
+          if (href !== correctPath || svg.innerHTML.indexOf("M20.6 8.2") !== -1) {
+            slot.remove();
+            return Promise.resolve({ code: code, error: "Incorrect source mapping or foreign artwork" });
+          }
+
+          return new Promise(function (resolve) {
+            var settled = false;
+            function finish(error) {
+              if (settled) return;
+              settled = true;
+              var result = {
+                code: code,
+                error: error || (svg.dataset.loaded === "true" ? "" : "SVG asset did not load")
+              };
+              slot.remove();
+              resolve(result);
+            }
+            image.addEventListener("load", function () { finish(""); }, { once: true });
+            image.addEventListener("error", function () { finish("Local SVG failed to load"); }, { once: true });
+            if (svg.dataset.loaded === "true") finish("");
+            setTimeout(function () { finish("Local SVG load timed out"); }, 15000);
+          });
+        });
+
+        Promise.all(results).then(function (reports) {
+          var failures = reports.filter(function (item) { return !!item.error; });
+          if (failures.length) {
+            summary.textContent = "FAIL — " + (reports.length - failures.length) + "/" +
+              reports.length + " loaded; first failures: " +
+              failures.slice(0, 12).map(function (item) {
+                return item.code + ": " + item.error;
+              }).join(" | ");
+            return;
+          }
+          summary.textContent = "PASS — " + reports.length +
+            "/" + reports.length + " bundled SVG flags loaded from their exact local country-code paths through one renderer.";
+        }).catch(function (error) {
+          summary.textContent = "FAIL — " + String(error);
+        });
+      };
+    })();
+  </script>
+</body>
+</html>
