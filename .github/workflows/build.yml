@@ -18,12 +18,9 @@ permissions:
   contents: read
 
 concurrency:
-  # Serialize all production runs so version allocation and tag publication
-  # observe the preceding completed release. PR checks remain isolated by PR number.
-  group: monolith-${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'production' }}
-  # Keep every run queued; queue: max is incompatible with cancellation.
-  queue: max
-  cancel-in-progress: false
+  # Supersede outdated PR validation, but never couple independent production pushes.
+  group: monolith-${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   allocate-version:
@@ -31,6 +28,9 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: monolith-production-version-allocation
+      queue: max
     permissions:
       contents: write
     outputs:
@@ -728,6 +728,9 @@ jobs:
     needs:
       - allocate-version
       - build-test
+    concurrency:
+      group: monolith-production-publish
+      queue: max
 
     if: >-
       needs.build-test.result == 'success' &&
