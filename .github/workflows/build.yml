@@ -764,18 +764,19 @@ jobs:
             exit 1
           fi
 
-          # Downloadable APKs are created only for fully verified production releases.
-          # PR/manual validation artifacts contain evidence only, never installable APKs.
+          # Preserve every APK that completed structural validation in the run artifact.
+          # Artifact availability is independent of production distribution approval.
+          # A failed later gate must not discard a build that was already produced and validated.
           APK_INCLUDED=false
-          if [ "$RELEASE_READY" = "true" ]; then
+          if [ -n "${VALIDATED_APK_SHA256:-}" ]; then
             if [ ! -s "$APK_PATH" ]; then
-              echo "::error::VALIDATED_PRODUCTION_APK_MISSING_BEFORE_PACKAGING"
+              echo "::error::VALIDATED_APK_MISSING_BEFORE_ARTIFACT_PACKAGING"
               exit 1
             fi
 
             ACTUAL_APK_SHA256="$(sha256sum "$APK_PATH" | awk '{print $1}')"
             if [ "$ACTUAL_APK_SHA256" != "$VALIDATED_APK_SHA256" ]; then
-              echo "::error::PRODUCTION_APK_CHANGED_BEFORE_PACKAGING"
+              echo "::error::APK_CHANGED_AFTER_STRUCTURAL_VALIDATION"
               exit 1
             fi
 
