@@ -184,7 +184,9 @@ jobs:
               echo "::error::LEGACY_VERSION_HISTORY_INVALID"
               exit 1
             fi
-            LEGACY_USED_CODE="$((LEGACY_NEXT_CODE - 1))"
+            # The legacy value was embedded in prior CI APKs as well as
+            # being the historical high-water mark; treat it as consumed.
+            LEGACY_USED_CODE="$LEGACY_NEXT_CODE"
             LEGACY_TAG="monolith-release-code-$LEGACY_USED_CODE"
             LEGACY_TAG_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$LEGACY_TAG" --jq '.object.sha' 2>/dev/null || true)"
             if [ -z "$LEGACY_TAG_SHA" ]; then
