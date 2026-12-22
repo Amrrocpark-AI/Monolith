@@ -576,7 +576,7 @@ This section supersedes any earlier proposal that automatically increments the p
 ### Verification boundary
 
 - This note records the implemented policy and the inspected legacy high-water-mark evidence.
-- It does not declare the new workflow fully verified. The PR must pass workflow syntax validation, unit/lint/build checks, MAQIS, instrumentation, flag-engine tests, signature checks, clean installation, in-place upgrade, and data-preservation validation before merge or official publication.
+- It does not declare the new workflow fully verified. The PR must pass only applicable release-pipeline checks: workflow syntax validation, unit/lint/build checks, MAQIS, release-signature and APK metadata checks, clean installation, in-place upgrade, and data-preservation validation. The already-working cloth flag engine is outside this release-pipeline scope: do not add, run, or require flag-engine tests, country-count checks, SVG-rendering checks, or animation/motion checks.
 - The observed signing fingerprint is evidence for the inspected artifacts only. Later production artifacts must continue to be checked against it.
 
 
@@ -587,3 +587,12 @@ This section supersedes any earlier proposal that automatically increments the p
 - This predecessor selection intentionally does not require the prior workflow run to have been green. A failed CI run can still have produced a production-signed APK that users may have installed; the actual package manager install/upgrade test determines compatibility.
 - Pull-request Debug APKs and temporary CI signatures are never eligible predecessors.
 - If no prior production APK exists, the first installation is tested as a clean install and the upgrade case is recorded as not applicable; do not fabricate a predecessor from the candidate source itself.
+
+
+## 23. Cloth Flag Engine — Permanent No-Test Boundary (2026-12-22)
+
+- The cloth flag engine is already functioning in the application and is not part of the current release-pipeline repair.
+- Do not create, retain, run, or require automated or manual tests for the cloth flag engine, its SVG artwork, country coverage, rendering, canvas, mesh, animation, motion, or lighting.
+- Do not change the existing cloth flag engine implementation or its original visual/motion behavior as part of release-pipeline work.
+- Activity-card flags are illustrative/demo visuals only. They are not real user nationality, location, identity, or account data, and must not be connected to such data.
+- This is a scope boundary, not a claim that every possible flag or country has been validated.
