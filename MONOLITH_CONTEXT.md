@@ -429,3 +429,43 @@ The following certificate identity was extracted from the production-variant APK
 - This run did **not** prove a successful upgrade: its emulator validation job failed later. Certificate extraction/signature verification is not equivalent to a successful Android update installation.
 
 This section records evidence only; it does not change signing configuration, secrets, application code, or release behavior.
+
+## 19. First Green Build and Natural Build Progression — 2026-12-22
+
+### Core release principle
+
+- The immediate milestone is to obtain the **first fully green, fully validated build**. That build becomes MONOLITH's first trusted baseline (version 1 for the project's release sequence).
+- Do not treat "update" as a separate operation that must be manually invented, scheduled, or triggered just to create a newer APK.
+- A later qualifying repository change produces a new source revision. When the repository workflow is configured to run for that change, GitHub Actions builds a new APK from that revision. The new APK is the natural result of the change; it is not a special update build.
+- Therefore, do not create artificial or meaningless code edits solely to demonstrate that an update can be generated. Real product and engineering changes are the reason for subsequent builds.
+
+### Conditions that make the newer APK install as an update
+
+For Android to accept a later APK over the installed baseline, the release identity must remain compatible:
+
+1. Keep `applicationId` stable (`com.monolith`).
+2. Keep the same signing identity/private keystore across builds, or use a valid Android-supported signing-certificate rotation lineage where applicable.
+3. Ensure each newer APK has a strictly greater `versionCode`.
+4. Keep version metadata progression deterministic and traceable.
+5. Install the newer APK over the existing installation (without uninstalling) when validating the update path; verify app data preservation.
+
+These are compatibility requirements for the APKs produced by real repository changes, not a separate mechanism for generating updates.
+
+### Baseline-first execution order
+
+1. Finish current engineering repairs and required quality gates.
+2. Obtain the first fully green build with all mandatory checks actually executed and passed. Record its source commit, workflow run, APK SHA-256, package identity, version metadata, and signing-certificate fingerprint. This is the first trusted baseline.
+3. Preserve that baseline and its evidence as a recovery/reference point.
+4. For every subsequent meaningful repository change, let the normal configured workflow build the new revision and assign the next valid version code.
+5. Verify installation-over-existing-app and data preservation as part of the release validation policy; do not confuse this validation with the act of generating the new build.
+
+### Explicit prohibitions
+
+- Do not postpone the first green baseline in favor of artificial update demonstrations.
+- Do not generate dummy commits or meaningless edits just to obtain a second APK.
+- Do not imply that an update can be forced independently of repository changes; a newer build is produced from a newer source revision through the configured workflow.
+- Do not claim that every arbitrary repository edit triggers a build unless the actual workflow event/path filters prove it. Confirm the workflow trigger configuration.
+- Do not call the first green build a proven stable release unless its required runtime, installation, and functional acceptance criteria have passed.
+- Do not weaken signing, package identity, version monotonicity, or release gates to make a build appear green.
+
+This note records the owner's release model and the required engineering sequence. It does not change application code, signing secrets, version configuration, or workflow behavior.
