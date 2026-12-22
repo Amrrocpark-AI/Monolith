@@ -33,6 +33,7 @@ jobs:
       queue: max
     permissions:
       contents: write
+      administration: read
     outputs:
       version_name: ${{ steps.reserve.outputs.version_name }}
       version_code: ${{ steps.reserve.outputs.version_code }}
@@ -45,52 +46,39 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Prove reservation tags reject updates
+      - name: Verify reservation ruleset is active and immutable
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
 
-          PROBE_TAG="monolith-release-code-governance-probe"
-          PROBE_REF="refs/tags/$PROBE_TAG"
-          PROBE_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$PROBE_TAG" --jq '.object.sha' 2>/dev/null || true)"
+          RULESET_NAME="MONOLITH release reservation immutability"
+          RULESETS="$(gh api "repos/$GITHUB_REPOSITORY/rulesets?per_page=100" --paginate)"
+          RULESET_ID="$(printf '%s' "$RULESETS" | jq -r --arg name "$RULESET_NAME" '
+            .[] | select(.name == $name and .target == "tag" and .enforcement == "active") | .id
+          ' | head -n 1)"
 
-          if [ -z "$PROBE_SHA" ]; then
-            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
-              -f "ref=$PROBE_REF" -f "sha=$GITHUB_SHA" >/dev/null
-            PROBE_SHA="$GITHUB_SHA"
-          fi
-
-          PARENT_SHA="$(git rev-parse HEAD^)"
-          if [ "$PROBE_SHA" = "$GITHUB_SHA" ]; then
-            TARGET_SHA="$PARENT_SHA"
-          else
-            TARGET_SHA="$GITHUB_SHA"
-          fi
-
-          RESPONSE="$RUNNER_TEMP/monolith-governance-probe-response.txt"
-          if gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$PROBE_TAG" \
-            -f "sha=$TARGET_SHA" -F force=false >"$RESPONSE" 2>&1; then
-            gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$PROBE_TAG" >/dev/null || true
-            echo "::error::GOVERNANCE_PROBE_UPDATE_UNBLOCKED"
-            echo "The reservation tag ruleset did not block an update."
+          if [ -z "$RULESET_ID" ]; then
+            echo "::error::MONOLITH_RELEASE_RULESET_CONFIGURATION_INVALID"
+            echo "The active tag reservation ruleset is missing."
             exit 1
           fi
 
-          if ! grep -Eqi 'repository rule violations|GH013|rule violations' "$RESPONSE"; then
-            cat "$RESPONSE"
-            echo "::error::GOVERNANCE_PROBE_FAILED_FOR_UNVERIFIED_REASON"
+          RULESET="$(gh api "repos/$GITHUB_REPOSITORY/rulesets/$RULESET_ID")"
+          if ! jq -e '
+            .target == "tag" and
+            .enforcement == "active" and
+            ((.conditions.ref_name.include // []) | index("refs/tags/monolith-release-code-*") != null) and
+            (([.rules[].type] | contains(["deletion", "non_fast_forward", "update"]))) and
+            ((.bypass_actors // []) | length == 0)
+          ' <<< "$RULESET" >/dev/null; then
+            echo "::error::MONOLITH_RELEASE_RULESET_CONFIGURATION_INVALID"
+            echo "The reservation ruleset does not enforce immutable version tags without bypass."
             exit 1
           fi
 
-          CURRENT_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$PROBE_TAG" --jq '.object.sha')"
-          if [ "$CURRENT_SHA" != "$PROBE_SHA" ]; then
-            echo "::error::GOVERNANCE_PROBE_TAG_CHANGED"
-            exit 1
-          fi
-
-          echo "Reservation tag update protection: PASS" >> "$GITHUB_STEP_SUMMARY"
+          echo "Reservation ruleset configuration: PASS" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Allocate and permanently reserve the next production identity
         id: reserve
