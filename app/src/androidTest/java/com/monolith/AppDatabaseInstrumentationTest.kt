@@ -19,11 +19,16 @@ private class IsolatedDatabaseContext(base: Context) : ContextWrapper(base) {
     // Context.getDir() creates the app-private parent directory even when
     // the test package cache directory has not been initialized.
     private val databaseDirectory = File(
-        base.getDir("monolith-instrumentation", Context.MODE_PRIVATE),
-        "databases"
+        base.cacheDir,
+        "monolith-instrumentation/databases"
     ).apply {
-        check(isDirectory || mkdirs()) {
-            "Unable to create isolated instrumentation database directory: $absolutePath"
+        if (!isDirectory && !mkdirs()) {
+            throw IllegalStateException(
+                "Unable to create isolated instrumentation database directory: $absolutePath"
+            )
+        }
+        check(isDirectory) {
+            "Instrumentation database path is not a directory: $absolutePath"
         }
     }
 
