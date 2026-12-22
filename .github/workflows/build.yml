@@ -209,8 +209,24 @@ jobs:
               MAX_RESERVED_CODE="$LEGACY_USED_CODE"
             fi
           elif [ "$MAX_RESERVED_CODE" -eq 0 ] && [ "$MAX_RELEASE_CODE" -eq 0 ]; then
-            echo "::error::VERSION_HISTORY_UNRESOLVED"
-            exit 1
+            # MONOLITH_VERSION_LEDGER_BOOTSTRAP: dynamic UTC epoch seed; no predecessor APK or run number.
+            INITIAL_CODE="$(date -u +%s)"
+            if ! [[ "$INITIAL_CODE" =~ ^[0-9]+$ ]] || \
+               [ "$INITIAL_CODE" -lt 1 ] || \
+               [ "$INITIAL_CODE" -ge 2100000000 ]; then
+              echo "::error::INITIAL_VERSION_LEDGER_SEED_INVALID"
+              exit 1
+            fi
+            INITIAL_TAG="monolith-release-code-$INITIAL_CODE"
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$INITIAL_TAG" >/dev/null 2>&1; then
+              echo "::error::INITIAL_VERSION_LEDGER_SEED_ALREADY_RESERVED"
+              exit 1
+            fi
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f "ref=refs/tags/$INITIAL_TAG" \
+              -f "sha=$GITHUB_SHA" >/dev/null
+            MAX_RESERVED_CODE="$INITIAL_CODE"
+            echo "Initial empty-ledger bootstrap reserved dynamically generated code $INITIAL_CODE." >> "$GITHUB_STEP_SUMMARY"
           fi
 
           if [ "$MAX_RESERVED_CODE" -gt "$MAX_RELEASE_CODE" ]; then
