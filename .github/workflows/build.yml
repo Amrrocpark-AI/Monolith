@@ -760,36 +760,52 @@ jobs:
           # Missing release mapping blocks publication, not preservation of a validated APK.
 
           # Preserve every APK that completed structural validation in the run artifact.
-          # Artifact availability is independent of production distribution approval.
-          # A failed later gate must not discard a build that was already produced and validated.
+          # Later quality, emulator, attestation, mapping, and distribution gates
+          # do not control whether a structurally validated APK is retained.
           APK_INCLUDED=false
+          APK_PRESERVATION_REASON="STRUCTURAL_VALIDATION_NOT_PASSED"
+
           if [ -n "${VALIDATED_APK_SHA256:-}" ]; then
             if [ ! -s "$APK_PATH" ]; then
-              echo "::error::VALIDATED_APK_MISSING_BEFORE_ARTIFACT_PACKAGING"
-              exit 1
+              APK_PRESERVATION_REASON="VALIDATED_APK_MISSING_BEFORE_ARTIFACT_PACKAGING"
+              echo "::warning::$APK_PRESERVATION_REASON"
+            else
+              ACTUAL_APK_SHA256="$(sha256sum "$APK_PATH" | awk '{print $1}')"
+              if [ "$ACTUAL_APK_SHA256" != "$VALIDATED_APK_SHA256" ]; then
+                APK_PRESERVATION_REASON="APK_CHANGED_AFTER_STRUCTURAL_VALIDATION"
+                echo "::warning::$APK_PRESERVATION_REASON"
+              else
+                cp "$APK_PATH" "$BUNDLE/$APK_FILE_NAME"
+                PACKAGED_APK_SHA256="$(sha256sum "$BUNDLE/$APK_FILE_NAME" | awk '{print $1}')"
+                if [ "$PACKAGED_APK_SHA256" != "$VALIDATED_APK_SHA256" ]; then
+                  rm -f "$BUNDLE/$APK_FILE_NAME"
+                  APK_PRESERVATION_REASON="PACKAGED_APK_CHECKSUM_MISMATCH"
+                  echo "::warning::$APK_PRESERVATION_REASON"
+                elif ! (
+                  cd "$BUNDLE"
+                  sha256sum "$APK_FILE_NAME" > SHA256SUMS.txt
+                  sha256sum --check --status SHA256SUMS.txt
+                ); then
+                  rm -f "$BUNDLE/$APK_FILE_NAME" "$BUNDLE/SHA256SUMS.txt"
+                  APK_PRESERVATION_REASON="PACKAGED_APK_CHECKSUM_MANIFEST_FAILED"
+                  echo "::warning::$APK_PRESERVATION_REASON"
+                else
+                  APK_SIZE_BYTES="$(stat -c '%s' "$BUNDLE/$APK_FILE_NAME")"
+                  echo "APK_SIZE_BYTES=$APK_SIZE_BYTES" > "$BUNDLE/evidence/apk-package-summary.txt"
+                  echo "APK_SHA256=$PACKAGED_APK_SHA256" >> "$BUNDLE/evidence/apk-package-summary.txt"
+                  APK_INCLUDED=true
+                  APK_PRESERVATION_REASON="PRESERVED_AFTER_STRUCTURAL_VALIDATION"
+                fi
+              fi
             fi
+          fi
 
-            ACTUAL_APK_SHA256="$(sha256sum "$APK_PATH" | awk '{print $1}')"
-            if [ "$ACTUAL_APK_SHA256" != "$VALIDATED_APK_SHA256" ]; then
-              echo "::error::APK_CHANGED_AFTER_STRUCTURAL_VALIDATION"
-              exit 1
-            fi
-
-            cp "$APK_PATH" "$BUNDLE/$APK_FILE_NAME"
-            (
-              cd "$BUNDLE"
-              sha256sum "$APK_FILE_NAME" > SHA256SUMS.txt
-              sha256sum --check --status SHA256SUMS.txt
-            )
-            PACKAGED_APK_SHA256="$(sha256sum "$BUNDLE/$APK_FILE_NAME" | awk '{print $1}')"
-            if [ "$PACKAGED_APK_SHA256" != "$VALIDATED_APK_SHA256" ]; then
-              echo "::error::PACKAGED_APK_CHECKSUM_MISMATCH"
-              exit 1
-            fi
-            APK_SIZE_BYTES="$(stat -c '%s' "$BUNDLE/$APK_FILE_NAME")"
-            echo "APK_SIZE_BYTES=$APK_SIZE_BYTES" > "$BUNDLE/evidence/apk-package-summary.txt"
-            echo "APK_SHA256=$PACKAGED_APK_SHA256" >> "$BUNDLE/evidence/apk-package-summary.txt"
-            APK_INCLUDED=true
+          if [ "$APK_INCLUDED" != "true" ]; then
+            echo "APK_PRESERVATION_STATUS=NOT_INCLUDED" > "$BUNDLE/evidence/apk-package-summary.txt"
+            echo "APK_PRESERVATION_REASON=$APK_PRESERVATION_REASON" >> "$BUNDLE/evidence/apk-package-summary.txt"
+          else
+            echo "APK_PRESERVATION_STATUS=INCLUDED" >> "$BUNDLE/evidence/apk-package-summary.txt"
+            echo "APK_PRESERVATION_REASON=$APK_PRESERVATION_REASON" >> "$BUNDLE/evidence/apk-package-summary.txt"
           fi
 
           if [ "$RELEASE_READY" = "true" ]; then
