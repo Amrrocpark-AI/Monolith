@@ -249,7 +249,7 @@ if [ -n "$PREVIOUS_TAG" ]; then
   HISTORY_DIR="$TEST_DIR/signing-history"
   mkdir -p "$HISTORY_DIR"
   HISTORY_REPORT="$TEST_DIR/signing-history.tsv"
-  printf 'tag\\tversionCode\\tversionName\\tcertificate_sha256\\tstatus\\n' > "$HISTORY_REPORT"
+  printf 'tag\tversionCode\tversionName\tcertificate_sha256\tstatus\n' > "$HISTORY_REPORT"
 
   for HISTORY_TAG in v1.0.769 v1.0.1208 v1.0.1388 v1.0.1784 v1.0.1880; do
     HISTORY_TAG_DIR="$HISTORY_DIR/$HISTORY_TAG"
@@ -269,9 +269,9 @@ if [ -n "$PREVIOUS_TAG" ]; then
     "$APKSIGNER" verify "$HISTORY_APK"
     "$AAPT" dump badging "$HISTORY_APK" > "$HISTORY_TAG_DIR/metadata.txt"
 
-    HISTORY_PACKAGE="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" "$HISTORY_TAG_DIR/metadata.txt" | head -n 1)"
-    HISTORY_VERSION_CODE="$(sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" "$HISTORY_TAG_DIR/metadata.txt" | head -n 1)"
-    HISTORY_VERSION_NAME="$(sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p" "$HISTORY_TAG_DIR/metadata.txt" | head -n 1)"
+    HISTORY_PACKAGE="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" "$HISTORY_TAG_DIR/metadata.txt" | head -n 1)"
+    HISTORY_VERSION_CODE="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" "$HISTORY_TAG_DIR/metadata.txt" | head -n 1)"
+    HISTORY_VERSION_NAME="$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" "$HISTORY_TAG_DIR/metadata.txt" | head -n 1)"
     HISTORY_CERT="$( "$APKSIGNER" verify --print-certs "$HISTORY_APK" 2>&1 | awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]' )"
 
     if [ "$HISTORY_PACKAGE" != "com.monolith" ] || [ -z "$HISTORY_CERT" ]; then
@@ -285,7 +285,7 @@ if [ -n "$PREVIOUS_TAG" ]; then
       HISTORY_STATUS="MISMATCH"
     fi
 
-    printf '%s\\t%s\\t%s\\t%s\\t%s\\n' \
+    printf '%s\t%s\t%s\t%s\t%s\n' \
       "$HISTORY_TAG" "$HISTORY_VERSION_CODE" "$HISTORY_VERSION_NAME" "$HISTORY_CERT" "$HISTORY_STATUS" \
       >> "$HISTORY_REPORT"
 
