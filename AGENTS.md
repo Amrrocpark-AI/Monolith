@@ -53,18 +53,11 @@ If the current repository state or required evidence cannot be read, stop and re
 - Make generation deterministic and idempotent: identical pinned inputs must produce no diff. If no files changed, do not create an empty commit or pull request.
 - Keep runtime assets local/offline when the product requirement is offline operation; CI synchronization must not introduce runtime network dependencies.
 
-### Current world-flags workflow caution
+### World-flags automation status
 
-The existing `.github/workflows/sync-world-flags.yml` has known design risks that must be addressed before it is trusted for unattended updates: it downloads from the mutable `lipis/flag-icons` `main` branch, performs shallow SVG checks, writes assets before validating the complete staged inventory, grants write permission broadly, and pushes directly to `main`.
+The workflow `.github/workflows/sync-world-flags.yml` was intentionally removed from `main` in owner-approved PR #9, merged as commit `e80192c02dcd7b742223ec2c2bc3f88109022f58`. Do not describe that workflow as currently existing, and do not recreate it unless the repository owner explicitly requests a new design and reviews its pull request.
 
-Until a reviewed replacement is implemented and tested:
-
-- Do not describe this workflow as secure, reproducible, or fully verified.
-- Do not delete or disable it as a stand-alone fix.
-- Do not reuse an unverified source commit or checksum from conversation notes.
-- Verify the upstream release/commit and integrity data from authoritative source evidence.
-- Keep the app's existing offline flag assets untouched during workflow redesign.
-- Deliver the replacement through a separate branch and pull request; do not merge it without explicit owner approval.
+The app's offline SVG assets remain in `app/src/main/assets/flags/`; keep runtime flag rendering offline. Any future asset-maintenance process must be separately designed, reviewed, deterministic, integrity-checked, and must not push generated changes directly to `main`.
 
 ## 6. Communication and handoff
 
