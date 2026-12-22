@@ -72,6 +72,8 @@ jobs:
           done < "$RESERVED_TAGS"
 
           MAX_RELEASE_CODE=0
+          RELEASE_CODES="$RUNNER_TEMP/monolith-release-codes.txt"
+          : > "$RELEASE_CODES"
           RELEASE_TAGS="$RUNNER_TEMP/monolith-release-tags.txt"
           gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
             --jq '.[] | select(.draft == false and .prerelease == false) | select(any(.assets[]; .name == "app-release.apk")) | .tag_name' \
@@ -98,14 +100,31 @@ jobs:
               echo "::error::HISTORICAL_RELEASE_VERSION_CODE_INVALID: $RELEASE_TAG"
               exit 1
             fi
+            echo "$RELEASE_VERSION_CODE" >> "$RELEASE_CODES"
+            if [[ "$RELEASE_TAG" =~ monolith-release-code-([0-9]+)$ ]] && \
+               [ "${BASH_REMATCH[1]}" != "$RELEASE_VERSION_CODE" ]; then
+              echo "::error::RELEASE_TAG_PROVENANCE_VERSION_MISMATCH: $RELEASE_TAG"
+              exit 1
+            fi
             if [ "$RELEASE_VERSION_CODE" -gt "$MAX_RELEASE_CODE" ]; then
               MAX_RELEASE_CODE="$RELEASE_VERSION_CODE"
             fi
           done < "$RELEASE_TAGS"
 
+          DUPLICATE_RELEASE_CODES="$(sort -n "$RELEASE_CODES" | uniq -d)"
+          if [ -n "$DUPLICATE_RELEASE_CODES" ]; then
+            echo "::error::DUPLICATE_PUBLISHED_VERSION_CODES: $DUPLICATE_RELEASE_CODES"
+            exit 1
+          fi
+
           # One-time migration derives the last consumed identity from Git history.
           if [ "$MAX_RESERVED_CODE" -eq 0 ] && [ "$MAX_RELEASE_CODE" -eq 0 ]; then
-            LEGACY_VERSION_COMMIT="$(git log -1 --format=%H -- VERSION_CODE || true)"
+            LEGACY_VERSION_COMMIT="$(git log --all --format=%H -- VERSION_CODE | while IFS= read -r CANDIDATE; do
+              if git cat-file -e "$CANDIDATE:VERSION_CODE" 2>/dev/null; then
+                printf '%s' "$CANDIDATE"
+                break
+              fi
+            done)"
             if [ -n "$LEGACY_VERSION_COMMIT" ]; then
               LEGACY_NEXT_CODE="$(git show "$LEGACY_VERSION_COMMIT:VERSION_CODE" | tr -d '[:space:]')"
               if [[ "$LEGACY_NEXT_CODE" =~ ^[0-9]+$ ]] && \
@@ -118,6 +137,9 @@ jobs:
                   gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
                     -f "ref=refs/tags/$LEGACY_TAG" \
                     -f "sha=$LEGACY_VERSION_COMMIT" >/dev/null
+                elif [ "$LEGACY_TAG_SHA" != "$LEGACY_VERSION_COMMIT" ]; then
+                  echo "::error::LEGACY_RESERVATION_TAG_POINTS_TO_WRONG_COMMIT"
+                  exit 1
                 fi
                 MAX_RESERVED_CODE="$LEGACY_USED_CODE"
               fi
