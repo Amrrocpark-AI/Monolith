@@ -199,11 +199,13 @@ class MAQISTests(unittest.TestCase):
             'VERSION_NAME="MONOLITH-CI-$VERSION_CODE" '
             "RELEASE_READY=false "
             'if [ "$RELEASE_READY" = "true" ]; then '
-            "DISTRIBUTABLE_APK=NO"
+            "DISTRIBUTABLE_APK=NO "
+            'RUN_UPGRADE_COMPATIBILITY_TESTS: "false"'
         )
         self.write(
             ".github/scripts/android-validation.sh",
-            "PRODUCTION_UPGRADE_PREDECESSOR_UNAVAILABLE"
+            "RUN_UPGRADE_COMPATIBILITY_TESTS:-false "
+            "no predecessor is required; upgrade compatibility testing is independent."
         )
         maqis.check_release_version_architecture()
         self.assertEqual(self.results[0]["status"], "PASS")
