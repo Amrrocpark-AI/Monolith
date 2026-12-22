@@ -187,7 +187,10 @@ class MAQISTests(unittest.TestCase):
     def test_release_allocator_accepts_generated_identity_architecture(self):
         self.write(
             "app/build.gradle",
-            "MONOLITH_VERSION_CODE MONOLITH_VERSION_NAME"
+            "MONOLITH_VERSION_CODE MONOLITH_VERSION_NAME "
+            "MONOLITH-VALIDATION "
+            "MONOLITH_RELEASE_SIGNING_CONFIGURATION_MISSING "
+            "MONOLITH_RELEASE_KEYSTORE_FILE_NOT_FOUND"
         )
         self.write(
             ".github/workflows/build.yml",
@@ -198,18 +201,17 @@ class MAQISTests(unittest.TestCase):
             "MONOLITH_VERSION_LEDGER_BOOTSTRAP: dynamic UTC epoch seed; no predecessor APK or run number. "
             'INITIAL_CODE="$(date -u +%s)" '
             'VERSION_NAME="MONOLITH-$VERSION_CODE" '
-            'VERSION_NAME="MONOLITH-CI-$VERSION_CODE" '
+            'VERSION_NAME="MONOLITH-VALIDATION" '
             "RELEASE_READY=false "
-            "# Preserve every APK that passed APK validation "
+            "# Downloadable APKs are created only for fully verified production releases. "
             "APK_INCLUDED=false "
-            'if [ -n "${VALIDATED_APK_SHA256:-}" ]; then '
+            'if [ "$RELEASE_READY" = "true" ]; then '
             'cp "$APK_PATH" "$BUNDLE/$APK_FILE_NAME" '
-            "APK_CHANGED_BEFORE_ARTIFACT_PACKAGING "
             "PACKAGED_APK_CHECKSUM_MISMATCH "
             "PACKAGED_APK_SHA256 "
             "APK_SIZE_BYTES "
-            'if [ "$RELEASE_READY" = "true" ]; then '
-            "VALIDATION_APK_INCLUDED=YES "
+            'if [ "$APK_INCLUDED" = "true" ]; then '
+            "VALIDATION_APK_INCLUDED=NO "
             "DISTRIBUTABLE_APK=NO "
             'RUN_UPGRADE_COMPATIBILITY_TESTS: "false"'
         )
@@ -220,6 +222,16 @@ class MAQISTests(unittest.TestCase):
         )
         maqis.check_release_version_architecture()
         self.assertEqual(self.results[0]["status"], "PASS")
+
+    def test_release_architecture_rejects_temporary_signing_and_predecessor_fallback(self):
+        self.write("app/build.gradle", "dummy.keystore")
+        self.write(".github/workflows/build.yml", "openssl rand MONOLITH Temporary CI")
+        self.write(".github/scripts/android-validation.sh", "gh run download previous-main-runs.tsv")
+        maqis.check_release_version_architecture()
+        self.assertEqual(self.results[0]["status"], "FAIL")
+        evidence = " ".join(self.results[0]["evidence"])
+        self.assertIn("dummy signing keystore fallback", evidence)
+        self.assertIn("previous-run artifact download", evidence)
 
 
 
