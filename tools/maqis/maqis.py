@@ -441,7 +441,9 @@ def check_release_version_architecture():
         "release predecessor fail-closed gate": "PRODUCTION_UPGRADE_PREDECESSOR_UNAVAILABLE",
         "Gradle allocator input": "MONOLITH_VERSION_CODE",
         "Gradle generated label input": "MONOLITH_VERSION_NAME",
-        "debug APK distribution guard": 'if [ "$IS_RELEASE_RUN" = "true" ] && [ -s "$APK_PATH" ]; then',
+        "release-only artifact packaging default": "RELEASE_READY=false",
+        "release-only artifact packaging condition": 'if [ "$RELEASE_READY" = "true" ]; then',
+        "non-distributable validation artifact marker": "DISTRIBUTABLE_APK=NO",
     }
 
     missing = [
