@@ -469,3 +469,35 @@ These are compatibility requirements for the APKs produced by real repository ch
 - Do not weaken signing, package identity, version monotonicity, or release gates to make a build appear green.
 
 This note records the owner's release model and the required engineering sequence. It does not change application code, signing secrets, version configuration, or workflow behavior.
+
+
+## 20. Official MONOLITH Identity and Authenticity — 2026-12-22
+
+### Required product identity
+
+- MONOLITH must have one stable official Android application identity: the production `applicationId` (`com.monolith`) together with its official production signing identity.
+- The first trusted, fully validated production release is the original baseline installation. Every later official release must remain part of that same application lineage so Android recognizes it as an update to the installed original app.
+- A normal source change—small or large—may produce the next official build. The size or visual nature of the change does not create a different application identity.
+- Official releases must preserve the stable package identity, signing identity (or a valid Android signing-certificate rotation lineage), and strictly increasing `versionCode`.
+- MONOLITH must identify its official publisher/build identity and reject or disable operation when its installed package is signed by an unauthorized certificate. Unofficial repackaged, re-signed, or counterfeit builds must not be treated as authentic MONOLITH releases.
+- The official baseline is the authority for the release lineage; a build is not official merely because it has a high build number, a familiar app name/icon, or was uploaded as a GitHub Artifact.
+
+### Required implementation and verification
+
+1. Establish and protect the production signing key as the root of trust. Never commit the private keystore, passwords, aliases, or other signing secrets to the repository or documentation.
+2. Record the approved production certificate SHA-256 fingerprint in controlled release metadata and verify it against every production APK before publication.
+3. Add an application-side signing-certificate verification gate so a package signed by an unapproved identity is detected and denied access to protected MONOLITH functionality. Design this check for supported Android signing schemes and any formally approved certificate-rotation lineage.
+4. Keep the release workflow limited to the official production signing path for distributable Release APKs. Debug/test APKs must be clearly separated and must never be presented as official production releases.
+5. Verify both sides of the lifecycle: a clean install of the first official baseline, then installation of each newer official APK over the existing app without uninstalling it, with app data preserved.
+6. Test that an APK signed with an unauthorized certificate is rejected by the release verification gate, and that an authentic later APK is accepted as an update to the original installation.
+7. Attach provenance to every distributable build: source commit, workflow run, build number, `applicationId`, `versionCode`, `versionName`, APK SHA-256, signing-certificate fingerprint, build variant, and verification outcome.
+
+### Security boundary — no false guarantees
+
+- Android's package installer enforces signing compatibility when updating an installed package. MONOLITH's own certificate check is an additional runtime defense; it is not a substitute for Android's package/signature enforcement.
+- A client-only check cannot make a modified APK mathematically impossible to patch or bypass. Do not promise absolute counterfeit prevention from an embedded fingerprint alone. Stronger remote authenticity decisions may later use a trusted verification service and Android Play Integrity where product distribution and connectivity support them.
+- Do not embed private signing material in the APK. The app may contain only public verification material, such as the approved certificate fingerprint/public certificate.
+- Do not rotate or replace the production signing identity casually. Any rotation must be planned, supported by Android's signing lineage, and tested against the actual minimum supported Android versions and installed baseline.
+- A matching package name or certificate fingerprint alone does not prove that a build passed MONOLITH's quality gates; authenticity, provenance, and build validation are separate checks.
+
+This section records the required official identity, authenticity, and baseline-lineage policy. It does not itself implement certificate pinning, alter signing configuration, or claim that counterfeit-build rejection has already been tested.
