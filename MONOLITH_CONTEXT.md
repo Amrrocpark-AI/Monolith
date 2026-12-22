@@ -180,7 +180,7 @@ File:
 .github/workflows/build.yml
 
 Latest inspected file SHA:
-080855c3d6a77915076c86e7c1549e29d76db125
+820196a985e00d52c4035d69627afa191201b81f
 
 Direct link:
 https://github.com/Amrrocpark-AI/Monolith/blob/main/.github/workflows/build.yml
@@ -554,13 +554,13 @@ The build system is the sole owner of Android release identity. No person, branc
 - Before compiling a production APK, the allocator reserves a unique tag `monolith-release-code-<versionCode>`.
 - Allocation is serialized through one GitHub Actions concurrency group. Each successful reservation is permanent, including when later build, test, or publication stages fail.
 - The next identity is greater than every reserved identity and every published production identity.
-- The allocator fails closed on malformed historical provenance, duplicate identities, or exhaustion of Android's supported version-code range. If no legacy version record, reservation tag, or published production release exists, it bootstraps the empty ledger from a build-generated UTC epoch seed, permanently reserves that seed, and allocates the next code. This is not a fixed version floor and does not require downloading or inspecting a predecessor APK.
+- The allocator fails closed on malformed historical provenance, duplicate identities, or exhaustion of Android's supported version-code range. If no legacy version record, reservation tag, or published production release exists, it bootstraps the empty ledger from a build-generated UTC calendar seed (`YYYYMMDD`), permanently reserves that seed, and allocates the next code. This is not a fixed version floor and does not require downloading or inspecting a predecessor APK.
 - The reservation-tag namespace must be protected by a GitHub repository ruleset that blocks tag updates and deletions. Without that external protection, repository administrators could erase allocation evidence; therefore global non-reuse is not fully guaranteed until the ruleset is configured and verified.
 - Production compilation may run concurrently after each independent identity has been reserved. Builds do not depend on another build finishing or on the user downloading an earlier APK.
 
 ### One-time migration from historical project evidence
 
-- The initial ledger migration derives the previously consumed production identity from the last historical `VERSION_CODE` record in Git history when one exists. If that history is absent, the allocator uses the dynamic UTC epoch bootstrap described above.
+- The initial ledger migration derives the previously consumed production identity from the last historical `VERSION_CODE` record in Git history when one exists. If that history is absent, the allocator uses the dynamic UTC calendar bootstrap (`YYYYMMDD`) described above.
 - The historical value itself is treated as consumed, because prior validation APKs embedded it; the next code is generated strictly above it.
 - After migration, no active build reads either legacy version file. The immutable reservation tags and validated production provenance become the audit trail.
 - Historical release tags with unrelated naming and GitHub run numbers are not reinterpreted as Android version numbers.
@@ -737,8 +737,8 @@ The following source blobs were fetched directly from the active PR branch after
 | `app/build.gradle` | `d4c610dee46eb9f30008801c301d2977e13b757d` |
 | `.github/workflows/build.yml` | `080855c3d6a77915076c86e7c1549e29d76db125` |
 | `.github/scripts/android-validation.sh` | `f66649163c6bd4b7c315a0a291c39486d24f8074` |
-| `tools/maqis/maqis.py` | `56c456f4148add92fdce6b0233d9b57d1c31879e` |
-| `tools/maqis/test_maqis.py` | `0071552ee29926d1ac31fa7c25bd2fc611251ec1` |
+| `tools/maqis/maqis.py` | `5c3dd070a560bfa62339bce90c521efca392a241` |
+| `tools/maqis/test_maqis.py` | `9d5ff537e95d8ac93dbcecfef8b298768df13af3` |
 
 Current design boundaries:
 - Production signing has no dummy-keystore fallback and fails configuration if the production keystore, password, or alias is missing.
