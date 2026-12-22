@@ -147,8 +147,13 @@ else
     if gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
       --name "$ARTIFACT_NAME" --dir "$ARTIFACT_DIR" >/dev/null 2>&1; then
       if [ -s "$ARTIFACT_DIR/app-release.apk" ] && \
+         [ -s "$ARTIFACT_DIR/SHA256SUMS.txt" ] && \
          [ -s "$ARTIFACT_DIR/evidence/apk-signature.txt" ] && \
          [ -s "$ARTIFACT_DIR/evidence/apk-badging.txt" ]; then
+        if ! (cd "$ARTIFACT_DIR" && sha256sum --check SHA256SUMS.txt >/dev/null); then
+          echo "::error::PREVIOUS_PRODUCTION_ARTIFACT_CHECKSUM_FAILED: $RUN_ID"
+          exit 1
+        fi
         OLD_APK="$ARTIFACT_DIR/app-release.apk"
         PREVIOUS_RUN_ID="$RUN_ID"
         break
