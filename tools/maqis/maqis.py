@@ -444,6 +444,8 @@ def check_release_version_architecture():
         "Gradle generated label input": "MONOLITH_VERSION_NAME",
         "release-only artifact packaging default": "RELEASE_READY=false",
         "release-only artifact packaging condition": 'if [ "$RELEASE_READY" = "true" ]; then',
+        "validation artifact APK inclusion marker": "VALIDATION_APK_INCLUDED=YES",
+        "validation artifact APK inclusion state": "APK_INCLUDED=false",
         "non-distributable validation artifact marker": "DISTRIBUTABLE_APK=NO",
     }
 
@@ -463,6 +465,19 @@ def check_release_version_architecture():
         forbidden.append("production distribution gate could not be inspected")
     elif "UPGRADE_STATUS" in workflow_text[gate_start:gate_end]:
         forbidden.append("production distribution still depends on upgrade-test status")
+
+    apk_pack_start = workflow_text.find("# Preserve every APK that passed APK validation")
+    apk_pack_end = workflow_text.find('if [ "$RELEASE_READY" = "true" ]; then', apk_pack_start)
+    if apk_pack_start < 0 or apk_pack_end < 0:
+        forbidden.append("validation APK packaging is not independent of release readiness")
+    else:
+        apk_pack_block = workflow_text[apk_pack_start:apk_pack_end]
+        if 'if [ -n "${VALIDATED_APK_SHA256:-}" ]; then' not in apk_pack_block:
+            forbidden.append("validation APK packaging does not require successful APK validation")
+        if 'cp "$APK_PATH" "$BUNDLE/$APK_FILE_NAME"' not in apk_pack_block:
+            forbidden.append("validated APK is not copied into the run artifact")
+        if "APK_CHANGED_BEFORE_ARTIFACT_PACKAGING" not in apk_pack_block:
+            forbidden.append("validation APK checksum is not rechecked before packaging")
     if re.search(r'versionName\s+["\']2\.8["\']', gradle_text):
         forbidden.append("fixed versionName remains in Gradle")
     if 'file("${rootDir}/VERSION")' in gradle_text or 'file("${rootDir}/VERSION_CODE")' in gradle_text:
