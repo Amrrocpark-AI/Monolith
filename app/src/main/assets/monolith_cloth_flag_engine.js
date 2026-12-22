@@ -42,7 +42,7 @@
     if (!svgRoot || svgRoot.localName !== "svg" || svgDocument.querySelector("parsererror")) {
       throw new Error("MCFE: invalid SVG markup for " + code);
     }
-    var viewBox = (svgRoot.getAttribute("viewBox") || "0 0 640 480").trim().split(/[\\s,]+/).map(Number);
+    var viewBox = (svgRoot.getAttribute("viewBox") || "0 0 640 480").trim().split(/[\s,]+/).map(Number);
     if (viewBox.length === 4 && viewBox[2] > 0 && viewBox[3] > 0) {
       // Give the SVG image a natural size matching its viewBox; avoids browser-default 300x150 letterboxing.
       svgRoot.setAttribute("width", String(viewBox[2]));
