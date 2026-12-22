@@ -436,6 +436,7 @@ def check_release_version_architecture():
         "unique reservation namespace": "monolith-release-code-",
         "immutable tag behavioral protection probe": "GOVERNANCE_PROBE_UPDATE_UNBLOCKED",
         "historical one-time migration": "git log --all --format=%H -- VERSION_CODE | while",
+        "dynamic empty-ledger bootstrap": "MONOLITH_VERSION_LEDGER_BOOTSTRAP: dynamic UTC epoch seed; no predecessor APK or run number.",
         "generated production label": 'VERSION_NAME="MONOLITH-$VERSION_CODE"',
         "non-production CI label": 'VERSION_NAME="MONOLITH-CI-$VERSION_CODE"',
         "opt-in upgrade compatibility tests": "RUN_UPGRADE_COMPATIBILITY_TESTS:-false",
@@ -457,6 +458,10 @@ def check_release_version_architecture():
     ]
 
     forbidden = []
+    if "VERSION_HISTORY_UNRESOLVED" in workflow_text:
+        forbidden.append("empty version ledger has no automatic bootstrap")
+    if "INITIAL_CODE="$( in workflow_text:
+        forbidden.append("initial version ledger seed is malformed")
     if "PRODUCTION_UPGRADE_PREDECESSOR_UNAVAILABLE" in validation_text:
         forbidden.append("production build still fails when no predecessor APK is available")
     if 'RUN_UPGRADE_COMPATIBILITY_TESTS: "false"' not in workflow_text:
