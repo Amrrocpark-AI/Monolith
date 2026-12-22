@@ -475,9 +475,9 @@ def check_release_version_architecture():
         if token in workflow_text + gradle_text + validation_text:
             forbidden.append(label)
 
-    build_types_match = re.search(r"buildTypes\\s*\\{(.*?)\\n    \\}", gradle_text, re.S)
+    build_types_match = re.search(r"buildTypes\s*\{(.*?)\n    \}", gradle_text, re.S)
     if build_types_match and re.search(
-        r"debug\\s*\\{[^}]*signingConfig\\s+signingConfigs\\.release",
+        r"debug\s*\{[^}]*signingConfig\s+signingConfigs\.release",
         build_types_match.group(1),
         re.S
     ):
@@ -500,11 +500,11 @@ def check_release_version_architecture():
         if "APK_SIZE_BYTES" not in pack_block:
             forbidden.append("packaged production APK size is not recorded")
 
-    if re.search(r"versionName\\s+['\\"]2\\.8['\\"]", gradle_text):
+    if re.search(r"versionName\s+['\"]2\.8['\"]", gradle_text):
         forbidden.append("fixed versionName remains in Gradle")
     if 'file("${rootDir}/VERSION")' in gradle_text or 'file("${rootDir}/VERSION_CODE")' in gradle_text:
         forbidden.append("Gradle still reads a manual version file")
-    if re.search(r"validate_version_transition\\s+[0-9]+\\s+[0-9]+", validation_text):
+    if re.search(r"validate_version_transition\s+[0-9]+\s+[0-9]+", validation_text):
         forbidden.append("version-transition self-test uses fixed sample versions")
 
     if missing or forbidden:
