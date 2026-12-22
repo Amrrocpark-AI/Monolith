@@ -175,5 +175,36 @@ class MAQISTests(unittest.TestCase):
         self.assertEqual(data["counts"]["PASS"], 1)
 
 
+    def test_release_allocator_rejects_legacy_version_files(self):
+        self.write("VERSION", "legacy\\n")
+        self.write("app/build.gradle", "android {}")
+        self.write(".github/workflows/build.yml", "name: test")
+        self.write(".github/scripts/android-validation.sh", "set -e")
+        maqis.check_release_version_architecture()
+        self.assertEqual(self.results[0]["status"], "FAIL")
+        self.assertIn("VERSION", self.results[0]["evidence"][0])
+
+    def test_release_allocator_accepts_generated_identity_architecture(self):
+        self.write(
+            "app/build.gradle",
+            "MONOLITH_VERSION_CODE MONOLITH_VERSION_NAME"
+        )
+        self.write(
+            ".github/workflows/build.yml",
+            "monolith-production-version-allocation "
+            "monolith-release-code- "
+            "git log -1 --format=%H -- VERSION_CODE "
+            'VERSION_NAME="MONOLITH-$VERSION_CODE" '
+            'VERSION_NAME="MONOLITH-CI-$VERSION_CODE"'
+        )
+        self.write(
+            ".github/scripts/android-validation.sh",
+            "PRODUCTION_UPGRADE_PREDECESSOR_UNAVAILABLE"
+        )
+        maqis.check_release_version_architecture()
+        self.assertEqual(self.results[0]["status"], "PASS")
+
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
