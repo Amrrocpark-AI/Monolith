@@ -98,7 +98,6 @@ class ClothFlagEngineWebViewTest {
                 evaluated.await(3, TimeUnit.SECONDS)
 
                 val current = report.get()
-                val passCount = current.split("PASS").size - 1
                 if (current.contains("all five countries have distinct source SVGs") ||
                     current.contains("FAIL") || current.contains("ERROR")) {
                     break
