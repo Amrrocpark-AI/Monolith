@@ -206,7 +206,7 @@ class MAQISTests(unittest.TestCase):
             'VERSION_NAME="MONOLITH-VALIDATION" '
             "RELEASE_READY=false "
             "# Preserve every APK that completed structural validation in the run artifact. "
-            "APK_INCLUDED=false " "${VALIDATED_APK_SHA256:-} "
+            "APK_INCLUDED=false " 'if [ -n "${VALIDATED_APK_SHA256:-}" ]; then '
             'if [ "$RELEASE_READY" = "true" ]; then '
             'cp "$APK_PATH" "$BUNDLE/$APK_FILE_NAME" '
             "APK_CHANGED_AFTER_STRUCTURAL_VALIDATION " "PACKAGED_APK_CHECKSUM_MISMATCH "
