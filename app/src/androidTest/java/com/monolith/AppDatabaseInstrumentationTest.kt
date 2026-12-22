@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import java.nio.file.Files
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,11 +23,9 @@ private class IsolatedDatabaseContext(base: Context) : ContextWrapper(base) {
         base.cacheDir,
         "monolith-instrumentation/databases"
     ).apply {
-        if (!isDirectory && !mkdirs()) {
-            throw IllegalStateException(
-                "Unable to create isolated instrumentation database directory: $absolutePath"
-            )
-        }
+        // createDirectories is idempotent and tolerates another test creating
+        // the shared parent path concurrently.
+        Files.createDirectories(toPath())
         check(isDirectory) {
             "Instrumentation database path is not a directory: $absolutePath"
         }
