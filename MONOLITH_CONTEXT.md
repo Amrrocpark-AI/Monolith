@@ -557,13 +557,13 @@ The build system is the sole owner of Android release identity. No person, branc
 - Before compiling a production APK, the allocator reserves a unique tag `monolith-release-code-<versionCode>`.
 - Allocation is serialized through one GitHub Actions concurrency group. Each successful reservation is permanent, including when later build, test, or publication stages fail.
 - The next identity is greater than every reserved identity and every published production identity.
-- The allocator fails closed on malformed historical provenance, duplicate identities, missing source history, or exhaustion of Android's supported version-code range.
+- The allocator fails closed on malformed historical provenance, duplicate identities, or exhaustion of Android's supported version-code range. If no legacy version record, reservation tag, or published production release exists, it bootstraps the empty ledger from a build-generated UTC epoch seed, permanently reserves that seed, and allocates the next code. This is not a fixed version floor and does not require downloading or inspecting a predecessor APK.
 - The reservation-tag namespace must be protected by a GitHub repository ruleset that blocks tag updates and deletions. Without that external protection, repository administrators could erase allocation evidence; therefore global non-reuse is not fully guaranteed until the ruleset is configured and verified.
 - Production compilation may run concurrently after each independent identity has been reserved. Builds do not depend on another build finishing or on the user downloading an earlier APK.
 
 ### One-time migration from historical project evidence
 
-- The initial ledger migration derives the previously consumed production identity from the last historical `VERSION_CODE` record in Git history.
+- The initial ledger migration derives the previously consumed production identity from the last historical `VERSION_CODE` record in Git history when one exists. If that history is absent, the allocator uses the dynamic UTC epoch bootstrap described above.
 - The historical value itself is treated as consumed, because prior validation APKs embedded it; the next code is generated strictly above it.
 - After migration, no active build reads either legacy version file. The immutable reservation tags and validated production provenance become the audit trail.
 - Historical release tags with unrelated naming and GitHub run numbers are not reinterpreted as Android version numbers.
@@ -722,7 +722,7 @@ Verified from each run's own Build and Verify Android APK job logs:
 
 Consequences:
 - The historical PR APKs are not valid production predecessors and must never be distributed as installable MONOLITH releases.
-- The version code used by those APKs is already consumed and must not be allocated again. The production allocator therefore treats the historical `VERSION_CODE` value itself as consumed and allocates strictly above it.
+- The historical APKs are temporary-signed PR validation builds, not production predecessors. Their embedded low legacy codes remain below the dynamically generated empty-ledger seed; the production allocator never treats GitHub run IDs or run numbers as Android version identities.
 - If one of these temporary-signed APKs is currently installed, a future production-signed APK cannot update it in place without the exact original private signing key. The old CI keystore is not present in the repository or artifacts; do not claim that this installed copy can be upgraded.
 - Do not instruct the owner to uninstall or clear application data as a workaround. Preserve the installed state until a deliberate data-recovery decision is made.
 - The new workflow no longer publishes downloadable APKs from PR/manual validation runs. Only production APKs that pass the full release gate may be packaged for distribution.
