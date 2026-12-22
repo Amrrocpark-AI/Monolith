@@ -349,15 +349,23 @@ jobs:
               exit 1
             fi
           else
-            # PR/manual builds are validation-only and never become production APKs.
-            VERSION_CODE="$(date -u +%s)"
-            VERSION_NAME="MONOLITH-CI-$VERSION_CODE"
+            # Validation builds use a fixed, non-distributable identity.
+            VERSION_CODE="1"
+            VERSION_NAME="MONOLITH-VALIDATION"
           fi
 
-          if [[ ! "$VERSION_NAME" =~ ^MONOLITH(-CI)?-[0-9]+$ ]] || \
-             ! [[ "$VERSION_CODE" =~ ^[0-9]+$ ]] || \
+          if ! [[ "$VERSION_CODE" =~ ^[0-9]+$ ]] || \
              [ "$VERSION_CODE" -lt 1 ] || [ "$VERSION_CODE" -gt 2100000000 ]; then
-            echo "::error::RESOLVED_VERSION_IDENTITY_INVALID"
+            echo "::error::RESOLVED_VERSION_CODE_INVALID"
+            exit 1
+          fi
+          if [ "$IS_RELEASE_RUN" = "true" ]; then
+            if [[ ! "$VERSION_NAME" =~ ^MONOLITH-[0-9]+$ ]]; then
+              echo "::error::PRODUCTION_VERSION_NAME_INVALID"
+              exit 1
+            fi
+          elif [ "$VERSION_CODE" != "1" ] || [ "$VERSION_NAME" != "MONOLITH-VALIDATION" ]; then
+            echo "::error::VALIDATION_BUILD_IDENTITY_INVALID"
             exit 1
           fi
 
@@ -373,7 +381,8 @@ jobs:
             echo "- Release reservation: ${RELEASE_TAG:-not applicable for PR validation}"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Prepare isolated signing identity
+      - name: Prepare production signing identity
+        if: env.IS_RELEASE_RUN == 'true'
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -382,51 +391,25 @@ jobs:
         run: |
           set -euo pipefail
 
-          KEYSTORE="$RUNNER_TEMP/monolith-signing.p12"
-
-          if [ "$IS_RELEASE_RUN" = "true" ]; then
-            if [ -z "${KEYSTORE_BASE64:-}" ] || \
-               [ -z "${KEYSTORE_PASSWORD_SECRET:-}" ] || \
-               [ -z "${KEY_ALIAS_SECRET:-}" ]; then
-              echo "::error::RELEASE_SIGNING_SECRETS_INCOMPLETE"
-              exit 1
-            fi
-
-            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
-            test -s "$KEYSTORE"
-
-            if ! keytool -list -storetype PKCS12 \
-              -keystore "$KEYSTORE" \
-              -storepass "$KEYSTORE_PASSWORD_SECRET" \
-              -alias "$KEY_ALIAS_SECRET" >/dev/null 2>&1; then
-              echo "::error::RELEASE_KEYSTORE_INVALID"
-              exit 1
-            fi
-
-            printf '%s\n' "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD_SECRET" >> "$GITHUB_ENV"
-            printf '%s\n' "KEY_ALIAS=$KEY_ALIAS_SECRET" >> "$GITHUB_ENV"
-
-          else
-            PASSWORD="$(openssl rand -hex 32)"
-            ALIAS="monolith-ci"
-
-            keytool -genkeypair \
-              -storetype PKCS12 \
-              -keystore "$KEYSTORE" \
-              -storepass "$PASSWORD" \
-              -keypass "$PASSWORD" \
-              -alias "$ALIAS" \
-              -keyalg RSA \
-              -keysize 3072 \
-              -validity 3650 \
-              -dname "CN=MONOLITH Temporary CI,O=MONOLITH,C=MA" \
-              -noprompt
-
-            printf '%s\n' "KEYSTORE_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
-            printf '%s\n' "KEY_ALIAS=$ALIAS" >> "$GITHUB_ENV"
+          if [ -z "${KEYSTORE_BASE64:-}" ] || \
+             [ -z "${KEYSTORE_PASSWORD_SECRET:-}" ] || \
+             [ -z "${KEY_ALIAS_SECRET:-}" ]; then
+            echo "::error::RELEASE_SIGNING_SECRETS_INCOMPLETE"
+            exit 1
           fi
 
+          KEYSTORE="$RUNNER_TEMP/monolith-production-signing.p12"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          test -s "$KEYSTORE"
+
+          keytool -list -storetype PKCS12 \
+            -keystore "$KEYSTORE" \
+            -storepass "$KEYSTORE_PASSWORD_SECRET" \
+            -alias "$KEY_ALIAS_SECRET" >/dev/null
+
           printf '%s\n' "KEYSTORE_FILE=$KEYSTORE" >> "$GITHUB_ENV"
+          printf '%s\n' "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD_SECRET" >> "$GITHUB_ENV"
+          printf '%s\n' "KEY_ALIAS=$KEY_ALIAS_SECRET" >> "$GITHUB_ENV"
 
       - name: Validate repository shell script syntax
         shell: bash
@@ -790,18 +773,18 @@ jobs:
             exit 1
           fi
 
-          # Preserve every APK that passed APK validation in the run artifact.
-          # This is independent from whether a production APK may be distributed.
+          # Downloadable APKs are created only for fully verified production releases.
+          # PR/manual validation artifacts contain evidence only, never installable APKs.
           APK_INCLUDED=false
-          if [ -n "${VALIDATED_APK_SHA256:-}" ]; then
+          if [ "$RELEASE_READY" = "true" ]; then
             if [ ! -s "$APK_PATH" ]; then
-              echo "::error::VALIDATED_APK_MISSING_BEFORE_ARTIFACT_PACKAGING"
+              echo "::error::VALIDATED_PRODUCTION_APK_MISSING_BEFORE_PACKAGING"
               exit 1
             fi
 
             ACTUAL_APK_SHA256="$(sha256sum "$APK_PATH" | awk '{print $1}')"
             if [ "$ACTUAL_APK_SHA256" != "$VALIDATED_APK_SHA256" ]; then
-              echo "::error::APK_CHANGED_BEFORE_ARTIFACT_PACKAGING"
+              echo "::error::PRODUCTION_APK_CHANGED_BEFORE_PACKAGING"
               exit 1
             fi
 
@@ -878,12 +861,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 6
-
-      - name: Remove temporary signing material
-        if: always()
-        shell: bash
-        run: |
-          rm -f "$RUNNER_TEMP/monolith-signing.p12"
 
   publish:
     name: Publish only verified APK
