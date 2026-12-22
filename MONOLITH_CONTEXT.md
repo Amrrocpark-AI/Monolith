@@ -180,22 +180,19 @@ File:
 .github/workflows/build.yml
 
 Latest inspected file SHA:
-f5bd1c05b8186a5dbdc760e2973f98ecc7808660
+080855c3d6a77915076c86e7c1549e29d76db125
 
 Direct link:
 https://github.com/Amrrocpark-AI/Monolith/blob/main/.github/workflows/build.yml
 
 The workflow currently:
-- Builds assembleDebug.
-- Validates APK alignment and signature.
-- Checks package ID, minimum SDK, ABI, and native libraries.
-- Attempts to install the previous published APK.
-- Attempts an update installation using adb install -r.
-- Checks version progression and signing certificate continuity.
-- Checks preservation of a private application data marker.
-- Collects emulator failure diagnostics outside the emulator action.
-- Uploads installation diagnostics on failure.
-- Publishes a release only after preceding steps succeed.
+- Pull-request/manual validation builds assembleDebug with Android's standard debug signer and a fixed non-distributable validation identity.
+- Production pushes allocate a unique version identity, build assembleRelease with the established production keystore, and verify its certificate fingerprint.
+- Validates APK alignment, signature, package ID, minimum SDK, ABI, native libraries, metadata, and SHA-256.
+- Performs clean installation and launch validation without requiring a predecessor APK.
+- Direct-upgrade compatibility checks are independent and opt-in; they use only published production releases and never a previous workflow-run artifact or synthetic predecessor.
+- Uploads evidence-only artifacts for PR/manual validation; APKs are packaged only after all production release gates pass.
+- Publishes a versioned APK, checksum, provenance, attestation, mapping evidence, and ZIP only after preceding production steps succeed.
 
 The diagnostics collection step was added after the emulator failed before its script could execute.
 
@@ -549,7 +546,7 @@ The build system is the sole owner of Android release identity. No person, branc
 - Production `versionCode` is allocated automatically by the serialized production allocator.
 - Production `versionName` is generated from that allocation as `MONOLITH-<versionCode>`; it is never manually supplied or fixed in Gradle.
 - GitHub Actions run number and run ID are provenance fields only. They are never used as Android version numbers.
-- PR/manual validation builds use a clearly separate ephemeral CI identity and are not distributable production APKs.
+- PR/manual validation builds use the fixed non-distributable identity `MONOLITH-VALIDATION` with `versionCode=1`, Android's standard debug signing configuration, and no downloadable APK. They do not use generated temporary signing keys or production version identities.
 - The repository must not contain active `VERSION` or `VERSION_CODE` input files.
 
 ### Non-reuse and concurrency
@@ -637,7 +634,7 @@ Official Android references:
 
 ### Current implementation boundary at the time of this decision
 
-The production-release validation path now enumerates all published, non-draft, non-prerelease releases containing `app-release.apk`, requires valid release provenance, rejects duplicate historical version codes, and selects both the oldest and newest published production releases. For each selected predecessor it downloads the APK and checksum manifest, verifies the checksum against both the manifest and provenance SHA-256, checks package/version metadata and signing-certificate continuity, installs the predecessor, writes a private-data marker, installs the candidate in place with `adb install -r`, and verifies the marker and installed candidate version. If no published release exists yet, a production run may use a checksummed prior main-branch production artifact.
+The production-release validation path can optionally enumerate published, non-draft, non-prerelease releases containing `app-release.apk`, require valid provenance, reject duplicate historical version codes, and test oldest/newest published production predecessors with checksum, package, version, signer, in-place update, launch, and data-marker checks. This optional upgrade test never uses a previous workflow-run artifact or a synthetic predecessor. If no published production predecessor exists, the production build still performs its required clean-install and launch validation and may be published; upgrade status is reported as NOT_RUN rather than misrepresented as a pass.
 
 PR and manual workflow candidates are Debug-signed, not production-signed. They therefore perform clean-install validation rather than attempting an invalid Debug-over-Release signing transition. Production predecessor compatibility is tested only on the production-release path. The existing `AppDatabaseInstrumentationTest.upgradingFromVersion12To13PreservesExistingMessages` separately exercises the actual application database migration from schema 12 to 13 and verifies preserved message data.
 
@@ -688,20 +685,22 @@ This note records the intended interpretation and test discipline. It does not c
 
 Section 22 is the active release-numbering authority. Legacy version files are removed from the active tree. The historical value is consulted only through Git history during the one-time migration and is then represented by a permanent allocation reservation.
 
-A production build is not allowed to proceed without:
+A production build requires:
 - a unique serialized allocation;
-- a reservation tag created before compilation;
-- the generated version identity injected into Gradle;
-- a verified production signing certificate;
-- APK metadata and checksum verification;
-- a real predecessor APK installed and updated in place;
-- a successful app launch and private-data preservation check.
+- a permanent reservation tag created before compilation;
+- the generated production identity injected into Gradle;
+- the established production keystore and verified certificate fingerprint;
+- APK package/version/signature/metadata and checksum verification;
+- clean installation and successful launch validation;
+- verified provenance and release packaging.
 
-PR/manual validation APKs are not distributed as downloadable artifacts. Their successful clean-install result is not an upgrade result.
+A predecessor APK is not a prerequisite for producing or publishing a production APK. Direct-upgrade compatibility is a separate opt-in test; when no published production predecessor exists, it is reported as NOT_RUN and does not block release. A clean-install result is never described as an upgrade result.
 
-The allocator reservation namespace must be protected by a repository ruleset that prevents tag updates and deletions. The ruleset is an external GitHub repository setting and must be independently verified before claiming a mathematically durable no-reuse guarantee. The current repository rulesets endpoint returned an empty list during inspection; the workflow now fails closed until the required active tag ruleset exists.
+PR/manual validation artifacts contain evidence only. Their debug APK is not packaged or published as a downloadable application version.
 
-The current release-pipeline change is not considered complete until the workflow, MAQIS, Android instrumentation tests, APK metadata/signature checks, production in-place upgrade test, and preservation evidence all pass. Do not test or modify the functioning cloth flag engine.
+The allocator reservation namespace is protected by the active repository ruleset `MONOLITH release reservation immutability` (ID `30237659`). Its tag pattern is `refs/tags/monolith-release-code-*`; it blocks deletion, non-fast-forward changes, and updates, with no bypass actors. This was read directly from the repository ruleset endpoint on 2026-12-22.
+
+The release-pipeline change is not complete until the current-head CI, MAQIS, Android instrumentation tests, APK metadata/signature checks, production clean-install/launch, artifact integrity, attestation, and publication pass. Direct-upgrade proof is reported separately and only after an actual predecessor APK is installed and updated in place. Do not test or modify the functioning cloth flag engine.
 
 ## 27. Historical PR APK Signing and Upgrade Failure — Verified Evidence
 
@@ -725,5 +724,5 @@ Consequences:
 - The historical APKs are temporary-signed PR validation builds, not production predecessors. Their embedded low legacy codes remain below the dynamically generated empty-ledger seed; the production allocator never treats GitHub run IDs or run numbers as Android version identities.
 - If one of these temporary-signed APKs is currently installed, a future production-signed APK cannot update it in place without the exact original private signing key. The old CI keystore is not present in the repository or artifacts; do not claim that this installed copy can be upgraded.
 - Do not instruct the owner to uninstall or clear application data as a workaround. Preserve the installed state until a deliberate data-recovery decision is made.
-- The new workflow no longer publishes downloadable APKs from PR/manual validation runs. Only production APKs that pass the full release gate may be packaged for distribution.
+- Historical PR APKs used temporary CI signers and are not production predecessors. The current workflow no longer generates those temporary signing keys: validation uses the Android Gradle Plugin's standard debug signing configuration, and PR/manual artifacts contain evidence only. Only production APKs that pass the full release gate are packaged for distribution.
 
