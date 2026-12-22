@@ -237,10 +237,8 @@ jobs:
 
   build-test:
     name: Build and Verify Android APK
-    needs:
-      - verify-release-governance
-      - allocate-version
-    if: always() && needs.verify-release-governance.result == 'success' && (github.event_name != 'push' || needs.allocate-version.result == 'success')
+    needs: allocate-version
+    if: always() && (github.event_name != 'push' || needs.allocate-version.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
