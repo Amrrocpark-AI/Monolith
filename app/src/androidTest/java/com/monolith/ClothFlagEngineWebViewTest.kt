@@ -52,9 +52,14 @@ class ClothFlagEngineWebViewTest {
 
                         override fun onPageFinished(view: WebView, url: String) {
                             pageLoaded.countDown()
-                            view.postVisualStateCallback(1L) {
-                                visualStateReady.countDown()
-                            }
+                            view.postVisualStateCallback(
+                                1L,
+                                object : WebView.VisualStateCallback() {
+                                    override fun onComplete(requestId: Long) {
+                                        visualStateReady.countDown()
+                                    }
+                                }
+                            )
                         }
                     }
                 }
