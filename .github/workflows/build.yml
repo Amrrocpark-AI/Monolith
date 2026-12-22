@@ -793,7 +793,16 @@ jobs:
             (
               cd "$BUNDLE"
               sha256sum "$APK_FILE_NAME" > SHA256SUMS.txt
+              sha256sum --check --status SHA256SUMS.txt
             )
+            PACKAGED_APK_SHA256="$(sha256sum "$BUNDLE/$APK_FILE_NAME" | awk '{print $1}')"
+            if [ "$PACKAGED_APK_SHA256" != "$VALIDATED_APK_SHA256" ]; then
+              echo "::error::PACKAGED_APK_CHECKSUM_MISMATCH"
+              exit 1
+            fi
+            APK_SIZE_BYTES="$(stat -c '%s' "$BUNDLE/$APK_FILE_NAME")"
+            echo "APK_SIZE_BYTES=$APK_SIZE_BYTES" > "$BUNDLE/evidence/apk-package-summary.txt"
+            echo "APK_SHA256=$PACKAGED_APK_SHA256" >> "$BUNDLE/evidence/apk-package-summary.txt"
             APK_INCLUDED=true
           fi
 
