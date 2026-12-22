@@ -774,21 +774,43 @@ jobs:
             exit 1
           fi
 
-          if [ "$RELEASE_READY" = "true" ]; then
+          # Preserve every APK that passed APK validation in the run artifact.
+          # This is independent from whether a production APK may be distributed.
+          APK_INCLUDED=false
+          if [ -n "${VALIDATED_APK_SHA256:-}" ]; then
+            if [ ! -s "$APK_PATH" ]; then
+              echo "::error::VALIDATED_APK_MISSING_BEFORE_ARTIFACT_PACKAGING"
+              exit 1
+            fi
+
             ACTUAL_APK_SHA256="$(sha256sum "$APK_PATH" | awk '{print $1}')"
             if [ "$ACTUAL_APK_SHA256" != "$VALIDATED_APK_SHA256" ]; then
               echo "::error::APK_CHANGED_BEFORE_ARTIFACT_PACKAGING"
               exit 1
             fi
+
             cp "$APK_PATH" "$BUNDLE/$APK_FILE_NAME"
             (
               cd "$BUNDLE"
               sha256sum "$APK_FILE_NAME" > SHA256SUMS.txt
             )
+            APK_INCLUDED=true
+          fi
+
+          if [ "$RELEASE_READY" = "true" ]; then
+            if [ "$APK_INCLUDED" != "true" ]; then
+              echo "::error::RELEASE_APK_NOT_INCLUDED_IN_VALIDATION_ARTIFACT"
+              exit 1
+            fi
             echo "DISTRIBUTABLE_APK=YES" > "$BUNDLE/evidence/distribution-gate.txt"
           else
             echo "DISTRIBUTABLE_APK=NO" > "$BUNDLE/evidence/distribution-gate.txt"
             echo "Reason: one or more production validation gates did not pass." >> "$BUNDLE/evidence/distribution-gate.txt"
+          fi
+          if [ "$APK_INCLUDED" = "true" ]; then
+            echo "VALIDATION_APK_INCLUDED=YES" >> "$BUNDLE/evidence/distribution-gate.txt"
+          else
+            echo "VALIDATION_APK_INCLUDED=NO" >> "$BUNDLE/evidence/distribution-gate.txt"
           fi
 
           if [ -d "$TEST_DIR" ]; then
