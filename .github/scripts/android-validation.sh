@@ -111,6 +111,16 @@ NEW_VERSION="$(
     "$TEST_DIR/candidate-metadata.txt" | head -n 1
 )"
 
+NEW_VERSION_NAME="$(
+  sed -n "s/.*versionName='\([^']*\)'.*/\1/p" \
+    "$TEST_DIR/candidate-metadata.txt" | head -n 1
+)"
+
+if [ -z "$NEW_VERSION_NAME" ]; then
+  echo "::error::APK_VERSION_NAME_UNREADABLE"
+  exit 1
+fi
+
 if [ "$NEW_VERSION" != "$EXPECTED_VERSION_CODE" ]; then
   echo "::error::APK_VERSION_CHANGED_AFTER_VALIDATION"
   exit 1
@@ -182,11 +192,36 @@ if [ -n "$PREVIOUS_TAG" ]; then
       "$TEST_DIR/previous-metadata.txt" | head -n 1
   )"
 
+  OLD_VERSION_NAME="$(
+    sed -n "s/.*versionName='\([^']*\)'.*/\1/p" \
+      "$TEST_DIR/previous-metadata.txt" | head -n 1
+  )"
+
   if [ -z "$OLD_VERSION" ] || \
      [ "$NEW_VERSION" -le "$OLD_VERSION" ]; then
     echo "::error::UPGRADE_VERSION_CODE_NOT_INCREASING"
     exit 1
   fi
+
+  if [ -z "$OLD_VERSION_NAME" ]; then
+    echo "::error::PREVIOUS_APK_VERSION_NAME_UNREADABLE"
+    exit 1
+  fi
+
+  HIGHEST_VERSION_NAME="$(
+    printf '%s\n%s\n' "$OLD_VERSION_NAME" "$NEW_VERSION_NAME" \
+      | sort -V | tail -n 1
+  )"
+
+  if [ "$NEW_VERSION_NAME" = "$OLD_VERSION_NAME" ] || \
+     [ "$HIGHEST_VERSION_NAME" != "$NEW_VERSION_NAME" ]; then
+    echo "::error::UPGRADE_VERSION_NAME_NOT_INCREASING"
+    echo "Previous: $OLD_VERSION_NAME"
+    echo "Candidate: $NEW_VERSION_NAME"
+    exit 1
+  fi
+
+  echo "Version name transition: $OLD_VERSION_NAME -> $NEW_VERSION_NAME"
 
   OLD_CERT="$(
     "$APKSIGNER" verify --print-certs "$OLD_APK" 2>&1 \
