@@ -180,7 +180,7 @@ File:
 .github/workflows/build.yml
 
 Latest inspected file SHA:
-6a2660f829ed07936ff880b228c06aae0cf27278
+c5fc3879e5fe9aa0a7ad1dbde605a6c4984c8527
 
 Direct link:
 https://github.com/Amrrocpark-AI/Monolith/blob/main/.github/workflows/build.yml
