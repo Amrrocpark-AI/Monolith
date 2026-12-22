@@ -640,9 +640,11 @@ Official Android references:
 
 ### Current implementation boundary at the time of this decision
 
-The current PR validation script selects one predecessor APK (the newest published release when available, otherwise a prior main-branch workflow artifact). It checks a higher candidate `versionCode`, package identity, signing-certificate equality, in-place installation, launch, and a private-data marker. Its large-gap version-policy self-check is not itself an APK installation test.
+The production-release validation path now enumerates all published, non-draft, non-prerelease releases containing `app-release.apk`, requires valid release provenance, rejects duplicate historical version codes, and selects both the oldest and newest published production releases. For each selected predecessor it downloads the APK and checksum manifest, verifies the checksum against both the manifest and provenance SHA-256, checks package/version metadata and signing-certificate continuity, installs the predecessor, writes a private-data marker, installs the candidate in place with `adb install -r`, and verifies the marker and installed candidate version. If no published release exists yet, a production run may use a checksummed prior main-branch production artifact.
 
-Therefore, the current script demonstrates the mechanics of a direct upgrade for the predecessor it actually selects, but it does **not yet prove** direct upgrades from the oldest still-supported production release or every historical data-schema generation. Do not mark this broader acceptance criterion complete until the predecessor-selection and evidence strategy above are implemented and the corresponding workflow run passes.
+PR and manual workflow candidates are Debug-signed, not production-signed. They therefore perform clean-install validation rather than attempting an invalid Debug-over-Release signing transition. Production predecessor compatibility is tested only on the production-release path. The existing `AppDatabaseInstrumentationTest.upgradingFromVersion12To13PreservesExistingMessages` separately exercises the actual application database migration from schema 12 to 13 and verifies preserved message data.
+
+This is a concrete improvement over latest-only predecessor selection, but it does **not** prove every historical APK/schema generation individually. The production workflow must pass against the oldest and newest available official releases, and historical database schema coverage must be expanded if repository history contains additional supported schema generations. Do not claim end-to-end completion before those production workflow results exist.
 
 ### Decision status
 
