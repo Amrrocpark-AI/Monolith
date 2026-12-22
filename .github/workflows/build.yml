@@ -26,8 +26,146 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  allocate-version:
+    name: Reserve unique production version identity
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      version_name: ${{ steps.reserve.outputs.version_name }}
+      version_code: ${{ steps.reserve.outputs.version_code }}
+      release_tag: ${{ steps.reserve.outputs.release_tag }}
+    steps:
+      - name: Checkout exact source revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Atomically reserve the next version code and immutable tag
+        id: reserve
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          MAIN_SHA="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq '.sha')"
+          if [ "$MAIN_SHA" != "$GITHUB_SHA" ]; then
+            echo "::error::STALE_MAIN_REVISION_NOT_PUBLISHED"
+            echo "Workflow source: $GITHUB_SHA"
+            echo "Current main:    $MAIN_SHA"
+            exit 1
+          fi
+
+          VERSION_NAME="$(tr -d '[:space:]' < VERSION)"
+          if [[ ! "$VERSION_NAME" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]; then
+            echo "::error::VERSION_SOURCE_FILE_INVALID"
+            exit 1
+          fi
+
+          VERSION_CODE_FLOOR="$(tr -d '[:space:]' < VERSION_CODE)"
+          if ! [[ "$VERSION_CODE_FLOOR" =~ ^[0-9]+$ ]] || \
+             [ "$VERSION_CODE_FLOOR" -lt 1 ] || \
+             [ "$VERSION_CODE_FLOOR" -gt 2100000000 ]; then
+            echo "::error::VERSION_CODE_FLOOR_INVALID"
+            exit 1
+          fi
+
+          MAX_RESERVED_CODE=0
+          RESERVED_TAGS="$RUNNER_TEMP/monolith-reserved-tags.txt"
+          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/" --paginate \
+            --jq '.[].ref' > "$RESERVED_TAGS"
+
+          while IFS= read -r TAG_REF; do
+            if [[ "$TAG_REF" =~ -build\.([0-9]+)$ ]]; then
+              TAG_CODE="${BASH_REMATCH[1]}"
+              if [ "$TAG_CODE" -gt "$MAX_RESERVED_CODE" ]; then
+                MAX_RESERVED_CODE="$TAG_CODE"
+              fi
+            fi
+          done < "$RESERVED_TAGS"
+
+          MAX_RELEASE_CODE=0
+          RELEASE_TAGS="$RUNNER_TEMP/monolith-release-tags.txt"
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
+            --jq '.[] | select(.draft == false and .prerelease == false) | select(any(.assets[]; .name == "app-release.apk")) | .tag_name' \
+            > "$RELEASE_TAGS"
+
+          while IFS= read -r RELEASE_TAG; do
+            [ -n "$RELEASE_TAG" ] || continue
+            RELEASE_DIR="$RUNNER_TEMP/release-provenance"
+            rm -rf "$RELEASE_DIR"
+            mkdir -p "$RELEASE_DIR"
+            if ! gh release download "$RELEASE_TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --pattern "BUILD-PROVENANCE.txt" \
+              --dir "$RELEASE_DIR"; then
+              echo "::error::HISTORICAL_RELEASE_PROVENANCE_MISSING: $RELEASE_TAG"
+              exit 1
+            fi
+
+            PROVENANCE="$RELEASE_DIR/BUILD-PROVENANCE.txt"
+            if [ ! -s "$PROVENANCE" ]; then
+              echo "::error::HISTORICAL_RELEASE_PROVENANCE_EMPTY: $RELEASE_TAG"
+              exit 1
+            fi
+
+            RELEASE_VERSION_CODE="$(awk -F= '$1 == "VERSION_CODE" {print $2; exit}' "$PROVENANCE")"
+            if ! [[ "$RELEASE_VERSION_CODE" =~ ^[0-9]+$ ]] || \
+               [ "$RELEASE_VERSION_CODE" -lt 1 ] || \
+               [ "$RELEASE_VERSION_CODE" -gt 2100000000 ]; then
+              echo "::error::HISTORICAL_RELEASE_VERSION_CODE_INVALID: $RELEASE_TAG"
+              exit 1
+            fi
+            if [ "$RELEASE_VERSION_CODE" -gt "$MAX_RELEASE_CODE" ]; then
+              MAX_RELEASE_CODE="$RELEASE_VERSION_CODE"
+            fi
+          done < "$RELEASE_TAGS"
+
+          VERSION_CODE="$VERSION_CODE_FLOOR"
+          if [ "$MAX_RESERVED_CODE" -ge "$VERSION_CODE" ]; then
+            VERSION_CODE="$((MAX_RESERVED_CODE + 1))"
+          fi
+          if [ "$MAX_RELEASE_CODE" -ge "$VERSION_CODE" ]; then
+            VERSION_CODE="$((MAX_RELEASE_CODE + 1))"
+          fi
+          if [ "$VERSION_CODE" -gt 2100000000 ]; then
+            echo "::error::VERSION_CODE_OUT_OF_RANGE: $VERSION_CODE"
+            exit 1
+          fi
+
+          TAG="v$VERSION_NAME-build.$VERSION_CODE"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "::error::VERSION_TAG_ALREADY_EXISTS: $TAG"
+            exit 1
+          fi
+
+          # Reserve before compiling/signing. A failed build consumes this code;
+          # the immutable tag prevents a later run from reusing it.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f "ref=refs/tags/$TAG" \
+            -f "sha=$GITHUB_SHA" >/dev/null
+
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$TAG" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Reserved MONOLITH production identity"
+            echo "- versionName: $VERSION_NAME"
+            echo "- versionCode: $VERSION_CODE"
+            echo "- Immutable reservation tag: $TAG"
+            echo "- Source commit: $GITHUB_SHA"
+            echo "- GitHub run number: $GITHUB_RUN_NUMBER (trace metadata only)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   build-test:
     name: Build and Verify Android APK
+    needs: allocate-version
+    if: always() && (github.event_name == 'pull_request' || needs.allocate-version.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
@@ -97,89 +235,42 @@ jobs:
           gradle-version: '8.11.1'
           cache-cleanup: on-success
 
-      - name: Resolve official MONOLITH version
+      - name: Resolve reserved MONOLITH version
         id: versioning
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
 
-          VERSION_NAME="$(tr -d '[:space:]' < VERSION)"
-          if [[ ! "$VERSION_NAME" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]; then
-            echo "::error::VERSION_SOURCE_FILE_INVALID"
-            exit 1
-          fi
-
-          VERSION_CODE_FLOOR="$(tr -d '[:space:]' < VERSION_CODE)"
-          if ! [[ "$VERSION_CODE_FLOOR" =~ ^[0-9]+$ ]] || \
-             [ "$VERSION_CODE_FLOOR" -lt 1 ] || \
-             [ "$VERSION_CODE_FLOOR" -gt 2100000000 ]; then
-            echo "::error::VERSION_CODE_FLOOR_INVALID"
-            exit 1
-          fi
-
-          VERSION_CODE="$VERSION_CODE_FLOOR"
           if [ "$IS_RELEASE_RUN" = "true" ]; then
-            RELEASE_TAGS="$RUNNER_TEMP/monolith-release-tags.txt"
-            gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
-              --jq '.[] | select(.draft == false and .prerelease == false) | select(any(.assets[]; .name == "app-release.apk")) | .tag_name' \
-              > "$RELEASE_TAGS"
-
-            while IFS= read -r RELEASE_TAG; do
-              [ -n "$RELEASE_TAG" ] || continue
-              RELEASE_DIR="$RUNNER_TEMP/release-provenance"
-              rm -rf "$RELEASE_DIR"
-              mkdir -p "$RELEASE_DIR"
-              if ! gh release download "$RELEASE_TAG" \
-                --repo "$GITHUB_REPOSITORY" \
-                --pattern "BUILD-PROVENANCE.txt" \
-                --dir "$RELEASE_DIR"; then
-                echo "::error::HISTORICAL_RELEASE_PROVENANCE_MISSING: $RELEASE_TAG"
-                exit 1
-              fi
-
-              PROVENANCE="$RELEASE_DIR/BUILD-PROVENANCE.txt"
-              if [ ! -s "$PROVENANCE" ]; then
-                echo "::error::HISTORICAL_RELEASE_PROVENANCE_EMPTY: $RELEASE_TAG"
-                exit 1
-              fi
-
-              RELEASE_VERSION_CODE="$(awk -F= '$1 == "VERSION_CODE" {print $2; exit}' "$PROVENANCE")"
-              if ! [[ "$RELEASE_VERSION_CODE" =~ ^[0-9]+$ ]] || \
-                 [ "$RELEASE_VERSION_CODE" -lt 1 ] || \
-                 [ "$RELEASE_VERSION_CODE" -gt 2100000000 ]; then
-                echo "::error::HISTORICAL_RELEASE_VERSION_CODE_INVALID: $RELEASE_TAG"
-                exit 1
-              fi
-
-              if [ "$RELEASE_VERSION_CODE" -ge "$VERSION_CODE" ]; then
-                VERSION_CODE="$((RELEASE_VERSION_CODE + 1))"
-              fi
-            done < "$RELEASE_TAGS"
-
-            if [ "$VERSION_CODE" -gt 2100000000 ]; then
-              echo "::error::VERSION_CODE_OUT_OF_RANGE: $VERSION_CODE"
+            VERSION_NAME="${{ needs.allocate-version.outputs.version_name }}"
+            VERSION_CODE="${{ needs.allocate-version.outputs.version_code }}"
+            RELEASE_TAG="${{ needs.allocate-version.outputs.release_tag }}"
+            if [ -z "$VERSION_NAME" ] || [ -z "$VERSION_CODE" ] || [ -z "$RELEASE_TAG" ]; then
+              echo "::error::RESERVED_RELEASE_IDENTITY_MISSING"
               exit 1
             fi
+          else
+            VERSION_NAME="$(tr -d '[:space:]' < VERSION)"
+            VERSION_CODE="$(tr -d '[:space:]' < VERSION_CODE)"
+          fi
 
-            TAG="v$VERSION_NAME-build.$VERSION_CODE"
-            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
-              echo "::error::VERSION_TAG_ALREADY_EXISTS: $TAG"
-              exit 1
-            fi
+          if [[ ! "$VERSION_NAME" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || \
+             ! [[ "$VERSION_CODE" =~ ^[0-9]+$ ]] || \
+             [ "$VERSION_CODE" -lt 1 ] || [ "$VERSION_CODE" -gt 2100000000 ]; then
+            echo "::error::RESOLVED_VERSION_IDENTITY_INVALID"
+            exit 1
           fi
 
           echo "MONOLITH_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "MONOLITH_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "release_tag=${RELEASE_TAG:-}" >> "$GITHUB_OUTPUT"
           {
             echo "## MONOLITH version identity"
             echo "- Public versionName: $VERSION_NAME"
             echo "- Android versionCode: $VERSION_CODE"
-            echo "- GitHub build run: $GITHUB_RUN_NUMBER (trace metadata only)"
-            echo "- Release tag: v$VERSION_NAME-build.$VERSION_CODE"
+            echo "- Release reservation: ${RELEASE_TAG:-not applicable for PR validation}"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Prepare isolated signing identity
@@ -635,6 +726,7 @@ jobs:
   publish:
     name: Publish only verified APK
     needs:
+      - allocate-version
       - build-test
 
     if: >-
