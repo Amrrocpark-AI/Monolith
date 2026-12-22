@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
@@ -6,63 +5,49 @@ mkdir -p "$TEST_DIR"
 
 {
   echo "STATUS=INCOMPLETE"
-  echo "REASON=VALIDATION_NOT_COMPLETED"
+  echo "CLASSIFICATION=NOT_RUN"
   echo "INSTALLATION=NOT_CONFIRMED"
   echo "DATA_PRESERVATION=NOT_CONFIRMED"
+  echo "ROLLBACK=NOT_CONFIRMED"
 } > "$TEST_DIR/UPGRADE_STATUS.txt"
 
+PREVIOUS_TAG=""
+OLD_VERSION=""
+NEW_VERSION=""
+ROLLBACK_STATUS="NOT_RUN"
+DATA_STATUS="NOT_RUN"
+INSTALL_STATUS="NOT_RUN"
+
 collect_failure() {
-  STATUS=$?
+  local status=$?
   trap - EXIT
 
-  if [ "$STATUS" -ne 0 ]; then
+  if [ "$status" -ne 0 ]; then
     {
       echo "STATUS=FAIL"
-      echo "EXIT_CODE=$STATUS"
-      echo "VALIDATION=INCOMPLETE"
-      echo "UPGRADE_STATUS=INCOMPLETE"
+      echo "CLASSIFICATION=PRODUCT_FAILURE_OR_BLOCKED_PREREQUISITE"
+      echo "EXIT_CODE=$status"
+      echo "INSTALLATION=$INSTALL_STATUS"
+      echo "DATA_PRESERVATION=$DATA_STATUS"
+      echo "ROLLBACK=$ROLLBACK_STATUS"
+      echo "SOURCE_TAG=${PREVIOUS_TAG:-NOT_RESOLVED}"
+      echo "OLD_VERSION_CODE=${OLD_VERSION:-UNKNOWN}"
+      echo "NEW_VERSION_CODE=${NEW_VERSION:-UNKNOWN}"
       echo "CAUSE=SEE_FAILURE_DIAGNOSTICS"
     } > "$TEST_DIR/VALIDATION_FAILURE.txt"
 
-    echo "=== ANDROID VALIDATION FAILURE ==="
-    echo "Exit code: $STATUS"
-
-    adb logcat -d -b all \
-      > "$TEST_DIR/failure-logcat.txt" 2>&1 || true
-
-    adb shell dumpsys package com.monolith \
-      > "$TEST_DIR/failure-package-state.txt" 2>&1 || true
-
-    adb shell getprop \
-      > "$TEST_DIR/failure-device-properties.txt" 2>&1 || true
-
-    echo "Failure evidence captured."
+    adb logcat -d -b all > "$TEST_DIR/failure-logcat.txt" 2>&1 || true
+    adb shell dumpsys package com.monolith > "$TEST_DIR/failure-package-state.txt" 2>&1 || true
+    adb shell pm list instrumentation > "$TEST_DIR/failure-instrumentation-list.txt" 2>&1 || true
   fi
 
-  exit "$STATUS"
+  exit "$status"
 }
-
 trap collect_failure EXIT
 
-echo "=== MONOLITH ANDROID VALIDATION ==="
-
-echo "Running MONOLITH database instrumentation tests..."
-
-if gradle --no-daemon --stacktrace connectedDebugAndroidTest \
-  > "$TEST_DIR/android-instrumentation.log" 2>&1; then
-  cat "$TEST_DIR/android-instrumentation.log"
-  echo "Database instrumentation tests passed."
-else
-  TEST_STATUS=$?
-  cat "$TEST_DIR/android-instrumentation.log"
-  echo "ANDROID_INSTRUMENTATION_STATUS=FAIL"
-  echo "ANDROID_INSTRUMENTATION_EXIT_CODE=$TEST_STATUS"
-  echo "::error::ANDROID_INSTRUMENTATION_TESTS_FAILED"
-  exit "$TEST_STATUS"
-fi
+echo "=== MONOLITH INSTALL / UPGRADE / ROLLBACK VALIDATION ==="
 
 adb wait-for-device
-
 BOOT_STATUS="$(adb shell getprop sys.boot_completed | tr -d '\r')"
 if [ "$BOOT_STATUS" != "1" ]; then
   echo "::error::ANDROID_EMULATOR_NOT_BOOTED"
@@ -70,18 +55,12 @@ if [ "$BOOT_STATUS" != "1" ]; then
 fi
 
 ABILIST="$(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
-echo "Emulator ABI list: $ABILIST"
-
-# Do not require arm64-v8a in the emulator ABI list.
-# API 35 x86_64 may run ARM64-only applications through ABI translation.
-# Actual installation and launch are the acceptance tests.
+echo "Emulator ABIs: $ABILIST"
 
 BUILD_TOOLS_VERSION="$(
-  find "$ANDROID_SDK_ROOT/build-tools" \
-    -mindepth 1 -maxdepth 1 -type d \
+  find "$ANDROID_SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 -type d \
     -printf '%f\n' | sort -V | tail -n 1
 )"
-
 BUILD_TOOLS="$ANDROID_SDK_ROOT/build-tools/$BUILD_TOOLS_VERSION"
 AAPT="$BUILD_TOOLS/aapt"
 APKSIGNER="$BUILD_TOOLS/apksigner"
@@ -91,12 +70,14 @@ test -x "$APKSIGNER"
 test -s "$APK_PATH"
 
 "$APKSIGNER" verify "$APK_PATH"
-
-"$AAPT" dump badging "$APK_PATH" \
-  > "$TEST_DIR/candidate-metadata.txt"
+"$AAPT" dump badging "$APK_PATH" > "$TEST_DIR/candidate-metadata.txt"
 
 NEW_VERSION="$(
   sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" \
+    "$TEST_DIR/candidate-metadata.txt" | head -n 1
+)"
+NEW_PACKAGE="$(
+  sed -n "s/^package: name='\([^']*\)'.*/\1/p" \
     "$TEST_DIR/candidate-metadata.txt" | head -n 1
 )"
 
@@ -104,196 +85,208 @@ if [ "$NEW_VERSION" != "$EXPECTED_VERSION_CODE" ]; then
   echo "::error::APK_VERSION_CHANGED_AFTER_VALIDATION"
   exit 1
 fi
+if [ "$NEW_PACKAGE" != "com.monolith" ]; then
+  echo "::error::APK_PACKAGE_ID_INVALID"
+  exit 1
+fi
 
-PREVIOUS_TAG=""
+certificate_sha256() {
+  "$APKSIGNER" verify --print-certs "$1" 2>&1 \
+    | awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' \
+    | tr -d ':' | tr '[:upper:]' '[:lower:]'
+}
 
-if [ "$IS_RELEASE_RUN" = "true" ]; then
-  echo "Resolving mandatory upgrade baseline..."
+run_upgrade_probe() {
+  local mode="$1"
+  local output="$TEST_DIR/upgrade-probe-$mode.txt"
 
-  PREVIOUS_TAG="$(
-    gh release list \
-      --repo "$GITHUB_REPOSITORY" \
-      --limit 1 \
-      --json tagName \
-      --jq '.[0].tagName // empty'
-  )"
+  adb shell am instrument -w \
+    -e class com.monolith.UpgradeDataProbeTest \
+    -e monolith.upgrade.mode "$mode" \
+    "$TEST_PACKAGE/androidx.test.runner.AndroidJUnitRunner" \
+    | tee "$output"
 
-  if [ -z "$PREVIOUS_TAG" ]; then
-    echo "::error::RELEASE_UPGRADE_BASELINE_MISSING"
-    echo "A release cannot pass without a previous published APK."
+  grep -Eq 'OK \(1 test\)' "$output" || {
+    echo "::error::UPGRADE_DATA_PROBE_FAILED: $mode"
+    exit 1
+  }
+}
+
+verify_installed_version() {
+  local expected="$1"
+  adb shell dumpsys package com.monolith > "$TEST_DIR/installed-package.txt"
+  grep -Eq "versionCode=$expected([[:space:]]|$)" "$TEST_DIR/installed-package.txt" || {
+    echo "::error::INSTALLED_VERSION_MISMATCH expected=$expected"
+    exit 1
+  }
+}
+
+launch_and_verify() {
+  local label="$1"
+  adb shell am force-stop com.monolith
+  adb shell am start -W -n com.monolith/.SplashActivity \
+    | tee "$TEST_DIR/$label-launch.txt"
+
+  sleep 8
+
+  local pid
+  pid="$(adb shell pidof com.monolith | tr -d '\r' || true)"
+  if [ -z "$pid" ]; then
+    echo "::error::APPLICATION_PROCESS_NOT_RUNNING after $label"
     exit 1
   fi
 
-  echo "Upgrade baseline: $PREVIOUS_TAG"
-fi
+  adb shell dumpsys activity activities > "$TEST_DIR/$label-foreground.txt"
+  grep -E 'mResumedActivity|topResumedActivity' "$TEST_DIR/$label-foreground.txt" \
+    | grep -q 'com.monolith/' || {
+      echo "::error::APPLICATION_NOT_IN_FOREGROUND after $label"
+      exit 1
+    }
+}
 
-if [ -n "$PREVIOUS_TAG" ]; then
+if [ "$IS_RELEASE_RUN" = "true" ]; then
+  echo "Running instrumentation tests against the actual release variant..."
+  gradle --no-daemon --stacktrace connectedReleaseAndroidTest \
+    > "$TEST_DIR/android-release-instrumentation.log" 2>&1 || {
+      cat "$TEST_DIR/android-release-instrumentation.log"
+      echo "::error::ANDROID_RELEASE_INSTRUMENTATION_FAILED"
+      exit 1
+    }
+  cat "$TEST_DIR/android-release-instrumentation.log"
+
+  UPGRADE_TEST_APK="$GITHUB_WORKSPACE/app/build/outputs/apk/androidTest/release/app-release-androidTest.apk"
+  if [ ! -s "$UPGRADE_TEST_APK" ]; then
+    echo "::error::UPGRADE_TEST_APK_MISSING"
+    find "$GITHUB_WORKSPACE/app/build/outputs/apk/androidTest" -type f -print || true
+    exit 1
+  fi
+
+  PREVIOUS_RELEASE_INFO="$(
+    gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" | python3 -c '
+import json, sys
+for release in json.load(sys.stdin):
+    if release.get("draft") or release.get("prerelease") or not release.get("published_at"):
+        continue
+    assets = {asset.get("name") for asset in release.get("assets", [])}
+    asset = "app-release.apk" if "app-release.apk" in assets else (
+        "app-debug.apk" if "app-debug.apk" in assets else None
+    )
+    if asset:
+        print(release.get("tag_name", "") + "\t" + asset)
+        break
+'
+  )"
+
+  if [ -z "$PREVIOUS_RELEASE_INFO" ]; then
+    echo "::error::RELEASE_UPGRADE_BASELINE_MISSING"
+    exit 1
+  fi
+
+  PREVIOUS_TAG="${PREVIOUS_RELEASE_INFO%%$'\t'*}"
+  PREVIOUS_ASSET="${PREVIOUS_RELEASE_INFO#*$'\t'}"
   mkdir -p "$TEST_DIR/previous"
 
   gh release download "$PREVIOUS_TAG" \
     --repo "$GITHUB_REPOSITORY" \
-    --pattern 'app-*.apk' \
+    --pattern "$PREVIOUS_ASSET" \
     --dir "$TEST_DIR/previous"
 
-  if [ -s "$TEST_DIR/previous/app-release.apk" ]; then
-    OLD_APK="$TEST_DIR/previous/app-release.apk"
-  elif [ -s "$TEST_DIR/previous/app-debug.apk" ]; then
-    OLD_APK="$TEST_DIR/previous/app-debug.apk"
-  else
-    echo "::error::PREVIOUS_RELEASE_APK_NOT_FOUND"
-    exit 1
-  fi
-
+  OLD_APK="$TEST_DIR/previous/$PREVIOUS_ASSET"
   test -s "$OLD_APK"
   "$APKSIGNER" verify "$OLD_APK"
-
-  "$AAPT" dump badging "$OLD_APK" \
-    > "$TEST_DIR/previous-metadata.txt"
+  "$AAPT" dump badging "$OLD_APK" > "$TEST_DIR/previous-metadata.txt"
 
   OLD_PACKAGE="$(
     sed -n "s/^package: name='\([^']*\)'.*/\1/p" \
       "$TEST_DIR/previous-metadata.txt" | head -n 1
   )"
-
-  NEW_PACKAGE="$(
-    sed -n "s/^package: name='\([^']*\)'.*/\1/p" \
-      "$TEST_DIR/candidate-metadata.txt" | head -n 1
-  )"
-
-  if [ "$OLD_PACKAGE" != "com.monolith" ] || \
-     [ "$NEW_PACKAGE" != "com.monolith" ]; then
-    echo "::error::UPGRADE_PACKAGE_ID_MISMATCH"
-    exit 1
-  fi
-
   OLD_VERSION="$(
     sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" \
       "$TEST_DIR/previous-metadata.txt" | head -n 1
   )"
 
-  if [ -z "$OLD_VERSION" ] || \
-     [ "$NEW_VERSION" -le "$OLD_VERSION" ]; then
+  if [ "$OLD_PACKAGE" != "com.monolith" ] || [ -z "$OLD_VERSION" ]; then
+    echo "::error::PREVIOUS_RELEASE_METADATA_INVALID"
+    exit 1
+  fi
+  if [ "$NEW_VERSION" -le "$OLD_VERSION" ]; then
     echo "::error::UPGRADE_VERSION_CODE_NOT_INCREASING"
     exit 1
   fi
 
-  OLD_CERT="$(
-    "$APKSIGNER" verify --print-certs "$OLD_APK" 2>&1 \
-      | awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' \
-      | tr -d ':' | tr '[:upper:]' '[:lower:]'
-  )"
+  OLD_CERT="$(certificate_sha256 "$OLD_APK")"
+  NEW_CERT="$(certificate_sha256 "$APK_PATH")"
+  TEST_CERT="$(certificate_sha256 "$UPGRADE_TEST_APK")"
 
-  NEW_CERT="$(
-    "$APKSIGNER" verify --print-certs "$APK_PATH" 2>&1 \
-      | awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' \
-      | tr -d ':' | tr '[:upper:]' '[:lower:]'
-  )"
-
-  if [ -z "$OLD_CERT" ] || \
-     [ -z "$NEW_CERT" ] || \
-     [ "$OLD_CERT" != "$NEW_CERT" ]; then
+  if [ -z "$OLD_CERT" ] || [ "$OLD_CERT" != "$NEW_CERT" ] || [ "$TEST_CERT" != "$NEW_CERT" ]; then
     echo "::error::UPGRADE_SIGNING_CERTIFICATE_MISMATCH"
     exit 1
   fi
 
-  echo "Installing previously published APK..."
-  adb install "$OLD_APK" \
-    | tee "$TEST_DIR/previous-install.txt"
-
-  echo "Launching previous installation..."
-  adb shell am force-stop com.monolith
-
-  adb shell am start -W \
-    -n com.monolith/.SplashActivity \
-    | tee "$TEST_DIR/previous-launch.txt"
-
-    echo "Creating upgrade data-preservation marker..."
-
-  adb shell run-as com.monolith mkdir -p files/ci-upgrade-test
-
-  printf '%s' "MONOLITH_UPGRADE_OK" \
-    | adb exec-in run-as com.monolith tee files/ci-upgrade-test/marker \
-    > /dev/null
-
-  adb shell run-as com.monolith test -s files/ci-upgrade-test/marker || {
-    echo "::error::UPGRADE_MARKER_CREATION_FAILED"
-    exit 1
-  }
-  echo "Installing new APK over old installation..."
-  adb install -r "$APK_PATH" \
-    | tee "$TEST_DIR/update-install.txt"
-else
-  echo "No previous release: upgrade test NOT RUN."
-  echo "Testing clean installation."
-  adb install "$APK_PATH" \
-    | tee "$TEST_DIR/fresh-install.txt"
-fi
-
-echo "Verifying installed package..."
-
-adb shell pm path com.monolith \
-  | grep -q '^package:' || {
-    echo "::error::PACKAGE_NOT_INSTALLED"
-    exit 1
-  }
-
-adb shell dumpsys package com.monolith \
-  > "$TEST_DIR/installed-package.txt"
-
-grep -Eq "versionCode=$NEW_VERSION([[:space:]]|$)" \
-  "$TEST_DIR/installed-package.txt" || {
-    echo "::error::INSTALLED_VERSION_MISMATCH"
-    exit 1
-  }
-
-if [ -n "$PREVIOUS_TAG" ]; then
-  MARKER="$(
-    adb shell run-as com.monolith \
-      cat files/ci-upgrade-test/marker | tr -d '\r'
+  "$AAPT" dump badging "$UPGRADE_TEST_APK" > "$TEST_DIR/upgrade-test-metadata.txt"
+  TEST_PACKAGE="$(
+    sed -n "s/^package: name='\([^']*\)'.*/\1/p" \
+      "$TEST_DIR/upgrade-test-metadata.txt" | head -n 1
   )"
-
-  if [ "$MARKER" != "MONOLITH_UPGRADE_OK" ]; then
-    echo "::error::UPGRADE_DATA_PRESERVATION_FAILED"
+  if [ -z "$TEST_PACKAGE" ]; then
+    echo "::error::UPGRADE_TEST_PACKAGE_UNREADABLE"
     exit 1
   fi
-fi
 
-echo "Launching candidate application..."
+  # Start from a clean emulator state, then install the previous published APK.
+  adb uninstall "$TEST_PACKAGE" >/dev/null 2>&1 || true
+  adb uninstall com.monolith >/dev/null 2>&1 || true
 
-adb shell am force-stop com.monolith
+  echo "Installing previous published release: $PREVIOUS_TAG ($OLD_VERSION)"
+  adb install "$OLD_APK" | tee "$TEST_DIR/previous-install.txt"
+  INSTALL_STATUS="PREVIOUS_INSTALL_PASS"
+  adb install -t "$UPGRADE_TEST_APK" | tee "$TEST_DIR/upgrade-test-install.txt"
+  launch_and_verify "previous"
 
-adb shell am start -W \
-  -n com.monolith/.SplashActivity \
-  | tee "$TEST_DIR/candidate-launch.txt"
+  echo "Seeding app-private file, SharedPreferences, and SQLite markers on previous version..."
+  run_upgrade_probe seed
 
-sleep 10
+  echo "Updating previous version to candidate release..."
+  adb install -r "$APK_PATH" | tee "$TEST_DIR/update-install.txt"
+  verify_installed_version "$NEW_VERSION"
+  run_upgrade_probe verify
+  DATA_STATUS="UPDATE_DATA_PRESERVATION_PASS"
+  INSTALL_STATUS="UPDATE_INSTALL_PASS"
 
-PID="$(adb shell pidof com.monolith | tr -d '\r' || true)"
+  echo "Rehearsing rollback to the previous signed APK..."
+  adb install -r -d "$OLD_APK" | tee "$TEST_DIR/rollback-install.txt"
+  verify_installed_version "$OLD_VERSION"
+  run_upgrade_probe verify
+  ROLLBACK_STATUS="ROLLBACK_AND_DATA_PRESERVATION_PASS"
+  launch_and_verify "rollback"
 
-if [ -z "$PID" ]; then
-  echo "::error::APPLICATION_PROCESS_NOT_RUNNING"
-  exit 1
-fi
+  echo "Re-applying candidate release after rollback rehearsal..."
+  adb install -r "$APK_PATH" | tee "$TEST_DIR/reapply-install.txt"
+  verify_installed_version "$NEW_VERSION"
+  run_upgrade_probe verify
+  launch_and_verify "candidate"
+  INSTALL_STATUS="FINAL_CANDIDATE_INSTALL_PASS"
+else
+  echo "Running instrumentation tests against the debug variant..."
+  gradle --no-daemon --stacktrace connectedDebugAndroidTest \
+    > "$TEST_DIR/android-debug-instrumentation.log" 2>&1 || {
+      cat "$TEST_DIR/android-debug-instrumentation.log"
+      echo "::error::ANDROID_DEBUG_INSTRUMENTATION_FAILED"
+      exit 1
+    }
+  cat "$TEST_DIR/android-debug-instrumentation.log"
 
-adb shell dumpsys activity activities \
-  > "$TEST_DIR/foreground-activity.txt"
-
-if ! grep -E \
-  'mResumedActivity|topResumedActivity' \
-  "$TEST_DIR/foreground-activity.txt" \
-  | grep -q 'com.monolith/'; then
-  echo "::error::APPLICATION_NOT_IN_FOREGROUND"
-  cat "$TEST_DIR/foreground-activity.txt"
-  exit 1
+  adb install -r "$APK_PATH" | tee "$TEST_DIR/fresh-install.txt"
+  verify_installed_version "$NEW_VERSION"
+  launch_and_verify "debug"
+  INSTALL_STATUS="DEBUG_INSTALL_AND_LAUNCH_PASS"
+  DATA_STATUS="NOT_APPLICABLE_TO_PULL_REQUEST"
+  ROLLBACK_STATUS="NOT_APPLICABLE_TO_PULL_REQUEST"
 fi
 
 adb logcat -d -b all > "$TEST_DIR/success-logcat.txt"
-
-if grep -Ei \
-  "FATAL EXCEPTION|UnsatisfiedLinkError|dlopen failed|cannot locate symbol" \
-  "$TEST_DIR/success-logcat.txt" \
-  | tail -n 40 > "$TEST_DIR/native-and-crash-errors.txt"; then
-
+if grep -Ei 'FATAL EXCEPTION|UnsatisfiedLinkError|dlopen failed|cannot locate symbol' \
+  "$TEST_DIR/success-logcat.txt" | tail -n 40 > "$TEST_DIR/native-and-crash-errors.txt"; then
   if [ -s "$TEST_DIR/native-and-crash-errors.txt" ]; then
     echo "::error::APPLICATION_STARTUP_OR_NATIVE_LIBRARY_ERROR"
     cat "$TEST_DIR/native-and-crash-errors.txt"
@@ -302,38 +295,44 @@ if grep -Ei \
 fi
 
 {
-  echo "## Android installation and launch: PASS"
-  echo "- API level: 35"
-  echo "- Emulator architecture: x86_64"
-  echo "- Emulator reported ABIs: $ABILIST"
-  echo "- Candidate native ABI: arm64-v8a"
-  echo "- Installed version: $NEW_VERSION"
-  echo "- Process ID: $PID"
+  echo "STATUS=PASS"
+  echo "CLASSIFICATION=PASS"
+  echo "SOURCE_TAG=${PREVIOUS_TAG:-NOT_APPLICABLE}"
+  echo "OLD_VERSION_CODE=${OLD_VERSION:-NOT_APPLICABLE}"
+  echo "NEW_VERSION_CODE=$NEW_VERSION"
+  echo "INSTALLATION=$INSTALL_STATUS"
+  echo "DATA_PRESERVATION=$DATA_STATUS"
+  echo "ROLLBACK=$ROLLBACK_STATUS"
+  echo "APK_SHA256=$(sha256sum "$APK_PATH" | awk '{print $1}')"
+  echo "UTC=$(date -u +%FT%TZ)"
+} > "$TEST_DIR/UPGRADE_STATUS.txt"
 
-  if [ -n "$PREVIOUS_TAG" ]; then
-    {
-      echo "STATUS=PASS"
-      echo "SOURCE_TAG=$PREVIOUS_TAG"
-      echo "INSTALLATION=PASS"
-      echo "DATA_PRESERVATION=PASS"
-    } > "$TEST_DIR/UPGRADE_STATUS.txt"
+python3 - "$TEST_DIR/UPGRADE_STATUS.txt" "$TEST_DIR/upgrade-recovery-report.json" <<'PY'
+import json
+import sys
+from pathlib import Path
 
-    echo "- Upgrade source: $PREVIOUS_TAG"
-    echo "- Upgrade installation: PASS"
-    echo "- Data preservation: PASS"
-    echo "- Upgrade test: PASS"
-  else
-    {
-      echo "STATUS=NOT_RUN"
-      echo "REASON=NO_PREVIOUS_RELEASE"
-      echo "INSTALLATION=NOT_RUN"
-      echo "DATA_PRESERVATION=NOT_RUN"
-    } > "$TEST_DIR/UPGRADE_STATUS.txt"
+source = Path(sys.argv[1])
+target = Path(sys.argv[2])
+values = {}
+for line in source.read_text(encoding="utf-8").splitlines():
+    if "=" in line:
+        key, value = line.split("=", 1)
+        values[key] = value
+target.write_text(json.dumps(values, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+PY
 
-    echo "- Previous release: unavailable"
-    echo "- Upgrade test: NOT RUN"
-  fi
-} >> "$GITHUB_STEP_SUMMARY"
+{
+  echo "# MONOLITH Upgrade and Recovery Evidence"
+  echo
+  echo "- Status: PASS"
+  echo "- Previous release: ${PREVIOUS_TAG:-not applicable}"
+  echo "- Previous versionCode: ${OLD_VERSION:-not applicable}"
+  echo "- Candidate versionCode: $NEW_VERSION"
+  echo "- Update data preservation: $DATA_STATUS"
+  echo "- Rollback and data preservation: $ROLLBACK_STATUS"
+  echo "- Candidate re-application: $INSTALL_STATUS"
+  echo "- APK SHA-256: $(sha256sum "$APK_PATH" | awk '{print $1}')"
+} > "$TEST_DIR/upgrade-recovery-report.md"
 
-UPGRADE_STATUS="$(sed -n 's/^STATUS=//p' "$TEST_DIR/UPGRADE_STATUS.txt")"
-echo "=== ANDROID INSTALLATION AND LAUNCH: PASS | UPGRADE: $UPGRADE_STATUS ==="
+echo "=== MONOLITH VALIDATION PASS | UPDATE=$DATA_STATUS | ROLLBACK=$ROLLBACK_STATUS ==="
