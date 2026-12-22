@@ -726,3 +726,27 @@ Consequences:
 - Do not instruct the owner to uninstall or clear application data as a workaround. Preserve the installed state until a deliberate data-recovery decision is made.
 - Historical PR APKs used temporary CI signers and are not production predecessors. The current workflow no longer generates those temporary signing keys: validation uses the Android Gradle Plugin's standard debug signing configuration, and PR/manual artifacts contain evidence only. Only production APKs that pass the full release gate are packaged for distribution.
 
+
+
+## 28. Release Pipeline Source Snapshot — 2026-12-22
+
+The following source blobs were fetched directly from the active PR branch after the release-pipeline corrections:
+
+| File | Verified blob SHA-1 |
+|---|---|
+| `app/build.gradle` | `d4c610dee46eb9f30008801c301d2977e13b757d` |
+| `.github/workflows/build.yml` | `080855c3d6a77915076c86e7c1549e29d76db125` |
+| `.github/scripts/android-validation.sh` | `f66649163c6bd4b7c315a0a291c39486d24f8074` |
+| `tools/maqis/maqis.py` | `56c456f4148add92fdce6b0233d9b57d1c31879e` |
+| `tools/maqis/test_maqis.py` | `0071552ee29926d1ac31fa7c25bd2fc611251ec1` |
+
+Current design boundaries:
+- Production signing has no dummy-keystore fallback and fails configuration if the production keystore, password, or alias is missing.
+- Debug validation uses the Android Gradle Plugin's normal debug signing configuration; it does not generate a random temporary keystore.
+- PR/manual validation identity is fixed and explicitly non-distributable; its APK is not copied into downloadable artifacts.
+- The validation script has no fallback to a prior workflow-run APK or synthetic predecessor.
+- Production release identity remains allocated by the serialized, permanently reserved version-code ledger.
+- A production release requires clean-install and launch verification, not an existing predecessor APK.
+- Direct-upgrade testing remains separate and can only use actual published production releases.
+
+These source hashes are checkpoints, not proof that the current CI or production release has passed. Replace them whenever the corresponding file changes.
