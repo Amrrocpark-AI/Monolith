@@ -207,11 +207,11 @@ class MAQISTests(unittest.TestCase):
             "RELEASE_READY=false " "JOB_STATUS: ${{ job.status }} " '[ "${JOB_STATUS:-failure}" = "success" ] '
             "# Preserve every APK that completed structural validation in the run artifact. "
             "APK_INCLUDED=false " 'if [ -n "${VALIDATED_APK_SHA256:-}" ]; then '
-            'if [ "$RELEASE_READY" = "true" ]; then '
             'cp "$APK_PATH" "$BUNDLE/$APK_FILE_NAME" '
             "APK_CHANGED_AFTER_STRUCTURAL_VALIDATION " "PACKAGED_APK_CHECKSUM_MISMATCH "
             "PACKAGED_APK_SHA256 "
             "APK_SIZE_BYTES "
+            'if [ "$RELEASE_READY" = "true" ]; then '
             "ZIP_SHA256SUMS.txt "
             "sha256sum --check ZIP_SHA256SUMS.txt "
             'unzip -Z1 "$ZIP_NAME" | grep -Fxq "ZIP_SHA256SUMS.txt" '
