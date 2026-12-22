@@ -328,6 +328,12 @@ jobs:
 
           printf '%s\n' "KEYSTORE_FILE=$KEYSTORE" >> "$GITHUB_ENV"
 
+      - name: Validate repository shell script syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n .github/scripts/android-validation.sh
+
       - name: Run unit tests, lint and clean build
         shell: bash
         run: |
