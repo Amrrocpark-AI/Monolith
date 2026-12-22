@@ -180,7 +180,7 @@ File:
 .github/workflows/build.yml
 
 Latest inspected file SHA:
-a11a543a642b3ebc98015f1e60113008416c254a
+6a2660f829ed07936ff880b228c06aae0cf27278
 
 Direct link:
 https://github.com/Amrrocpark-AI/Monolith/blob/main/.github/workflows/build.yml
@@ -540,54 +540,51 @@ Any earlier reference in Sections 19 or 20 to a "first green build", "first trus
 This is a permanent architectural requirement. It records the intended invariant; it does not claim that the current workflow already satisfies every item or that all upgrade paths have already passed testing. The actual repository configuration and build evidence must be checked before declaring implementation complete.
 
 
-## 22. Release Version Identity and Allocation — Authoritative Implementation Policy (2026-12-22)
+## 22. Build-Owned Release Identity and Monotonic Allocation — Authoritative Policy
 
-This section supersedes any earlier proposal that automatically increments the public version label's minor component on every release.
+The build system is the sole owner of Android release identity. No person, branch, workflow file, or manually edited version file chooses a starting number, ending number, or next number.
 
-### Two independent version dimensions
+### Generated identity
 
-- `VERSION` is the explicit human-facing Android `versionName`. It is selected intentionally by the project and is not mathematically coupled to the build count. The Android platform treats it as a display string; it does not decide whether an APK can update another APK.
-- `VERSION_CODE` is the Android update-order integer. Every production APK that may be installed over an existing MONOLITH installation must have a strictly greater code than every earlier production APK in the same signing/application lineage.
-- GitHub Actions run number and run ID are provenance metadata only. They are not used as the public version label or as the version-code allocator.
-- The release tag is a unique build identity: `v<versionName>-build.<versionCode>`. CI reserves this tag against the exact source commit before compiling or signing. This permits multiple successive builds to keep the same user-facing label while each APK remains uniquely traceable.
+- Production `versionCode` is allocated automatically by the serialized production allocator.
+- Production `versionName` is generated from that allocation as `MONOLITH-<versionCode>`; it is never manually supplied or fixed in Gradle.
+- GitHub Actions run number and run ID are provenance fields only. They are never used as Android version numbers.
+- PR/manual validation builds use a clearly separate ephemeral CI identity and are not distributable production APKs.
+- The repository must not contain active `VERSION` or `VERSION_CODE` input files.
 
-### Version-code high-water mark
+### Non-reuse and concurrency
 
-- The highest previously observed production-signed APK before this change was built by workflow run `51049904909` (run number 2766), commit `014634f026bdfe4a4ab9a3097692963c21fee810`.
-- Its artifact metadata reports `applicationId=com.monolith`, `versionName=2.8`, and `versionCode=2766`.
-- Its APK signature evidence reports production certificate SHA-256 `c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6`, matching the previously recorded production certificate.
-- That build failed runtime/upgrade validation. It is not an approved release, but its APK was signed with the production identity and could be installable; therefore it still matters for preventing a future version-code downgrade.
-- `VERSION_CODE` is initialized to `2767`, strictly above the highest observed production-signed APK. This is a conservative high-water mark based on inspected artifact evidence, not a claim that run 2766 was a successful release.
+- Before compiling a production APK, the allocator reserves a unique tag `monolith-release-code-<versionCode>`.
+- Allocation is serialized through one GitHub Actions concurrency group. Each successful reservation is permanent, including when later build, test, or publication stages fail.
+- The next identity is greater than every reserved identity and every published production identity.
+- The allocator fails closed on malformed historical provenance, duplicate identities, missing source history, or exhaustion of Android's supported version-code range.
+- The reservation-tag namespace must be protected by a GitHub repository ruleset that blocks tag updates and deletions. Without that external protection, repository administrators could erase allocation evidence; therefore global non-reuse is not fully guaranteed until the ruleset is configured and verified.
+- Production compilation may run concurrently after each independent identity has been reserved. Builds do not depend on another build finishing or on the user downloading an earlier APK.
 
-### Allocation and publication rules
+### One-time migration from historical project evidence
 
-1. The public label is read exactly from `VERSION`; CI must not invent a minor-version bump.
-2. The initial version-code floor is read from `VERSION_CODE`.
-3. Before each production build, CI enumerates published, non-draft, non-prerelease releases containing `app-release.apk`, validates every release's `BUILD-PROVENANCE.txt`, and selects a code greater than the highest recorded release code and the repository floor.
-4. Missing or malformed provenance on any historical official release is a hard failure. CI must not silently guess a previous code or fall back to the GitHub run number.
-5. Before compilation, a dedicated least-privilege job reserves the allocated code by creating the exact build tag on the source commit. The reservation tag is the allocation record; the workflow never moves or deletes it. To make this guarantee resistant to repository administrators or other writers deleting tags, a GitHub tag ruleset must protect the `v*-build.*` pattern against updates and deletions. The ruleset is an external repository setting and is not yet configured by this code change.
-6. Production version-allocation jobs and release-publication jobs each use a separate bounded `queue: max` concurrency group (100 pending jobs per group). PR validation is isolated by PR number and superseded PR runs are cancelled. Production builds may compile concurrently after unique tags have been reserved.
-7. The reserved tag must point to the exact source commit before publication. The publish job verifies that binding and rejects an existing GitHub Release with the same tag.
-8. APK metadata must exactly match the expected `VERSION` and allocated `VERSION_CODE` before the artifact can be published.
-9. Each release uses unique APK/ZIP asset names containing both version dimensions, includes checksums and provenance, and is published only after all required verification gates pass.
-10. A failed or unvalidated production-signed APK still consumes its version code because its reservation tag remains. Never reuse a code simply because a prior build failed CI.
-11. A new public version label is a deliberate product/release decision. Reusing the same label across builds is permitted because the build-specific tag and Android version code remain unique.
+- The initial ledger migration derives the previously consumed production identity from the last historical `VERSION_CODE` record in Git history.
+- The previous value is interpreted only as historical evidence of the last consumed code; the next code is generated by the allocator.
+- After migration, no active build reads either legacy version file. The immutable reservation tags and validated production provenance become the audit trail.
+- Historical release tags with unrelated naming and GitHub run numbers are not reinterpreted as Android version numbers.
 
-### Verification boundary
+### Production acceptance gate
 
-- This note records the implemented policy and the inspected legacy high-water-mark evidence.
-- It does not declare the new workflow fully verified. The PR must pass only applicable release-pipeline checks: workflow syntax validation, unit/lint/build checks, MAQIS, release-signature and APK metadata checks, clean installation, in-place upgrade, and data-preservation validation. The already-working cloth flag engine is outside this release-pipeline scope: do not add, run, or require flag-engine tests, country-count checks, SVG-rendering checks, or animation/motion checks.
-- The observed signing fingerprint is evidence for the inspected artifacts only. Later production artifacts must continue to be checked against it.
+- Production APKs must preserve `applicationId=com.monolith` and the approved production signing certificate.
+- The APK's embedded version metadata must exactly match the allocator output.
+- A production run must perform a real in-place upgrade over a compatible earlier production-signed APK using `adb install -r`, then verify launch and preservation of app-private data.
+- If no genuine predecessor is available, the production release fails closed. A clean install must never be reported as an upgrade.
+- PR/manual debug validation may pass its own clean-install and test checks, but its artifact must not contain a downloadable APK or be presented as production-update evidence.
+- A candidate with a lower or equal code is rejected; any higher code is eligible regardless of the numerical gap, subject to package identity, signer compatibility, Android constraints, and application data-migration support.
+- Android limits `versionCode` to the supported positive integer range; the sequence is continuous within that platform limit, not mathematically infinite.
 
+### Evidence and status discipline
 
-### Upgrade predecessor selection
-
-- When a published production release exists, the emulator upgrade test uses its APK.
-- Before the first published release, the test may use the newest prior main-branch push artifact produced by this exact workflow, provided it contains the release APK, its metadata/signature evidence, and a valid SHA-256 checksum manifest.
-- This predecessor selection intentionally does not require the prior workflow run to have been green. A failed CI run can still have produced a production-signed APK that users may have installed; the actual package manager install/upgrade test determines compatibility.
-- Pull-request Debug APKs and temporary CI signatures are never eligible predecessors.
-- If no prior production APK exists, the first installation is tested as a clean install and the upgrade case is recorded as not applicable; do not fabricate a predecessor from the candidate source itself.
-
+- Every production artifact records source commit, allocator reservation tag, run identity, application ID, generated version identity, APK SHA-256, signing-certificate fingerprint, build variant, and validation results.
+- A green clean-install result does not prove upgrade compatibility.
+- A successful APK build does not prove publication, installability, or data preservation.
+- No release is called verified until all required gates actually execute and pass.
+- The existing cloth flag engine remains outside this work: do not alter it or add, run, or require flag-engine tests.
 
 ## 23. Cloth Flag Engine — Permanent No-Test Boundary (2026-12-22)
 
@@ -609,7 +606,7 @@ Android's official documentation establishes the following update conditions:
 - **Application identity:** an update must retain the same application ID. Changing `applicationId` makes Android/Google Play treat the package as a different application.
 - **Signing identity:** an update must be signed by the same accepted signing identity, or by a valid Android-supported signing-certificate rotation lineage. A different unrelated certificate is not an update-compatible replacement.
 - **Version ordering:** the candidate APK must have a `versionCode` greater than the installed APK's `versionCode`. Android blocks a lower code as a downgrade. Equal codes are not a valid new release progression.
-- **Human-readable label:** `versionName` is descriptive metadata; it does not control Android's update-order decision.
+- **Human-readable label:** `versionName` is descriptive metadata generated by the build allocator; it does not control Android's update-order decision.
 - **Direct transition:** Android does not require the user to install every intermediate version. The new APK can be installed directly over an older compatible installation when the identity, signer lineage, and version-order conditions are satisfied.
 
 Official Android references:
@@ -622,8 +619,8 @@ Official Android references:
 1. A user may update directly from **any previously published official MONOLITH production APK** that belongs to the same `com.monolith` application and accepted production signing lineage, subject only to the documented Android OS compatibility and the application's explicitly supported data-migration range.
 2. The installed APK does **not** have to be the newest build, the latest successful CI run, the latest published release, or a specially designated baseline.
 3. No intermediate MONOLITH versions are required. The update must be in-place; uninstall/reinstall is not an acceptable substitute.
-4. Every new official production APK must have a globally higher `versionCode` than every earlier official production APK in that application/signing lineage. The allocator must not reset across branches, workflow changes, release labels, failed builds, or CI run-number changes.
-5. `versionName` may remain unchanged across multiple builds or change according to an explicit product decision. It must never be used as a substitute for `versionCode`.
+4. Every new official production APK must have a globally higher `versionCode` than every previously consumed production identity in that application/signing lineage. The allocator must not reset across branches, workflow changes, failed builds, or CI run-number changes.
+5. `versionName` is generated automatically from the allocated production identity. No manually selected or fixed version label is permitted. It must never be used as a substitute for `versionCode`.
 6. Debug APKs, pull-request APKs, temporary CI signing identities, and unrelated package identities are not valid production upgrade predecessors.
 7. The production signing key must remain stable, or any rotation must follow Android's supported signing-lineage process. A keystore/certificate mismatch must fail the upgrade gate rather than being hidden by uninstalling the old app.
 8. Application data compatibility is a separate MONOLITH responsibility: database, preferences, files, and other persisted state must migrate directly from every still-supported historical production schema to the candidate schema. Android's package manager accepting an APK update does not by itself prove that MONOLITH's data migration is correct.
@@ -650,7 +647,7 @@ This is a concrete improvement over latest-only predecessor selection, but it do
 
 - **Architecture rule:** adopted for MONOLITH.
 - **Official Android basis:** documented above.
-- **Current code compliance:** partial; predecessor selection is currently latest-only.
+- **Current code compliance:** pending the build-owned allocator and release-gate changes described in Section 22.
 - **End-to-end proof:** not yet established.
 - **Main branch:** unchanged by this decision until the associated PR is merged.
 
@@ -658,7 +655,7 @@ This is a concrete improvement over latest-only predecessor selection, but it do
 
 ## 25. GitHub Actions Run Artifacts — Build-to-Build Upgrade Experiments (2026-12-22)
 
-This section defines the distinction between a GitHub Actions workflow run and the Android application version. It is an operational rule for inspecting and testing artifacts; it does not redefine Android release numbering.
+This section defines the distinction between a GitHub Actions workflow run and the Android application version. It is an operational rule for inspecting and testing artifacts; it does not redefine the build-owned allocator in Section 22.
 
 ### Run identity is not application version identity
 
@@ -686,3 +683,23 @@ When discussing GitHub Actions build history, always keep these separate:
 4. **Upgrade experiment:** an explicitly selected predecessor APK and a later compatible candidate APK installed in place, with data preservation verified.
 
 This note records the intended interpretation and test discipline. It does not claim that any unperformed artifact-to-artifact upgrade has passed.
+
+## 26. Build-Owned Release Identity — Implementation Gate
+
+Section 22 is the active release-numbering authority. Legacy version files are removed from the active tree. The historical value is consulted only through Git history during the one-time migration and is then represented by a permanent allocation reservation.
+
+A production build is not allowed to proceed without:
+- a unique serialized allocation;
+- a reservation tag created before compilation;
+- the generated version identity injected into Gradle;
+- a verified production signing certificate;
+- APK metadata and checksum verification;
+- a real predecessor APK installed and updated in place;
+- a successful app launch and private-data preservation check.
+
+PR/manual validation APKs are not distributed as downloadable artifacts. Their successful clean-install result is not an upgrade result.
+
+The allocator reservation namespace must be protected by a repository ruleset that prevents tag updates and deletions. The ruleset is an external GitHub repository setting and must be independently verified before claiming a mathematically durable no-reuse guarantee.
+
+The current release-pipeline change is not considered complete until the workflow, MAQIS, Android instrumentation tests, APK metadata/signature checks, production in-place upgrade test, and preservation evidence all pass. Do not test or modify the functioning cloth flag engine.
+
