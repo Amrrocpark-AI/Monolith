@@ -180,7 +180,7 @@ File:
 .github/workflows/build.yml
 
 Latest inspected file SHA:
-820196a985e00d52c4035d69627afa191201b81f
+85823c56d00608adbcb0a09f54037fe4cba40a65
 
 Direct link:
 https://github.com/Amrrocpark-AI/Monolith/blob/main/.github/workflows/build.yml
@@ -737,8 +737,8 @@ The following source blobs were fetched directly from the active PR branch after
 | `app/build.gradle` | `d4c610dee46eb9f30008801c301d2977e13b757d` |
 | `.github/workflows/build.yml` | `080855c3d6a77915076c86e7c1549e29d76db125` |
 | `.github/scripts/android-validation.sh` | `f66649163c6bd4b7c315a0a291c39486d24f8074` |
-| `tools/maqis/maqis.py` | `5c3dd070a560bfa62339bce90c521efca392a241` |
-| `tools/maqis/test_maqis.py` | `c9c842092fb8b329c152df15594cdfb4a6789226` |
+| `tools/maqis/maqis.py` | `3c125b1c15df688bcbed0d9ccf458c4b7eb7cfcd` |
+| `tools/maqis/test_maqis.py` | `b236c4b486f10ab6e8661d5267479b923c86d7ab` |
 
 Current design boundaries:
 - Production signing has no dummy-keystore fallback and fails configuration if the production keystore, password, or alias is missing.
