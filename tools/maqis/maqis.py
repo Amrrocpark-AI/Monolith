@@ -434,12 +434,13 @@ def check_release_version_architecture():
     required = {
         "serialized allocator": "monolith-production-version-allocation",
         "unique reservation namespace": "monolith-release-code-",
-        "historical one-time migration": "git log -1 --format=%H -- VERSION_CODE",
+        "historical one-time migration": "git log --all --format=%H -- VERSION_CODE | while",
         "generated production label": 'VERSION_NAME="MONOLITH-$VERSION_CODE"',
         "non-production CI label": 'VERSION_NAME="MONOLITH-CI-$VERSION_CODE"',
         "release predecessor fail-closed gate": "PRODUCTION_UPGRADE_PREDECESSOR_UNAVAILABLE",
         "Gradle allocator input": "MONOLITH_VERSION_CODE",
         "Gradle generated label input": "MONOLITH_VERSION_NAME",
+        "debug APK distribution guard": 'if [ "$IS_RELEASE_RUN" = "true" ] && [ -s "$APK_PATH" ]; then',
     }
 
     missing = [
