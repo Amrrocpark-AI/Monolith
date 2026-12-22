@@ -446,6 +446,8 @@ def check_release_version_architecture():
         "release-only artifact packaging condition": 'if [ "$RELEASE_READY" = "true" ]; then',
         "validation artifact APK inclusion marker": "VALIDATION_APK_INCLUDED=YES",
         "validation artifact APK inclusion state": "APK_INCLUDED=false",
+        "staged APK checksum verification": "PACKAGED_APK_CHECKSUM_MISMATCH",
+        "staged APK digest evidence": "PACKAGED_APK_SHA256",
         "non-distributable validation artifact marker": "DISTRIBUTABLE_APK=NO",
     }
 
@@ -478,6 +480,10 @@ def check_release_version_architecture():
             forbidden.append("validated APK is not copied into the run artifact")
         if "APK_CHANGED_BEFORE_ARTIFACT_PACKAGING" not in apk_pack_block:
             forbidden.append("validation APK checksum is not rechecked before packaging")
+        if "PACKAGED_APK_CHECKSUM_MISMATCH" not in apk_pack_block:
+            forbidden.append("staged artifact APK checksum is not verified")
+        if "APK_SIZE_BYTES" not in apk_pack_block:
+            forbidden.append("staged APK size is not recorded in artifact evidence")
     if re.search(r'versionName\s+["\']2\.8["\']', gradle_text):
         forbidden.append("fixed versionName remains in Gradle")
     if 'file("${rootDir}/VERSION")' in gradle_text or 'file("${rootDir}/VERSION_CODE")' in gradle_text:
