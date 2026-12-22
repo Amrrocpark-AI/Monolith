@@ -488,7 +488,7 @@ def check_release_version_architecture():
     ):
         forbidden.append("debug build type reuses production signing configuration")
 
-    pack_start = workflow_text.find("# Preserve every APK that passed APK validation")
+    pack_start = workflow_text.find("# Preserve every APK that completed structural validation in the run artifact.")
     pack_end = workflow_text.find('if [ "$RELEASE_READY" = "true" ]; then', pack_start)
     if pack_start < 0 or pack_end < 0:
         forbidden.append("validated APK preservation and separate distribution gate are missing")
