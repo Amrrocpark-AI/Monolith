@@ -448,6 +448,8 @@ def check_release_version_architecture():
         "opt-in upgrade compatibility tests": "RUN_UPGRADE_COMPATIBILITY_TESTS:-false",
         "clean install without predecessor": "no predecessor is required; upgrade compatibility testing is independent.",
         "release-only artifact packaging default": "RELEASE_READY=false",
+        "job-wide quality gates control distribution approval": 'JOB_STATUS: ${{ job.status }}',
+        "failed earlier gates block distribution approval": '[ "${JOB_STATUS:-failure}" = "success" ]',
         "release-only artifact packaging condition": 'if [ "$RELEASE_READY" = "true" ]; then',
         "validation artifact APK exclusion marker": "VALIDATION_APK_INCLUDED=NO",
         "staged APK checksum verification": "PACKAGED_APK_CHECKSUM_MISMATCH",
