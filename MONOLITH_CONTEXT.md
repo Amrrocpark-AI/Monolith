@@ -501,3 +501,40 @@ This note records the owner's release model and the required engineering sequenc
 - A matching package name or certificate fingerprint alone does not prove that a build passed MONOLITH's quality gates; authenticity, provenance, and build validation are separate checks.
 
 This section records the required official identity, authenticity, and baseline-lineage policy. It does not itself implement certificate pinning, alter signing configuration, or claim that counterfeit-build rejection has already been tested.
+
+## 21. One Continuous Application Lineage — Authoritative Rule (2026-12-22)
+
+This section is the authoritative correction to any wording in earlier notes that could imply separate numbered application identities or a special repository-level "first version" requirement.
+
+### One application, many successive builds
+
+- There is only one official MONOLITH Android application identity. Build numbers and version numbers describe the age/order of builds of that same application; they do not identify different applications, products, parents, or lineages.
+- All official production builds must descend from the same repository/application origin and preserve the same application identity and production signing lineage from the outset.
+- There is no special "version 1", "version 2", or "version 3" architecture. They are simply successive releases of one application: for example, builds 1 through 10 are ten ages of MONOLITH, not ten separate identities.
+- A user may choose any available, valid official production build as the build to install on a device. The repository must not require a specially designated first build or a previously installed release in order to produce a new valid production build.
+- If build 4 is installed, a later build 10 must be accepted by Android as an in-place update, provided the package identity and signing lineage are compatible and build 10 has a strictly higher `versionCode`. The same rule applies to any older-to-newer pair in the supported release sequence; it is not limited to a designated baseline.
+- Updating must not require uninstalling the older app, and required application data must be preserved.
+
+### Invariants for every official production build
+
+1. Stable `applicationId=com.monolith`.
+2. The same protected production signing identity, or a deliberately managed Android-supported signing-certificate rotation lineage.
+3. A strictly increasing, collision-free `versionCode` across official production builds. It must not reset when a branch, workflow, or release label changes.
+4. A clear, deterministic `versionName` for human-readable release identification. `versionName` is not a substitute for Android's update-order check; `versionCode` governs that ordering.
+5. The same official Release build/signing path and required release validation policy.
+6. Debug, instrumentation, and other test variants remain distinct from distributable official production APKs.
+7. Each production artifact has traceable provenance: source commit, workflow run, build identifiers, package/version metadata, APK SHA-256, signing-certificate fingerprint, variant, and validation outcome.
+
+### Build generation versus update installation
+
+- A new production build is generated from a newer source revision by the configured repository workflow. No artificial "second build" or dummy change is required.
+- Whether a particular repository event triggers that workflow is determined by the actual workflow triggers and path filters; do not assume every edit triggers it without checking.
+- Producing a build does not require an older APK to be installed anywhere. An older installation is needed only when testing the in-place upgrade behavior on a device or emulator.
+- A build number or GitHub Actions run number is traceability metadata unless the actual version configuration explicitly maps it to `versionCode`; never confuse it with `versionName` or application identity.
+- A successful update from any older official build to a newer one must be demonstrated by installation testing without uninstalling, with data-preservation checks. Do not claim every possible pair has been tested unless evidence covers those pairs or a justified compatibility test strategy.
+
+### Explicit correction to earlier wording
+
+Any earlier reference in Sections 19 or 20 to a "first green build", "first trusted baseline", or "original baseline installation" must be read only as a possible evidence/recovery checkpoint—not as a special application identity, mandatory starting version, or prerequisite for producing later builds. The user-selected installed build can be any valid official production build. All official builds belong to the same continuous application lineage.
+
+This is a permanent architectural requirement. It records the intended invariant; it does not claim that the current workflow already satisfies every item or that all upgrade paths have already passed testing. The actual repository configuration and build evidence must be checked before declaring implementation complete.
