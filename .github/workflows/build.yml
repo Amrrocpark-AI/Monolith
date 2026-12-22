@@ -852,6 +852,12 @@ jobs:
             echo "R8_STATUS=NOT_DISTRIBUTABLE" > "$BUNDLE/evidence/r8-evidence-summary.txt"
           fi
 
+      - name: Remove production signing material
+        if: always() && env.IS_RELEASE_RUN == 'true'
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP/monolith-production-signing.p12"
+
       - name: Upload APK and complete evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
