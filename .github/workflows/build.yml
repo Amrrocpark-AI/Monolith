@@ -671,6 +671,7 @@ jobs:
           fi
 
       - name: Generate APK provenance attestation
+        id: release-attestation
         if: success() && env.IS_RELEASE_RUN == 'true'
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
@@ -679,18 +680,51 @@ jobs:
       - name: Prepare validation artifact
         if: always()
         shell: bash
+        env:
+          VALIDATED_APK_SHA256: ${{ steps.apk-validation.outputs.sha256 }}
+          ATTESTATION_OUTCOME: ${{ steps.release-attestation.outcome }}
         run: |
           set -euo pipefail
 
           BUNDLE="$RUNNER_TEMP/monolith-artifact"
           mkdir -p "$BUNDLE/evidence"
 
-          if [ "$IS_RELEASE_RUN" = "true" ] && [ -s "$APK_PATH" ]; then
+          RELEASE_READY=false
+          if [ "$IS_RELEASE_RUN" = "true" ] && \
+             [ -n "${VALIDATED_APK_SHA256:-}" ] && \
+             [ "${ATTESTATION_OUTCOME:-}" = "success" ] && \
+             [ -s "$APK_PATH" ] && \
+             [ -s "$TEST_DIR/UPGRADE_STATUS.txt" ] && \
+             grep -qx "STATUS=PASS" "$TEST_DIR/UPGRADE_STATUS.txt" && \
+             [ -s "app/build/outputs/mapping/release/mapping.txt" ]; then
+            RELEASE_READY=true
+          fi
+
+          if [ "$IS_RELEASE_RUN" = "true" ] && \
+             [ -n "${VALIDATED_APK_SHA256:-}" ] && \
+             [ "${ATTESTATION_OUTCOME:-}" = "success" ] && \
+             [ -s "$TEST_DIR/UPGRADE_STATUS.txt" ] && \
+             grep -qx "STATUS=PASS" "$TEST_DIR/UPGRADE_STATUS.txt" && \
+             [ ! -s "app/build/outputs/mapping/release/mapping.txt" ]; then
+            echo "::error::R8_MAPPING_REQUIRED_FOR_DISTRIBUTION"
+            exit 1
+          fi
+
+          if [ "$RELEASE_READY" = "true" ]; then
+            ACTUAL_APK_SHA256="$(sha256sum "$APK_PATH" | awk '{print $1}')"
+            if [ "$ACTUAL_APK_SHA256" != "$VALIDATED_APK_SHA256" ]; then
+              echo "::error::APK_CHANGED_BEFORE_ARTIFACT_PACKAGING"
+              exit 1
+            fi
             cp "$APK_PATH" "$BUNDLE/$APK_FILE_NAME"
             (
               cd "$BUNDLE"
               sha256sum "$APK_FILE_NAME" > SHA256SUMS.txt
             )
+            echo "DISTRIBUTABLE_APK=YES" > "$BUNDLE/evidence/distribution-gate.txt"
+          else
+            echo "DISTRIBUTABLE_APK=NO" > "$BUNDLE/evidence/distribution-gate.txt"
+            echo "Reason: one or more production validation gates did not pass." >> "$BUNDLE/evidence/distribution-gate.txt"
           fi
 
           if [ -d "$TEST_DIR" ]; then
@@ -706,16 +740,8 @@ jobs:
             fi
           done
 
-          if [ "$IS_RELEASE_RUN" = "true" ]; then
+          if [ "$RELEASE_READY" = "true" ]; then
             MAPPING_DIR="app/build/outputs/mapping/release"
-
-            if [ ! -s "$MAPPING_DIR/mapping.txt" ]; then
-              echo "R8_STATUS=FAIL" \
-                > "$BUNDLE/evidence/r8-evidence-summary.txt"
-              echo "::error::R8_MAPPING_FILE_MISSING"
-              exit 1
-            fi
-
             mkdir -p "$BUNDLE/evidence/r8-mapping"
             cp -a "$MAPPING_DIR/." \
               "$BUNDLE/evidence/r8-mapping/"
@@ -728,6 +754,8 @@ jobs:
               echo "COMMIT=$GITHUB_SHA"
               echo "UTC=$(date -u +%FT%TZ)"
             } > "$BUNDLE/evidence/r8-evidence-summary.txt"
+          else
+            echo "R8_STATUS=NOT_DISTRIBUTABLE" > "$BUNDLE/evidence/r8-evidence-summary.txt"
           fi
 
       - name: Upload APK and complete evidence
