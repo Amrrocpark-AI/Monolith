@@ -370,7 +370,6 @@ echo "=== ANDROID INSTALLATION AND LAUNCH: PASS | UPGRADE: $UPGRADE_STATUS ==="
     mkdir -p "$CANDIDATE_DIR"
     if gh run download "$RUN_ID" \
         --repo "$GITHUB_REPOSITORY" \
-        --name "monolith-validation-$RUN_ID-1" \
         --dir "$CANDIDATE_DIR" >/dev/null 2>&1 && \
        [ -s "$CANDIDATE_DIR/app-release.apk" ]; then
       OLD_APK="$CANDIDATE_DIR/app-release.apk"
