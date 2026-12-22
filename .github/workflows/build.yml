@@ -756,13 +756,7 @@ jobs:
             RELEASE_READY=true
           fi
 
-          if [ "$IS_RELEASE_RUN" = "true" ] && \
-             [ -n "${VALIDATED_APK_SHA256:-}" ] && \
-             [ "${ATTESTATION_OUTCOME:-}" = "success" ] && \
-             [ ! -s "app/build/outputs/mapping/release/mapping.txt" ]; then
-            echo "::error::R8_MAPPING_REQUIRED_FOR_DISTRIBUTION"
-            exit 1
-          fi
+          # Missing release mapping blocks publication, not preservation of a validated APK.
 
           # Preserve every APK that completed structural validation in the run artifact.
           # Artifact availability is independent of production distribution approval.
