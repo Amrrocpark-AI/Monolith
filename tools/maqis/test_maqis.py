@@ -175,5 +175,68 @@ class MAQISTests(unittest.TestCase):
         self.assertEqual(data["counts"]["PASS"], 1)
 
 
+    def test_release_allocator_rejects_legacy_version_files(self):
+        self.write("VERSION", "legacy\\n")
+        self.write("app/build.gradle", "android {}")
+        self.write(".github/workflows/build.yml", "name: test")
+        self.write(".github/scripts/android-validation.sh", "set -e")
+        maqis.check_release_version_architecture()
+        self.assertEqual(self.results[0]["status"], "FAIL")
+        self.assertIn("VERSION", self.results[0]["evidence"][0])
+
+    def test_release_allocator_accepts_generated_identity_architecture(self):
+        self.write(
+            "app/build.gradle",
+            "MONOLITH_VERSION_CODE MONOLITH_VERSION_NAME "
+            "MONOLITH-VALIDATION "
+            "MONOLITH_RELEASE_SIGNING_CONFIGURATION_MISSING "
+            "MONOLITH_RELEASE_KEYSTORE_FILE_NOT_FOUND"
+        )
+        self.write(
+            ".github/workflows/build.yml",
+            "monolith-production-version-allocation "
+            "monolith-release-code- "
+            "GOVERNANCE_PROBE_UPDATE_UNBLOCKED "
+            "git log --all --format=%H -- VERSION_CODE | while "
+            "MONOLITH_VERSION_LEDGER_BOOTSTRAP: dynamic UTC calendar seed; no predecessor APK or run number. "
+            'INITIAL_CODE="$(date -u +%Y%m%d)" '
+            'VERSION_NAME="MONOLITH-$VERSION_CODE" '
+            'VERSION_NAME="MONOLITH-VALIDATION" '
+            "RELEASE_READY=false "
+            "# Downloadable APKs are created only for fully verified production releases. "
+            "APK_INCLUDED=false "
+            'if [ "$RELEASE_READY" = "true" ]; then '
+            'cp "$APK_PATH" "$BUNDLE/$APK_FILE_NAME" '
+            "PACKAGED_APK_CHECKSUM_MISMATCH "
+            "PACKAGED_APK_SHA256 "
+            "APK_SIZE_BYTES "
+            "ZIP_SHA256SUMS.txt "
+            "sha256sum --check ZIP_SHA256SUMS.txt "
+            'unzip -Z1 "$ZIP_NAME" | grep -Fxq "ZIP_SHA256SUMS.txt" '
+            'if [ "$APK_INCLUDED" = "true" ]; then '
+            "VALIDATION_APK_INCLUDED=NO "
+            "DISTRIBUTABLE_APK=NO "
+            'RUN_UPGRADE_COMPATIBILITY_TESTS: "false"'
+        )
+        self.write(
+            ".github/scripts/android-validation.sh",
+            "RUN_UPGRADE_COMPATIBILITY_TESTS:-false "
+            "no predecessor is required; upgrade compatibility testing is independent."
+        )
+        maqis.check_release_version_architecture()
+        self.assertEqual(self.results[0]["status"], "PASS")
+
+    def test_release_architecture_rejects_temporary_signing_and_predecessor_fallback(self):
+        self.write("app/build.gradle", "dummy.keystore")
+        self.write(".github/workflows/build.yml", "openssl rand MONOLITH Temporary CI")
+        self.write(".github/scripts/android-validation.sh", "gh run download previous-main-runs.tsv")
+        maqis.check_release_version_architecture()
+        self.assertEqual(self.results[0]["status"], "FAIL")
+        evidence = " ".join(self.results[0]["evidence"])
+        self.assertIn("dummy signing keystore fallback", evidence)
+        self.assertIn("previous-run artifact download", evidence)
+
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

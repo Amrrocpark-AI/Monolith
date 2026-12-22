@@ -402,6 +402,136 @@ def check_gradle_identity():
         )
 
 
+
+def check_release_version_architecture():
+    workflow = ROOT / ".github/workflows/build.yml"
+    gradle = ROOT / "app/build.gradle"
+    validation = ROOT / ".github/scripts/android-validation.sh"
+    legacy_files = [ROOT / "VERSION", ROOT / "VERSION_CODE"]
+
+    if any(path.exists() for path in legacy_files):
+        record(
+            "MAQIS-REL-001",
+            "FAIL",
+            "Manual version input files must not exist.",
+            [str(path.relative_to(ROOT)) for path in legacy_files if path.exists()]
+        )
+        return
+
+    try:
+        workflow_text = workflow.read_text(encoding="utf-8")
+        gradle_text = gradle.read_text(encoding="utf-8")
+        validation_text = validation.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        record(
+            "MAQIS-REL-001",
+            "BLOCKED",
+            "Release allocator sources could not be read.",
+            [str(exc)]
+        )
+        return
+
+    required = {
+        "serialized allocator": "monolith-production-version-allocation",
+        "unique reservation namespace": "monolith-release-code-",
+        "immutable tag behavioral protection probe": "GOVERNANCE_PROBE_UPDATE_UNBLOCKED",
+        "historical one-time migration": "git log --all --format=%H -- VERSION_CODE | while",
+        "dynamic empty-ledger bootstrap": "MONOLITH_VERSION_LEDGER_BOOTSTRAP: dynamic UTC calendar seed; no predecessor APK or run number.",
+        "generated production label": 'VERSION_NAME="MONOLITH-$VERSION_CODE"',
+        "fixed validation-only identity": 'VERSION_NAME="MONOLITH-VALIDATION"',
+        "Gradle allocator input": "MONOLITH_VERSION_CODE",
+        "Gradle generated label input": "MONOLITH_VERSION_NAME",
+        "release signing configuration guard": "MONOLITH_RELEASE_SIGNING_CONFIGURATION_MISSING",
+        "release keystore file guard": "MONOLITH_RELEASE_KEYSTORE_FILE_NOT_FOUND",
+        "opt-in upgrade compatibility tests": "RUN_UPGRADE_COMPATIBILITY_TESTS:-false",
+        "clean install without predecessor": "no predecessor is required; upgrade compatibility testing is independent.",
+        "release-only artifact packaging default": "RELEASE_READY=false",
+        "release-only artifact packaging condition": 'if [ "$RELEASE_READY" = "true" ]; then',
+        "validation artifact APK exclusion marker": "VALIDATION_APK_INCLUDED=NO",
+        "staged APK checksum verification": "PACKAGED_APK_CHECKSUM_MISMATCH",
+        "staged APK digest evidence": "PACKAGED_APK_SHA256",
+        "non-distributable validation artifact marker": "DISTRIBUTABLE_APK=NO",
+        "standalone ZIP checksum manifest": "ZIP_SHA256SUMS.txt",
+        "standalone ZIP checksum verification": "sha256sum --check ZIP_SHA256SUMS.txt",
+        "standalone ZIP includes its checksum manifest": 'unzip -Z1 "$ZIP_NAME" | grep -Fxq "ZIP_SHA256SUMS.txt"',
+    }
+
+    missing = [
+        name for name, token in required.items()
+        if token not in workflow_text + gradle_text + validation_text
+    ]
+
+    forbidden = []
+    forbidden_tokens = {
+        "temporary CI signing identity": "MONOLITH Temporary CI",
+        "random temporary keystore generation": "openssl rand",
+        "dummy signing keystore fallback": "dummy.keystore",
+        "synthetic predecessor controls": "force_self_seeded_baseline",
+        "manual predecessor version input": "baseline_version_code",
+        "previous-run APK fallback": "previous-main-runs.tsv",
+        "previous-run artifact download": "gh run download",
+        "temporary previous-run baseline": "main-run-",
+        "timestamp-based validation identity": 'VERSION_CODE="$(date -u +%s)"',
+        "legacy CI label as an APK identity": 'VERSION_NAME="MONOLITH-CI-$VERSION_CODE"',
+    }
+    for label, token in forbidden_tokens.items():
+        if token in workflow_text + gradle_text + validation_text:
+            forbidden.append(label)
+
+    build_types_match = re.search(r"buildTypes\s*\{(.*?)\n    \}", gradle_text, re.S)
+    if build_types_match and re.search(
+        r"debug\s*\{[^}]*signingConfig\s+signingConfigs\.release",
+        build_types_match.group(1),
+        re.S
+    ):
+        forbidden.append("debug build type reuses production signing configuration")
+
+    pack_start = workflow_text.find("# Downloadable APKs are created only for fully verified production releases.")
+    pack_end = workflow_text.find('if [ "$APK_INCLUDED" = "true" ]; then', pack_start)
+    if pack_start < 0 or pack_end < 0:
+        forbidden.append("production-only APK packaging boundary is missing")
+    else:
+        pack_block = workflow_text[pack_start:pack_end]
+        if 'if [ "$RELEASE_READY" = "true" ]; then' not in pack_block:
+            forbidden.append("APK packaging is not gated by production release readiness")
+        if 'cp "$APK_PATH" "$BUNDLE/$APK_FILE_NAME"' not in pack_block:
+            forbidden.append("verified production APK is not copied into release evidence")
+        if "APK_CHANGED_BEFORE_ARTIFACT_PACKAGING" in pack_block:
+            forbidden.append("obsolete validation-artifact APK packaging path remains")
+        if "PACKAGED_APK_CHECKSUM_MISMATCH" not in pack_block:
+            forbidden.append("packaged production APK checksum is not verified")
+        if "APK_SIZE_BYTES" not in pack_block:
+            forbidden.append("packaged production APK size is not recorded")
+
+    if re.search(r"versionName\s+['\"]2\.8['\"]", gradle_text):
+        forbidden.append("fixed versionName remains in Gradle")
+    if 'file("${rootDir}/VERSION")' in gradle_text or 'file("${rootDir}/VERSION_CODE")' in gradle_text:
+        forbidden.append("Gradle still reads a manual version file")
+    if re.search(r"validate_version_transition\s+[0-9]+\s+[0-9]+", validation_text):
+        forbidden.append("version-transition self-test uses fixed sample versions")
+
+    if missing or forbidden:
+        record(
+            "MAQIS-REL-001",
+            "FAIL",
+            "Build-owned release identity and artifact boundaries are incomplete.",
+            [*(f"Missing: {item}" for item in missing), *forbidden]
+        )
+    else:
+        record(
+            "MAQIS-REL-001",
+            "PASS",
+            "Production release identity, signing, and distribution boundaries are enforced.",
+            [
+                "No manual version input files",
+                "Serialized monotonic allocator",
+                "Production signing fails closed",
+                "Validation builds are non-distributable",
+                "No synthetic or previous-run predecessor APK fallback",
+                "Production APK packaging requires release readiness"
+            ]
+        )
+
 def write_reports():
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -461,6 +591,7 @@ def main():
         check_manifest,
         check_test_coverage_presence,
         check_gradle_identity,
+        check_release_version_architecture,
     ]
 
     for check in checks:
