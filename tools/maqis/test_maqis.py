@@ -204,7 +204,7 @@ class MAQISTests(unittest.TestCase):
             'INITIAL_CODE="$(date -u +%Y%m%d)" '
             'VERSION_NAME="MONOLITH-$VERSION_CODE" '
             'VERSION_NAME="MONOLITH-VALIDATION" '
-            "RELEASE_READY=false "
+            "RELEASE_READY=false " "JOB_STATUS: ${{ job.status }} " '[ "${JOB_STATUS:-failure}" = "success" ] '
             "# Preserve every APK that completed structural validation in the run artifact. "
             "APK_INCLUDED=false " 'if [ -n "${VALIDATED_APK_SHA256:-}" ]; then '
             'if [ "$RELEASE_READY" = "true" ]; then '
