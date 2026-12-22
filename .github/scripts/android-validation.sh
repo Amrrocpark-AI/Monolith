@@ -101,7 +101,7 @@ NEW_VERSION="$(
 )"
 
 NEW_VERSION_NAME="$(
-  sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p" \\
+  sed -n "s/.*versionName='\([^']*\)'.*/\1/p" \
     "$TEST_DIR/candidate-metadata.txt" | head -n 1
 )"
 
