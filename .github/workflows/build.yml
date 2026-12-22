@@ -123,6 +123,7 @@ jobs:
               exit 1
             fi
 
+            echo "::add-mask::$KEYSTORE_PASSWORD_SECRET"
             printf '%s\n' "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD_SECRET" >> "$GITHUB_ENV"
             printf '%s\n' "KEY_ALIAS=$KEY_ALIAS_SECRET" >> "$GITHUB_ENV"
 
@@ -142,6 +143,7 @@ jobs:
               -dname "CN=MONOLITH Temporary CI,O=MONOLITH,C=MA" \
               -noprompt
 
+            echo "::add-mask::$PASSWORD"
             printf '%s\n' "KEYSTORE_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
             printf '%s\n' "KEY_ALIAS=$ALIAS" >> "$GITHUB_ENV"
           fi
