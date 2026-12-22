@@ -475,13 +475,16 @@ def check_release_version_architecture():
         if token in workflow_text + gradle_text + validation_text:
             forbidden.append(label)
 
-    if "signingConfig signingConfigs.release" in re.search(
-        r"buildTypes\\s*\\{(.*?)\\n    \\}", gradle_text, re.S
-    ).group(1) if re.search(r"buildTypes\\s*\\{(.*?)\\n    \\}", gradle_text, re.S) else False:
+    build_types_match = re.search(r"buildTypes\\s*\\{(.*?)\\n    \\}", gradle_text, re.S)
+    if build_types_match and re.search(
+        r"debug\\s*\\{[^}]*signingConfig\\s+signingConfigs\\.release",
+        build_types_match.group(1),
+        re.S
+    ):
         forbidden.append("debug build type reuses production signing configuration")
 
     pack_start = workflow_text.find("# Downloadable APKs are created only for fully verified production releases.")
-    pack_end = workflow_text.find('if [ "$RELEASE_READY" = "true" ]; then', pack_start)
+    pack_end = workflow_text.find('if [ "$APK_INCLUDED" = "true" ]; then', pack_start)
     if pack_start < 0 or pack_end < 0:
         forbidden.append("production-only APK packaging boundary is missing")
     else:
@@ -497,7 +500,7 @@ def check_release_version_architecture():
         if "APK_SIZE_BYTES" not in pack_block:
             forbidden.append("packaged production APK size is not recorded")
 
-    if re.search(r'versionName\\s+["\\']2\\.8["\\']', gradle_text):
+    if re.search(r"versionName\\s+['\\"]2\\.8['\\"]", gradle_text):
         forbidden.append("fixed versionName remains in Gradle")
     if 'file("${rootDir}/VERSION")' in gradle_text or 'file("${rootDir}/VERSION_CODE")' in gradle_text:
         forbidden.append("Gradle still reads a manual version file")
