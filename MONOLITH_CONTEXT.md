@@ -329,3 +329,21 @@ Then determine the emulator startup root cause from evidence.
 Do not change emulator architecture, ABI configuration, or product code based on guesses.
 
 After resolving the environment issue, complete real installation and update testing, then proceed to the broader quality and stability system.
+
+## 16. Architecture-Wide Design Gate
+
+This is a mandatory engineering rule for every proposed feature, subsystem, workflow, and architectural change:
+
+- Never present a software idea as excellent, complete, production-ready, or safe before evaluating it from a comprehensive system-wide perspective.
+- Establish the full architectural picture before implementation: components, boundaries, dependencies, data flows, lifecycle states, failure modes, security implications, compatibility, performance, maintainability, operational behavior, and recovery paths.
+- Identify assumptions, edge cases, integration risks, and data-loss risks before introducing the design.
+- Do not introduce an insufficiently specified design and then conceal its structural weaknesses through a sequence of patches, exceptions, disabled checks, or environment changes.
+- Prefer correcting the root cause and improving the architecture over symptom-level workarounds.
+- Distinguish a deliberate diagnostic experiment from a permanent engineering solution; never describe the former as a completed fix.
+- Define acceptance criteria and the evidence required to prove correctness before implementation.
+- Validate the complete affected lifecycle with appropriate tests. A green CI result alone is not proof of product correctness, and a failed CI result alone is not proof of product failure.
+- Do not claim quality, completeness, safety, or success without directly verified evidence.
+- If the available evidence is insufficient to establish the design or root cause, stop and investigate rather than guessing or modifying unrelated components.
+
+This design gate applies to MONOLITH as a whole, not only to its release and upgrade pipeline.
+
