@@ -458,7 +458,7 @@ def check_release_version_architecture():
     if 'RUN_UPGRADE_COMPATIBILITY_TESTS: "false"' not in workflow_text:
         forbidden.append("normal APK build does not explicitly disable predecessor-dependent upgrade testing")
     release_gate = re.search(
-        r"RELEASE_READY=false(?P<gate>.*?)if \\[ \\"\\$RELEASE_READY\\" = \\"true\\" \\]; then",
+        r'RELEASE_READY=false(?P<gate>.*?)(?=if \\[ "$RELEASE_READY" = "true" \\]; then)',
         workflow_text,
         re.DOTALL
     )
