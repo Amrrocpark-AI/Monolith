@@ -114,12 +114,14 @@ if [ "$IS_RELEASE_RUN" = "true" ]; then
     echo "FORCED_SELF_SEEDED_BASELINE=true; published releases will not be used."
     PREVIOUS_TAG=""
   else
+    # Only a published production APK can be an upgrade predecessor.
+    # Historical debug-only releases and drafts must never be treated as
+    # production installations; when none exists, seed a baseline below.
     PREVIOUS_TAG="$(
-      gh release list \
-        --repo "$GITHUB_REPOSITORY" \
-        --limit 1 \
-        --json tagName \
-        --jq '.[0].tagName // empty'
+      gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+        --paginate \
+        --slurp \
+        --jq '[.[][] | select(.draft == false and .prerelease == false) | select(any(.assets[]; .name == "app-release.apk"))][0].tag_name // empty'
     )"
   fi
 
@@ -140,8 +142,6 @@ if [ -n "$PREVIOUS_TAG" ]; then
 
   if [ -s "$TEST_DIR/previous/app-release.apk" ]; then
     OLD_APK="$TEST_DIR/previous/app-release.apk"
-  elif [ -s "$TEST_DIR/previous/app-debug.apk" ]; then
-    OLD_APK="$TEST_DIR/previous/app-debug.apk"
   else
     echo "::error::PREVIOUS_RELEASE_APK_NOT_FOUND"
     exit 1
@@ -263,11 +263,15 @@ if [ -n "$OLD_APK" ]; then
       | tr -d ':' | tr '[:upper:]' '[:lower:]'
   )"
 
-  if [ -z "$OLD_CERT" ] || \
-     [ -z "$NEW_CERT" ] || \
-     [ "$OLD_CERT" != "$NEW_CERT" ]; then
-    echo "::error::UPGRADE_SIGNING_CERTIFICATE_MISMATCH"
+  if [ -z "$OLD_CERT" ] || [ -z "$NEW_CERT" ]; then
+    echo "::error::UPGRADE_SIGNING_CERTIFICATE_UNREADABLE"
     exit 1
+  fi
+
+  echo "Previous signer SHA-256: $OLD_CERT"
+  echo "Candidate signer SHA-256: $NEW_CERT"
+  if [ "$OLD_CERT" != "$NEW_CERT" ]; then
+    echo "Signer certificates differ; Android Package Manager will validate whether a legitimate signing lineage permits this update."
   fi
 
   echo "Installing previously published APK..."
@@ -294,8 +298,16 @@ if [ -n "$OLD_APK" ]; then
     exit 1
   }
   echo "Installing new APK over old installation..."
-  adb install -r "$APK_PATH" \
-    | tee "$TEST_DIR/update-install.txt"
+  if ! adb install -r "$APK_PATH" > "$TEST_DIR/update-install.txt" 2>&1; then
+    cat "$TEST_DIR/update-install.txt"
+    if grep -q "INSTALL_FAILED_UPDATE_INCOMPATIBLE" "$TEST_DIR/update-install.txt"; then
+      echo "::error::UPGRADE_SIGNING_CERTIFICATE_OR_LINEAGE_INCOMPATIBLE"
+    else
+      echo "::error::UPGRADE_INSTALL_FAILED"
+    fi
+    exit 1
+  fi
+  cat "$TEST_DIR/update-install.txt"
 else
   echo "No previous release: upgrade test NOT RUN."
   echo "Testing clean installation."
