@@ -450,7 +450,9 @@ if ! grep -E \
   exit 1
 fi
 
-adb logcat -d -b all > "$TEST_DIR/success-logcat.txt"
+# Inspect only the live MONOLITH process. A device-wide log scan can
+# misclassify unrelated Android system/vendor library warnings as app crashes.
+adb logcat -d -b all --pid="$PID" > "$TEST_DIR/success-logcat.txt"
 
 if grep -Ei \
   "FATAL EXCEPTION|UnsatisfiedLinkError|dlopen failed|cannot locate symbol" \
