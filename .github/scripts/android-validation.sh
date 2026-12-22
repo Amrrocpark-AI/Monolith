@@ -146,7 +146,7 @@ if [ -n "$PREVIOUS_TAG" ]; then
     echo "::error::PREVIOUS_RELEASE_APK_NOT_FOUND"
     exit 1
   fi
-elif [ "$IS_RELEASE_RUN" = "true" ]; then
+else
   BASELINE_VERSION="${BASELINE_VERSION_CODE:-$((NEW_VERSION - 1))}"
   if ! [[ "$BASELINE_VERSION" =~ ^[0-9]+$ ]] || \
      [ "$BASELINE_VERSION" -lt 1 ] || \
@@ -164,7 +164,13 @@ elif [ "$IS_RELEASE_RUN" = "true" ]; then
   cp "$APK_PATH" "$CANDIDATE_BACKUP"
 
   echo "Building predecessor APK with versionCode=$BASELINE_VERSION using the same source and signing identity..."
-  if ! gradle --no-daemon --stacktrace assembleRelease \
+  if [ "$IS_RELEASE_RUN" = "true" ]; then
+    BUILD_TASK="assembleRelease"
+  else
+    BUILD_TASK="assembleDebug"
+  fi
+
+  if ! gradle --no-daemon --stacktrace "$BUILD_TASK" \
       -PmonolithVersionCode="$BASELINE_VERSION" \
       > "$TEST_DIR/predecessor-build.log" 2>&1; then
     cat "$TEST_DIR/predecessor-build.log"
