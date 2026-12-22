@@ -199,7 +199,7 @@ class MAQISTests(unittest.TestCase):
             "GOVERNANCE_PROBE_UPDATE_UNBLOCKED "
             "git log --all --format=%H -- VERSION_CODE | while "
             "MONOLITH_VERSION_LEDGER_BOOTSTRAP: dynamic UTC calendar seed; no predecessor APK or run number. "
-            'INITIAL_CODE="$(date -u +%s)" '
+            'INITIAL_CODE="$(date -u +%Y%m%d)" '
             'VERSION_NAME="MONOLITH-$VERSION_CODE" '
             'VERSION_NAME="MONOLITH-VALIDATION" '
             "RELEASE_READY=false "
