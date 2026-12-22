@@ -118,6 +118,7 @@ if [ "$NEW_VERSION" != "$EXPECTED_VERSION_CODE" ]; then
 fi
 
 PREVIOUS_TAG=""
+PREVIOUS_RUN_ID=""
 OLD_APK=""
 
 if [ "$IS_RELEASE_RUN" = "true" ]; then
@@ -128,10 +129,36 @@ if [ -n "$PREVIOUS_TAG" ]; then
   mkdir -p "$TEST_DIR/previous"
   gh release download "$PREVIOUS_TAG" --repo "$GITHUB_REPOSITORY" --pattern "app-release.apk" --dir "$TEST_DIR/previous"
   OLD_APK="$TEST_DIR/previous/app-release.apk"
+else
+  # A failed CI run can still have produced a valid production-signed APK.
+  # Use only prior main-branch push artifacts from this exact workflow, never PR/debug artifacts.
+  PREVIOUS_RUNS="$TEST_DIR/previous-main-runs.tsv"
+  gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=main&event=push&per_page=100" --paginate \
+    --jq '.workflow_runs[] | select(.workflow_id == 402906766) | select(.id != (env.GITHUB_RUN_ID | tonumber)) | [.id, .run_attempt] | @tsv' \
+    > "$PREVIOUS_RUNS"
+
+  while IFS=$'\t' read -r RUN_ID RUN_ATTEMPT; do
+    [ -n "$RUN_ID" ] || continue
+    ARTIFACT_NAME="monolith-validation-$RUN_ID-$RUN_ATTEMPT"
+    ARTIFACT_DIR="$TEST_DIR/previous-artifact"
+    rm -rf "$ARTIFACT_DIR"
+    mkdir -p "$ARTIFACT_DIR"
+
+    if gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+      --name "$ARTIFACT_NAME" --dir "$ARTIFACT_DIR" >/dev/null 2>&1; then
+      if [ -s "$ARTIFACT_DIR/app-release.apk" ] && \
+         [ -s "$ARTIFACT_DIR/evidence/apk-signature.txt" ] && \
+         [ -s "$ARTIFACT_DIR/evidence/apk-badging.txt" ]; then
+        OLD_APK="$ARTIFACT_DIR/app-release.apk"
+        PREVIOUS_RUN_ID="$RUN_ID"
+        break
+      fi
+    fi
+  done < "$PREVIOUS_RUNS"
 fi
 
 if [ -z "$OLD_APK" ]; then
-  echo "No earlier production APK found; testing clean installation only."
+  echo "No earlier production APK artifact or published release is available; clean-install validation only."
 fi
 
 if [ -n "$OLD_APK" ]; then
@@ -343,11 +370,12 @@ fi
     {
       echo "STATUS=PASS"
       echo "SOURCE_TAG=${PREVIOUS_TAG:-NO_PREVIOUS_PRODUCTION_RELEASE}"
+      echo "SOURCE_RUN_ID=${PREVIOUS_RUN_ID:-NONE}"
       echo "INSTALLATION=PASS"
       echo "DATA_PRESERVATION=PASS"
     } > "$TEST_DIR/UPGRADE_STATUS.txt"
 
-    echo "- Upgrade source: ${PREVIOUS_TAG:-NO_PREVIOUS_PRODUCTION_RELEASE}"
+    echo "- Upgrade source: ${PREVIOUS_TAG:-main-run-${PREVIOUS_RUN_ID:-NONE}}"
     echo "- Upgrade installation: PASS"
     echo "- Data preservation: PASS"
     echo "- Upgrade test: PASS"
@@ -359,7 +387,7 @@ fi
       echo "DATA_PRESERVATION=NOT_RUN"
     } > "$TEST_DIR/UPGRADE_STATUS.txt"
 
-    echo "- Previous release: unavailable"
+    echo "- Previous production APK: unavailable"
     echo "- Upgrade test: NOT RUN"
   fi
 } >> "$GITHUB_STEP_SUMMARY"
