@@ -549,7 +549,7 @@ This section supersedes any earlier proposal that automatically increments the p
 - `VERSION` is the explicit human-facing Android `versionName`. It is selected intentionally by the project and is not mathematically coupled to the build count. The Android platform treats it as a display string; it does not decide whether an APK can update another APK.
 - `VERSION_CODE` is the Android update-order integer. Every production APK that may be installed over an existing MONOLITH installation must have a strictly greater code than every earlier production APK in the same signing/application lineage.
 - GitHub Actions run number and run ID are provenance metadata only. They are not used as the public version label or as the version-code allocator.
-- The release tag is a unique immutable build identity: `v<versionName>-build.<versionCode>`. This permits multiple successive builds to keep the same user-facing label when appropriate while each APK remains uniquely traceable.
+- The release tag is a unique build identity: `v<versionName>-build.<versionCode>`. CI reserves this tag against the exact source commit before compiling or signing. This permits multiple successive builds to keep the same user-facing label while each APK remains uniquely traceable.
 
 ### Version-code high-water mark
 
@@ -565,15 +565,25 @@ This section supersedes any earlier proposal that automatically increments the p
 2. The initial version-code floor is read from `VERSION_CODE`.
 3. Before each production build, CI enumerates published, non-draft, non-prerelease releases containing `app-release.apk`, validates every release's `BUILD-PROVENANCE.txt`, and selects a code greater than the highest recorded release code and the repository floor.
 4. Missing or malformed provenance on any historical official release is a hard failure. CI must not silently guess a previous code or fall back to the GitHub run number.
-5. Production workflow runs share one concurrency group and use the bounded `queue: max` policy. This serializes version allocation and publication; the queue limit is 100 pending runs. Queue saturation is a hard GitHub Actions limitation, not permission to allocate duplicate codes.
-6. The exact tag is checked before build publication and checked again before release creation. Git tag creation remains the final collision guard.
-7. APK metadata must exactly match the expected `VERSION` and allocated `VERSION_CODE` before the artifact can be published.
-8. Each release uses unique APK/ZIP asset names containing both version dimensions, includes checksums and provenance, and is published only after all required verification gates pass.
-9. A failed or unvalidated production-signed APK still consumes its version code in the lineage. Never reuse a code simply because a prior build failed CI.
-10. A new public version label is a deliberate product/release decision. Reusing the same label across builds is permitted because the build-specific tag and Android version code remain unique.
+5. Before compilation, a dedicated least-privilege job reserves the allocated code by creating the exact build tag on the source commit. The tag reservation is the durable allocation record. If compilation, signing, validation, or publication later fails, that code remains consumed and cannot be reused.
+6. Production workflow runs share one concurrency group and use the bounded `queue: max` policy. This serializes version allocation and publication; the queue limit is 100 pending runs. Queue saturation is a hard GitHub Actions limitation, not permission to allocate duplicate codes.
+7. The reserved tag must point to the exact source commit before publication. The publish job verifies that binding and rejects an existing GitHub Release with the same tag.
+8. APK metadata must exactly match the expected `VERSION` and allocated `VERSION_CODE` before the artifact can be published.
+9. Each release uses unique APK/ZIP asset names containing both version dimensions, includes checksums and provenance, and is published only after all required verification gates pass.
+10. A failed or unvalidated production-signed APK still consumes its version code because its reservation tag remains. Never reuse a code simply because a prior build failed CI.
+11. A new public version label is a deliberate product/release decision. Reusing the same label across builds is permitted because the build-specific tag and Android version code remain unique.
 
 ### Verification boundary
 
 - This note records the implemented policy and the inspected legacy high-water-mark evidence.
 - It does not declare the new workflow fully verified. The PR must pass workflow syntax validation, unit/lint/build checks, MAQIS, instrumentation, flag-engine tests, signature checks, clean installation, in-place upgrade, and data-preservation validation before merge or official publication.
 - The observed signing fingerprint is evidence for the inspected artifacts only. Later production artifacts must continue to be checked against it.
+
+
+### Upgrade predecessor selection
+
+- When a published production release exists, the emulator upgrade test uses its APK.
+- Before the first published release, the test may use the newest prior main-branch push artifact produced by this exact workflow, provided it contains the release APK, its metadata/signature evidence, and a valid SHA-256 checksum manifest.
+- This predecessor selection intentionally does not require the prior workflow run to have been green. A failed CI run can still have produced a production-signed APK that users may have installed; the actual package manager install/upgrade test determines compatibility.
+- Pull-request Debug APKs and temporary CI signatures are never eligible predecessors.
+- If no prior production APK exists, the first installation is tested as a clean install and the upgrade case is recorded as not applicable; do not fabricate a predecessor from the candidate source itself.
