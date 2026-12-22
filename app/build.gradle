@@ -4,6 +4,10 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+def releaseTaskRequested = gradle.startParameter.taskNames.any {
+    it.toLowerCase(Locale.ROOT).contains("release")
+}
+
 android {
     namespace 'com.monolith'
     compileSdk 36
@@ -15,9 +19,6 @@ android {
         targetSdk 34
         // Production identity must come from the serialized release allocator.
         // Validation builds use a non-distributable identity and never enter release history.
-        def releaseTaskRequested = gradle.startParameter.taskNames.any {
-            it.toLowerCase(Locale.ROOT).contains("release")
-        }
         def monolithVersionCodeValue = System.getenv("MONOLITH_VERSION_CODE")
         if (monolithVersionCodeValue == null || monolithVersionCodeValue.trim().isEmpty()) {
             if (releaseTaskRequested) {
