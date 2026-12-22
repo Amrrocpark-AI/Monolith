@@ -210,6 +210,9 @@ class MAQISTests(unittest.TestCase):
             "PACKAGED_APK_CHECKSUM_MISMATCH "
             "PACKAGED_APK_SHA256 "
             "APK_SIZE_BYTES "
+            "ZIP_SHA256SUMS.txt "
+            "sha256sum --check ZIP_SHA256SUMS.txt "
+            'unzip -Z1 "$ZIP_NAME" | grep -Fxq "ZIP_SHA256SUMS.txt" '
             'if [ "$APK_INCLUDED" = "true" ]; then '
             "VALIDATION_APK_INCLUDED=NO "
             "DISTRIBUTABLE_APK=NO "
