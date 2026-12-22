@@ -36,6 +36,7 @@ jobs:
     outputs:
       apk_sha256: ${{ steps.apk-validation.outputs.sha256 }}
       version_code: ${{ steps.apk-validation.outputs.version_code }}
+      version_name: ${{ steps.versioning.outputs.version_name }}
 
     env:
       APK_PATH: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && 'app/build/outputs/apk/release/app-release.apk' || 'app/build/outputs/apk/debug/app-debug.apk' }}
@@ -92,6 +93,61 @@ jobs:
         with:
           gradle-version: '8.11.1'
           cache-cleanup: on-success
+
+      - name: Resolve official MONOLITH version
+        id: versioning
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          BASE_VERSION="$(tr -d '[:space:]' < VERSION)"
+          if [[ ! "$BASE_VERSION" =~ ^[0-9]+\\.[0-9]+$ ]]; then
+            echo "::error::VERSION_SOURCE_FILE_INVALID"
+            exit 1
+          fi
+
+          VERSION_NAME="$BASE_VERSION"
+
+          if [ "$IS_RELEASE_RUN" = "true" ]; then
+            LAST_RELEASE_TAG="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --slurp --jq '[.[][] | select(.draft == false and .prerelease == false) | select(any(.assets[]; .name == "app-release.apk")) | .tag_name | select(test("^v[0-9]+\\.[0-9]+$"))][0] // empty')"
+
+            if [ -n "$LAST_RELEASE_TAG" ]; then
+              LAST_VERSION="${LAST_RELEASE_TAG#v}"
+              VERSION_NAME="$(python3 - "$BASE_VERSION" "$LAST_VERSION" <<'PY'
+          import re
+          import sys
+
+          def pair(value):
+              match = re.fullmatch(r"(\\d+)\\.(\\d+)", value)
+              if not match:
+                  raise SystemExit("Invalid official version tag: " + value)
+              return tuple(map(int, match.groups()))
+
+          base = pair(sys.argv[1])
+          previous = pair(sys.argv[2])
+          next_release = (previous[0], previous[1] + 1)
+          print(".".join(map(str, max(base, next_release))))
+          PY
+              )"
+            fi
+
+            TAG="v$VERSION_NAME"
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
+              echo "::error::VERSION_TAG_ALREADY_EXISTS: $TAG"
+              exit 1
+            fi
+          fi
+
+          echo "MONOLITH_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          {
+            echo "## MONOLITH version identity"
+            echo "- Public version: $VERSION_NAME"
+            echo "- Internal versionCode: $GITHUB_RUN_NUMBER"
+            echo "- Release tag: v$VERSION_NAME"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Prepare isolated signing identity
         shell: bash
@@ -343,6 +399,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           APK_PATH: ${{ github.workspace }}/${{ env.APK_PATH }}
           EXPECTED_VERSION_CODE: ${{ steps.apk-validation.outputs.version_code }}
+          EXPECTED_VERSION_NAME: ${{ steps.versioning.outputs.version_name }}
 
         with:
           api-level: 35
@@ -639,10 +696,20 @@ jobs:
           SIGNING_CERTIFICATE_SHA256=$CERT_SHA256
           EOF
 
-          ZIP_NAME="MONOLITH-$VERSION_CODE.zip"
+          EXPECTED_VERSION_NAME="${{ needs.build-test.outputs.version_name }}"
+          if [ "$VERSION_NAME" != "$EXPECTED_VERSION_NAME" ]; then
+            echo "::error::PUBLISHED_APK_VERSION_NAME_MISMATCH"
+            exit 1
+          fi
+
+          VERSIONED_APK="MONOLITH-$VERSION_NAME.apk"
+          cp "$APK" "release-assets/$VERSIONED_APK"
+          sha256sum "release-assets/$VERSIONED_APK" > "release-assets/$VERSIONED_APK.sha256"
+
+          ZIP_NAME="MONOLITH-$VERSION_NAME.zip"
           (
             cd release-assets
-            zip -j "$ZIP_NAME" app-release.apk SHA256SUMS.txt BUILD-PROVENANCE.txt
+            zip -j "$ZIP_NAME" "$VERSIONED_APK" "$VERSIONED_APK.sha256" SHA256SUMS.txt BUILD-PROVENANCE.txt
             sha256sum "$ZIP_NAME" > "$ZIP_NAME.sha256"
           )
 
@@ -655,7 +722,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          TAG="v1.0.${GITHUB_RUN_NUMBER}"
+          VERSION_NAME="${{ needs.build-test.outputs.version_name }}"
+          VERSION_CODE="${{ needs.build-test.outputs.version_code }}"
+          TAG="v$VERSION_NAME"
 
           if gh release view "$TAG" \
             --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -665,13 +734,15 @@ jobs:
 
           gh release create "$TAG" \
             release-assets/app-release.apk \
+            release-assets/MONOLITH-*.apk \
+            release-assets/MONOLITH-*.apk.sha256 \
             release-assets/SHA256SUMS.txt \
             release-assets/MONOLITH-*.zip \
             release-assets/MONOLITH-*.zip.sha256 \
             release-assets/BUILD-PROVENANCE.txt \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "MONOLITH $TAG" \
-            --notes "Official MONOLITH production build. All official releases share the same application identity and production signing lineage."
+            --title "MONOLITH $VERSION_NAME (build $VERSION_CODE)" \
+            --notes "Official MONOLITH release $VERSION_NAME. Android versionCode: $VERSION_CODE (internal update-order identifier). Source commit: $GITHUB_SHA. The Android package identity and production signing certificate remain stable across official releases."
 
           echo "Published verified release: $TAG" >> "$GITHUB_STEP_SUMMARY"
