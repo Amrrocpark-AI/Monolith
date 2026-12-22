@@ -596,3 +596,59 @@ This section supersedes any earlier proposal that automatically increments the p
 - Do not change the existing cloth flag engine implementation or its original visual/motion behavior as part of release-pipeline work.
 - Activity-card flags are illustrative/demo visuals only. They are not real user nationality, location, identity, or account data, and must not be connected to such data.
 - This is a scope boundary, not a claim that every possible flag or country has been validated.
+
+
+## 24. Android Direct-Upgrade Compatibility Contract — Official Platform Rules (2026-12-22)
+
+This section makes the direct-upgrade requirement explicit and ties it to Android's published platform rules. It supplements Section 21; it does not replace the one-continuous-application-lineage rule.
+
+### Binding platform rules
+
+Android's official documentation establishes the following update conditions:
+
+- **Application identity:** an update must retain the same application ID. Changing `applicationId` makes Android/Google Play treat the package as a different application.
+- **Signing identity:** an update must be signed by the same accepted signing identity, or by a valid Android-supported signing-certificate rotation lineage. A different unrelated certificate is not an update-compatible replacement.
+- **Version ordering:** the candidate APK must have a `versionCode` greater than the installed APK's `versionCode`. Android blocks a lower code as a downgrade. Equal codes are not a valid new release progression.
+- **Human-readable label:** `versionName` is descriptive metadata; it does not control Android's update-order decision.
+- **Direct transition:** Android does not require the user to install every intermediate version. The new APK can be installed directly over an older compatible installation when the identity, signer lineage, and version-order conditions are satisfied.
+
+Official Android references:
+1. App updates and package identity: https://developer.android.com/build/configure-app-module#change-application-id
+2. Version codes, version names, and downgrade protection: https://developer.android.com/studio/publish/versioning
+3. APK signing and release preparation: https://developer.android.com/studio/publish/preparing
+
+### MONOLITH's non-negotiable update contract
+
+1. A user may update directly from **any previously published official MONOLITH production APK** that belongs to the same `com.monolith` application and accepted production signing lineage, subject only to the documented Android OS compatibility and the application's explicitly supported data-migration range.
+2. The installed APK does **not** have to be the newest build, the latest successful CI run, the latest published release, or a specially designated baseline.
+3. No intermediate MONOLITH versions are required. The update must be in-place; uninstall/reinstall is not an acceptable substitute.
+4. Every new official production APK must have a globally higher `versionCode` than every earlier official production APK in that application/signing lineage. The allocator must not reset across branches, workflow changes, release labels, failed builds, or CI run-number changes.
+5. `versionName` may remain unchanged across multiple builds or change according to an explicit product decision. It must never be used as a substitute for `versionCode`.
+6. Debug APKs, pull-request APKs, temporary CI signing identities, and unrelated package identities are not valid production upgrade predecessors.
+7. The production signing key must remain stable, or any rotation must follow Android's supported signing-lineage process. A keystore/certificate mismatch must fail the upgrade gate rather than being hidden by uninstalling the old app.
+8. Application data compatibility is a separate MONOLITH responsibility: database, preferences, files, and other persisted state must migrate directly from every still-supported historical production schema to the candidate schema. Android's package manager accepting an APK update does not by itself prove that MONOLITH's data migration is correct.
+9. No implicit "latest build only" or "first green build only" rule may be introduced as a prerequisite for update eligibility. If the project ever changes its historical data-migration support range, that change requires an explicit documented decision and migration/recovery plan; it must not silently strand older official installations.
+
+### Required verification strategy
+
+- Exercise a real in-place update using a production-signed APK from the **oldest still-supported official release** and install the candidate directly over it with `adb install -r`; verify package identity, signer compatibility, installed `versionCode`, successful launch, and preservation/migration of representative application data.
+- Also exercise the newest prior official production release as a near-neighbor transition.
+- Where historical releases contain materially different database or persisted-data schema generations, include a representative predecessor for each migration generation; the test set must be derived from actual schema history, not guessed.
+- Validate the version-order rule independently: lower and equal candidate codes must be rejected; a higher code with a large gap must be accepted by the version policy.
+- Record the exact predecessor APK SHA-256, its package/version metadata, signing-certificate fingerprint, candidate APK SHA-256, device/API level, install output, launch result, and data-migration result.
+- Never report "all historical versions verified" from a single latest-predecessor test. A test against the oldest supported predecessor plus schema-generation coverage is the required evidence strategy; any untested historical versions remain explicitly unverified.
+
+### Current implementation boundary at the time of this decision
+
+The current PR validation script selects one predecessor APK (the newest published release when available, otherwise a prior main-branch workflow artifact). It checks a higher candidate `versionCode`, package identity, signing-certificate equality, in-place installation, launch, and a private-data marker. Its large-gap version-policy self-check is not itself an APK installation test.
+
+Therefore, the current script demonstrates the mechanics of a direct upgrade for the predecessor it actually selects, but it does **not yet prove** direct upgrades from the oldest still-supported production release or every historical data-schema generation. Do not mark this broader acceptance criterion complete until the predecessor-selection and evidence strategy above are implemented and the corresponding workflow run passes.
+
+### Decision status
+
+- **Architecture rule:** adopted for MONOLITH.
+- **Official Android basis:** documented above.
+- **Current code compliance:** partial; predecessor selection is currently latest-only.
+- **End-to-end proof:** not yet established.
+- **Main branch:** unchanged by this decision until the associated PR is merged.
+
