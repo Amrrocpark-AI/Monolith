@@ -276,7 +276,7 @@ grep -Eq "versionCode=$NEW_VERSION([[:space:]]|$)" \
     exit 1
   }
 
-if [ -n "$PREVIOUS_TAG" ]; then
+if [ -n "$OLD_APK" ]; then
   MARKER="$(
     adb shell run-as com.monolith \
       cat files/ci-upgrade-test/marker | tr -d '\r'
@@ -340,7 +340,7 @@ fi
   echo "- Installed version: $NEW_VERSION"
   echo "- Process ID: $PID"
 
-  if [ -n "$PREVIOUS_TAG" ]; then
+  if [ -n "$OLD_APK" ]; then
     {
       echo "STATUS=PASS"
       echo "SOURCE_TAG=${PREVIOUS_TAG:-SAME_COMMIT_SYNTHETIC_BASELINE}"
@@ -348,7 +348,7 @@ fi
       echo "DATA_PRESERVATION=PASS"
     } > "$TEST_DIR/UPGRADE_STATUS.txt"
 
-    echo "- Upgrade source: $PREVIOUS_TAG"
+    echo "- Upgrade source: ${PREVIOUS_TAG:-SAME_COMMIT_SYNTHETIC_BASELINE}"
     echo "- Upgrade installation: PASS"
     echo "- Data preservation: PASS"
     echo "- Upgrade test: PASS"
