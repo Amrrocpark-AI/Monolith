@@ -59,17 +59,30 @@ jobs:
           fi
 
           MAX_RESERVED_CODE=0
+          RESERVED_CODES="$RUNNER_TEMP/monolith-reserved-codes.txt"
+          : > "$RESERVED_CODES"
           RESERVED_TAGS="$RUNNER_TEMP/monolith-reserved-tags.txt"
           gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/" --paginate \
             --jq '.[].ref' > "$RESERVED_TAGS"
           while IFS= read -r TAG_REF; do
             if [[ "$TAG_REF" =~ monolith-release-code-([0-9]+)$ ]]; then
               TAG_CODE="${BASH_REMATCH[1]}"
+              if [ "$TAG_CODE" -lt 1 ] || [ "$TAG_CODE" -gt 2100000000 ]; then
+                echo "::error::RESERVATION_TAG_VERSION_CODE_INVALID: $TAG_REF"
+                exit 1
+              fi
+              echo "$TAG_CODE" >> "$RESERVED_CODES"
               if [ "$TAG_CODE" -gt "$MAX_RESERVED_CODE" ]; then
                 MAX_RESERVED_CODE="$TAG_CODE"
               fi
             fi
           done < "$RESERVED_TAGS"
+
+          DUPLICATE_RESERVED_CODES="$(sort -n "$RESERVED_CODES" | uniq -d)"
+          if [ -n "$DUPLICATE_RESERVED_CODES" ]; then
+            echo "::error::DUPLICATE_RESERVED_VERSION_CODES: $DUPLICATE_RESERVED_CODES"
+            exit 1
+          fi
 
           MAX_RELEASE_CODE=0
           RELEASE_CODES="$RUNNER_TEMP/monolith-release-codes.txt"
@@ -118,32 +131,37 @@ jobs:
           fi
 
           # One-time migration derives the last consumed identity from Git history.
-          if [ "$MAX_RESERVED_CODE" -eq 0 ] && [ "$MAX_RELEASE_CODE" -eq 0 ]; then
-            LEGACY_VERSION_COMMIT="$(git log --all --format=%H -- VERSION_CODE | while IFS= read -r CANDIDATE; do
-              if git cat-file -e "$CANDIDATE:VERSION_CODE" 2>/dev/null; then
-                printf '%s' "$CANDIDATE"
-                break
-              fi
-            done)"
-            if [ -n "$LEGACY_VERSION_COMMIT" ]; then
-              LEGACY_NEXT_CODE="$(git show "$LEGACY_VERSION_COMMIT:VERSION_CODE" | tr -d '[:space:]')"
-              if [[ "$LEGACY_NEXT_CODE" =~ ^[0-9]+$ ]] && \
-                 [ "$LEGACY_NEXT_CODE" -gt 1 ] && \
-                 [ "$LEGACY_NEXT_CODE" -le 2100000000 ]; then
-                LEGACY_USED_CODE="$((LEGACY_NEXT_CODE - 1))"
-                LEGACY_TAG="monolith-release-code-$LEGACY_USED_CODE"
-                LEGACY_TAG_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$LEGACY_TAG" --jq '.object.sha' 2>/dev/null || true)"
-                if [ -z "$LEGACY_TAG_SHA" ]; then
-                  gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
-                    -f "ref=refs/tags/$LEGACY_TAG" \
-                    -f "sha=$LEGACY_VERSION_COMMIT" >/dev/null
-                elif [ "$LEGACY_TAG_SHA" != "$LEGACY_VERSION_COMMIT" ]; then
-                  echo "::error::LEGACY_RESERVATION_TAG_POINTS_TO_WRONG_COMMIT"
-                  exit 1
-                fi
-                MAX_RESERVED_CODE="$LEGACY_USED_CODE"
-              fi
+          LEGACY_VERSION_COMMIT="$(git log --all --format=%H -- VERSION_CODE | while IFS= read -r CANDIDATE; do
+            if git cat-file -e "$CANDIDATE:VERSION_CODE" 2>/dev/null; then
+              printf '%s' "$CANDIDATE"
+              break
             fi
+          done)"
+          if [ -n "$LEGACY_VERSION_COMMIT" ]; then
+            LEGACY_NEXT_CODE="$(git show "$LEGACY_VERSION_COMMIT:VERSION_CODE" | tr -d '[:space:]')"
+            if ! [[ "$LEGACY_NEXT_CODE" =~ ^[0-9]+$ ]] || \
+               [ "$LEGACY_NEXT_CODE" -le 1 ] || \
+               [ "$LEGACY_NEXT_CODE" -gt 2100000000 ]; then
+              echo "::error::LEGACY_VERSION_HISTORY_INVALID"
+              exit 1
+            fi
+            LEGACY_USED_CODE="$((LEGACY_NEXT_CODE - 1))"
+            LEGACY_TAG="monolith-release-code-$LEGACY_USED_CODE"
+            LEGACY_TAG_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$LEGACY_TAG" --jq '.object.sha' 2>/dev/null || true)"
+            if [ -z "$LEGACY_TAG_SHA" ]; then
+              gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+                -f "ref=refs/tags/$LEGACY_TAG" \
+                -f "sha=$LEGACY_VERSION_COMMIT" >/dev/null
+            elif [ "$LEGACY_TAG_SHA" != "$LEGACY_VERSION_COMMIT" ]; then
+              echo "::error::LEGACY_RESERVATION_TAG_POINTS_TO_WRONG_COMMIT"
+              exit 1
+            fi
+            if [ "$LEGACY_USED_CODE" -gt "$MAX_RESERVED_CODE" ]; then
+              MAX_RESERVED_CODE="$LEGACY_USED_CODE"
+            fi
+          elif [ "$MAX_RESERVED_CODE" -eq 0 ] && [ "$MAX_RELEASE_CODE" -eq 0 ]; then
+            echo "::error::VERSION_HISTORY_UNRESOLVED"
+            exit 1
           fi
 
           if [ "$MAX_RESERVED_CODE" -gt "$MAX_RELEASE_CODE" ]; then
