@@ -20,8 +20,12 @@ class AppDatabaseInstrumentationTest {
 
         val databaseName = "monolith_database"
 
-        testContext.getDatabasePath(databaseName).parentFile?.mkdirs()
         testContext.deleteDatabase(databaseName)
+        val databaseDirectory = testContext.getDatabasePath(databaseName).parentFile
+        assertTrue(
+            "Instrumentation database directory must exist before opening SQLite",
+            databaseDirectory?.let { it.exists() || it.mkdirs() } == true
+        )
 
         val database = AppDatabase(testContext)
 
@@ -65,8 +69,12 @@ class AppDatabaseInstrumentationTest {
 
         val databaseName = "monolith_database"
 
-        testContext.getDatabasePath(databaseName).parentFile?.mkdirs()
         testContext.deleteDatabase(databaseName)
+        val databaseDirectory = testContext.getDatabasePath(databaseName).parentFile
+        assertTrue(
+            "Instrumentation database directory must exist before opening SQLite",
+            databaseDirectory?.let { it.exists() || it.mkdirs() } == true
+        )
 
         val messageId = "legacy-message-${UUID.randomUUID()}"
         val conversationId = "legacy-conversation-${UUID.randomUUID()}"
