@@ -61,6 +61,17 @@ else
   exit "$TEST_STATUS"
 fi
 
+# Instrumentation installs the debug variant. Remove that CI-only installation
+# before testing the published APK lifecycle on this disposable emulator.
+if adb shell pm list packages | tr -d '\r' | grep -Fxq 'package:com.monolith'; then
+  adb uninstall com.monolith | tee "$TEST_DIR/instrumentation-app-uninstall.txt"
+fi
+
+if adb shell pm list packages | tr -d '\r' | grep -Fxq 'package:com.monolith'; then
+  echo "::error::INSTRUMENTATION_APP_REMAINS_INSTALLED"
+  exit 1
+fi
+
 adb wait-for-device
 
 BOOT_STATUS="$(adb shell getprop sys.boot_completed | tr -d '\r')"
@@ -100,6 +111,16 @@ NEW_VERSION="$(
     "$TEST_DIR/candidate-metadata.txt" | head -n 1
 )"
 
+NEW_VERSION_NAME="$(
+  sed -n "s/.*versionName='\([^']*\)'.*/\1/p" \
+    "$TEST_DIR/candidate-metadata.txt" | head -n 1
+)"
+
+if [ -z "$NEW_VERSION_NAME" ]; then
+  echo "::error::APK_VERSION_NAME_UNREADABLE"
+  exit 1
+fi
+
 if [ "$NEW_VERSION" != "$EXPECTED_VERSION_CODE" ]; then
   echo "::error::APK_VERSION_CHANGED_AFTER_VALIDATION"
   exit 1
@@ -113,6 +134,8 @@ if [ "$IS_RELEASE_RUN" = "true" ]; then
   PREVIOUS_TAG="$(
     gh release list \
       --repo "$GITHUB_REPOSITORY" \
+      --exclude-drafts \
+      --exclude-pre-releases \
       --limit 1 \
       --json tagName \
       --jq '.[0].tagName // empty'
@@ -171,11 +194,36 @@ if [ -n "$PREVIOUS_TAG" ]; then
       "$TEST_DIR/previous-metadata.txt" | head -n 1
   )"
 
+  OLD_VERSION_NAME="$(
+    sed -n "s/.*versionName='\([^']*\)'.*/\1/p" \
+      "$TEST_DIR/previous-metadata.txt" | head -n 1
+  )"
+
   if [ -z "$OLD_VERSION" ] || \
      [ "$NEW_VERSION" -le "$OLD_VERSION" ]; then
     echo "::error::UPGRADE_VERSION_CODE_NOT_INCREASING"
     exit 1
   fi
+
+  if [ -z "$OLD_VERSION_NAME" ]; then
+    echo "::error::PREVIOUS_APK_VERSION_NAME_UNREADABLE"
+    exit 1
+  fi
+
+  HIGHEST_VERSION_NAME="$(
+    printf '%s\n%s\n' "$OLD_VERSION_NAME" "$NEW_VERSION_NAME" \
+      | sort -V | tail -n 1
+  )"
+
+  if [ "$NEW_VERSION_NAME" = "$OLD_VERSION_NAME" ] || \
+     [ "$HIGHEST_VERSION_NAME" != "$NEW_VERSION_NAME" ]; then
+    echo "::error::UPGRADE_VERSION_NAME_NOT_INCREASING"
+    echo "Previous: $OLD_VERSION_NAME"
+    echo "Candidate: $NEW_VERSION_NAME"
+    exit 1
+  fi
+
+  echo "Version name transition: $OLD_VERSION_NAME -> $NEW_VERSION_NAME"
 
   OLD_CERT="$(
     "$APKSIGNER" verify --print-certs "$OLD_APK" 2>&1 \
@@ -195,6 +243,60 @@ if [ -n "$PREVIOUS_TAG" ]; then
     echo "::error::UPGRADE_SIGNING_CERTIFICATE_MISMATCH"
     exit 1
   fi
+
+  # Audit historical signing cohorts, not just the newest published APK.
+  # v1.0.769 used a per-run debug key; it is reported but is not a stable-key gate.
+  HISTORY_DIR="$TEST_DIR/signing-history"
+  mkdir -p "$HISTORY_DIR"
+  HISTORY_REPORT="$TEST_DIR/signing-history.tsv"
+  printf 'tag\tversionCode\tversionName\tcertificate_sha256\tstatus\n' > "$HISTORY_REPORT"
+
+  for HISTORY_TAG in v1.0.769 v1.0.1208 v1.0.1388 v1.0.1784 v1.0.1880; do
+    HISTORY_TAG_DIR="$HISTORY_DIR/$HISTORY_TAG"
+    mkdir -p "$HISTORY_TAG_DIR"
+
+    gh release download "$HISTORY_TAG" \
+      --repo "$GITHUB_REPOSITORY" \
+      --pattern 'app-*.apk' \
+      --dir "$HISTORY_TAG_DIR"
+
+    HISTORY_APK="$(find "$HISTORY_TAG_DIR" -maxdepth 1 -type f -name 'app-*.apk' -print -quit)"
+    if [ -z "$HISTORY_APK" ] || [ ! -s "$HISTORY_APK" ]; then
+      echo "::error::HISTORICAL_APK_MISSING:$HISTORY_TAG"
+      exit 1
+    fi
+
+    "$APKSIGNER" verify "$HISTORY_APK"
+    "$AAPT" dump badging "$HISTORY_APK" > "$HISTORY_TAG_DIR/metadata.txt"
+
+    HISTORY_PACKAGE="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" "$HISTORY_TAG_DIR/metadata.txt" | head -n 1)"
+    HISTORY_VERSION_CODE="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" "$HISTORY_TAG_DIR/metadata.txt" | head -n 1)"
+    HISTORY_VERSION_NAME="$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" "$HISTORY_TAG_DIR/metadata.txt" | head -n 1)"
+    HISTORY_CERT="$( "$APKSIGNER" verify --print-certs "$HISTORY_APK" 2>&1 | awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]' )"
+
+    if [ "$HISTORY_PACKAGE" != "com.monolith" ] || [ -z "$HISTORY_CERT" ]; then
+      echo "::error::HISTORICAL_APK_IDENTITY_INVALID:$HISTORY_TAG"
+      exit 1
+    fi
+
+    if [ "$HISTORY_CERT" = "$NEW_CERT" ]; then
+      HISTORY_STATUS="MATCH"
+    else
+      HISTORY_STATUS="MISMATCH"
+    fi
+
+    printf '%s\t%s\t%s\t%s\t%s\n' \
+      "$HISTORY_TAG" "$HISTORY_VERSION_CODE" "$HISTORY_VERSION_NAME" "$HISTORY_CERT" "$HISTORY_STATUS" \
+      >> "$HISTORY_REPORT"
+
+    if [ "$HISTORY_TAG" != "v1.0.769" ] && [ "$HISTORY_STATUS" != "MATCH" ]; then
+      echo "::error::STABLE_HISTORICAL_SIGNING_CERTIFICATE_MISMATCH:$HISTORY_TAG"
+      exit 1
+    fi
+  done
+
+  echo "Historical signing audit:"
+  cat "$HISTORY_REPORT"
 
   echo "Installing previously published APK..."
   adb install "$OLD_APK" \
