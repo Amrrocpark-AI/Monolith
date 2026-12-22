@@ -56,7 +56,7 @@
       var blob = new Blob([markup], { type: "image/svg+xml;charset=utf-8" });
       var url = URL.createObjectURL(blob);
       var image = new Image();
-      image.onload = function () { URL.revokeObjectURL(url); resolve(image); };
+      image.onload = function () { URL.revokeObjectURL(url); if (!(image.naturalWidth > 0 && image.naturalHeight > 0)) { reject(new Error("MCFE: SVG decoded without intrinsic dimensions")); return; } resolve(image); };
       image.onerror = function () { URL.revokeObjectURL(url); reject(new Error("MCFE: SVG rasterization failed")); };
       image.src = url;
     });
@@ -134,11 +134,16 @@
     var framePosition = phase * 4;
     var motionSegment = Math.min(3, Math.floor(framePosition));
     var motionProgress = originalEase(framePosition - motionSegment);
+    if (!(image.naturalWidth > 0 && image.naturalHeight > 0 && w > 0 && h > 0)) {
+      state.running = false;
+      state.wrapper.setAttribute("data-error", "true");
+      state.wrapper.setAttribute("data-error-reason", "invalid-source-or-canvas-dimensions");
+      return;
+    }
     ctx.clearRect(0, 0, w, h);
-    // Paint a deterministic source layer first. The cloth mesh is then drawn
-    // over it; this prevents a blank flag if a browser drops an edge triangle.
-    ctx.drawImage(image, 0, 0, w, h);
     var rows = GRID_Y, cols = GRID_X;
+    var meshSignature = 0;
+    var meshPeak = 0;
     var nodes = [];
     for (var y = 0; y <= rows; y++) {
       nodes[y] = [];
@@ -147,7 +152,11 @@
         var sy = image.height * y / rows;
         var dx = w * x / cols;
         var dy = h * y / rows;
-        nodes[y][x] = { source: { x: sx, y: sy }, dest: point(dx, dy, motionSegment, motionProgress, w, h) };
+        var destination = point(dx, dy, motionSegment, motionProgress, w, h);
+        var displacement = destination.y - dy;
+        meshSignature += displacement * displacement * (1 + x * 0.17 + y * 0.11);
+        meshPeak = Math.max(meshPeak, Math.abs(displacement));
+        nodes[y][x] = { source: { x: sx, y: sy }, dest: destination };
       }
     }
     for (var gy = 0; gy < rows; gy++) {
@@ -158,6 +167,10 @@
         triangle(ctx, image, p00.source, p11.source, p01.source, p00.dest, p11.dest, p01.dest);
       }
     }
+    state.meshSignature = meshSignature;
+    state.meshPeak = meshPeak;
+    state.motionSegment = motionSegment;
+    state.motionProgress = motionProgress;
     var grad = ctx.createLinearGradient(0, 0, w, 0);
     var lightX = ((phase * 1.25) % 1) * w;
     grad.addColorStop(0, "rgba(0,0,0,.13)");
@@ -178,6 +191,28 @@
     }
     ctx.stroke();
     state.frame = requestAnimationFrame(function (next) { paint(state, next); });
+  }
+
+  function fingerprint(value) {
+    var hash = 2166136261;
+    for (var i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
+    return (hash >>> 0).toString(16);
+  }
+
+  function getDiagnostics(target) {
+    var wrapper = target && target.classList && target.classList.contains("mcfe-flag")
+      ? target : target && target.querySelector ? target.querySelector(".mcfe-flag") : null;
+    var state = wrapper && active.get(wrapper);
+    if (!state) return null;
+    return {
+      sourceFingerprint: state.sourceFingerprint,
+      imageWidth: state.image ? state.image.naturalWidth : 0,
+      imageHeight: state.image ? state.image.naturalHeight : 0,
+      canvasWidth: state.canvas.width, canvasHeight: state.canvas.height,
+      meshSignature: state.meshSignature, meshPeak: state.meshPeak,
+      motionSegment: state.motionSegment, motionProgress: state.motionProgress,
+      error: wrapper.getAttribute("data-error-reason") || null
+    };
   }
 
   function mount(target, countryCode, options) {
@@ -207,7 +242,12 @@
     var ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) { wrapper.remove(); throw new Error("MCFE: 2D canvas is unavailable"); }
     wrapper.appendChild(canvas);
-    var state = { canvas: canvas, ctx: ctx, running: true, startedAt: performance.now(), phaseOffset: 1400, frame: 0, image: null };
+    var state = {
+      wrapper: wrapper, canvas: canvas, ctx: ctx, running: true,
+      startedAt: performance.now(), phaseOffset: 1400, frame: 0, image: null,
+      sourceFingerprint: fingerprint(sourceSvg), meshSignature: null, meshPeak: 0,
+      motionSegment: null, motionProgress: null
+    };
     active.set(wrapper, state);
     imageFromSvg(sourceSvg).then(function (image) {
       if (!active.has(wrapper) || active.get(wrapper) !== state) return;
@@ -263,6 +303,7 @@
     cycleMs: CYCLE_MS,
     mount: mount,
     setMotion: setMotion,
+    getDiagnostics: getDiagnostics,
     destroy: destroy
   });
 })(window);
