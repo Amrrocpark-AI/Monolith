@@ -15,3 +15,10 @@
 ## Operational requirement
 - Report only verified repository, CI, signing, packaging, and installation results.
 - Never claim that MONOLITH is ready to install until a real APK has been produced and its package identity, signing certificate, integrity, and fresh-install result have been verified.
+
+## Test-scope restriction
+- Do not add new tests, test suites, test fixtures, test infrastructure, or additional verification layers unless the owner explicitly requests them.
+- Do not expand MAQIS or create a new testing/validation system as a response to project instability.
+- Diagnose existing failures using the current source code, existing tests, and available CI/build logs only.
+- Prioritize root-cause fixes to existing defects; do not create a cycle of adding tests and then adding more tests to validate those tests.
+- This restriction does not authorize skipping existing checks that are already part of the repository's established build and CI workflow.
