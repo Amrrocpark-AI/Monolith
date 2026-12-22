@@ -1015,12 +1015,22 @@ jobs:
           sha256sum "release-assets/$VERSIONED_APK" > "release-assets/$VERSIONED_APK.sha256"
 
           ZIP_NAME="MONOLITH-$VERSION_CODE.zip"
+          ZIP_VERIFY_DIR="$RUNNER_TEMP/monolith-zip-verification"
+          rm -rf "$ZIP_VERIFY_DIR"
+          mkdir -p "$ZIP_VERIFY_DIR"
           (
             cd release-assets
-            zip -j "$ZIP_NAME" "$VERSIONED_APK" "$VERSIONED_APK.sha256" SHA256SUMS.txt BUILD-PROVENANCE.txt
+            sha256sum "$VERSIONED_APK" > ZIP_SHA256SUMS.txt
+            zip -j "$ZIP_NAME" "$VERSIONED_APK" "$VERSIONED_APK.sha256" ZIP_SHA256SUMS.txt BUILD-PROVENANCE.txt
             unzip -t "$ZIP_NAME"
+            unzip -oq "$ZIP_NAME" -d "$ZIP_VERIFY_DIR"
+            (
+              cd "$ZIP_VERIFY_DIR"
+              sha256sum --check ZIP_SHA256SUMS.txt
+            )
             unzip -Z1 "$ZIP_NAME" | grep -Fxq "$VERSIONED_APK"
             unzip -Z1 "$ZIP_NAME" | grep -Fxq "$VERSIONED_APK.sha256"
+            unzip -Z1 "$ZIP_NAME" | grep -Fxq "ZIP_SHA256SUMS.txt"
             unzip -Z1 "$ZIP_NAME" | grep -Fxq "BUILD-PROVENANCE.txt"
             sha256sum "$ZIP_NAME" > "$ZIP_NAME.sha256"
           )
