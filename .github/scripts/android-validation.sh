@@ -128,16 +128,6 @@ if [ -n "$PREVIOUS_TAG" ]; then
   mkdir -p "$TEST_DIR/previous"
   gh release download "$PREVIOUS_TAG" --repo "$GITHUB_REPOSITORY" --pattern "app-release.apk" --dir "$TEST_DIR/previous"
   OLD_APK="$TEST_DIR/previous/app-release.apk"
-elif [ "$IS_RELEASE_RUN" = "true" ]; then
-  PREVIOUS_RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --jq '[.artifacts[] | select(.expired == false) | select(.workflow_run.head_branch == "main") | select(.name | startswith("monolith-validation-"))][0].workflow_run.id // empty')"
-  if [ -n "$PREVIOUS_RUN_ID" ]; then
-    mkdir -p "$TEST_DIR/previous"
-    gh run download "$PREVIOUS_RUN_ID" --repo "$GITHUB_REPOSITORY" --dir "$TEST_DIR/previous"
-    if [ -s "$TEST_DIR/previous/app-release.apk" ]; then
-      OLD_APK="$TEST_DIR/previous/app-release.apk"
-      PREVIOUS_TAG="actions-run-$PREVIOUS_RUN_ID"
-    fi
-  fi
 fi
 
 if [ -z "$OLD_APK" ]; then
