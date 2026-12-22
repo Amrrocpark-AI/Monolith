@@ -110,18 +110,23 @@ PREVIOUS_TAG=""
 if [ "$IS_RELEASE_RUN" = "true" ]; then
   echo "Resolving mandatory upgrade baseline..."
 
-  PREVIOUS_TAG="$(
-    gh release list \
-      --repo "$GITHUB_REPOSITORY" \
-      --limit 1 \
-      --json tagName \
-      --jq '.[0].tagName // empty'
-  )"
+  if [ "${FORCE_SELF_SEEDED_BASELINE:-false}" = "true" ]; then
+    echo "FORCED_SELF_SEEDED_BASELINE=true; published releases will not be used."
+    PREVIOUS_TAG=""
+  else
+    PREVIOUS_TAG="$(
+      gh release list \
+        --repo "$GITHUB_REPOSITORY" \
+        --limit 1 \
+        --json tagName \
+        --jq '.[0].tagName // empty'
+    )"
+  fi
 
   if [ -n "$PREVIOUS_TAG" ]; then
     echo "Upgrade baseline: published release $PREVIOUS_TAG"
   else
-    echo "No published release exists; creating a signed predecessor from this exact source revision."
+    echo "No published release selected; creating a signed predecessor from this exact source revision."
   fi
 fi
 
@@ -142,11 +147,17 @@ if [ -n "$PREVIOUS_TAG" ]; then
     exit 1
   fi
 elif [ "$IS_RELEASE_RUN" = "true" ]; then
-  BASELINE_VERSION="$((NEW_VERSION - 1))"
-  if [ "$BASELINE_VERSION" -lt 1 ]; then
-    echo "::error::NO_VALID_PREDECESSOR_VERSION_CODE"
+  BASELINE_VERSION="${BASELINE_VERSION_CODE:-$((NEW_VERSION - 1))}"
+  if ! [[ "$BASELINE_VERSION" =~ ^[0-9]+$ ]] || \
+     [ "$BASELINE_VERSION" -lt 1 ] || \
+     [ "$BASELINE_VERSION" -ge "$NEW_VERSION" ]; then
+    echo "::error::INVALID_SYNTHETIC_BASELINE_VERSION_CODE"
+    echo "Candidate versionCode: $NEW_VERSION"
+    echo "Requested baseline versionCode: $BASELINE_VERSION"
     exit 1
   fi
+
+  echo "Synthetic predecessor versionCode=$BASELINE_VERSION; candidate versionCode=$NEW_VERSION; gap=$((NEW_VERSION - BASELINE_VERSION))."
 
   mkdir -p "$TEST_DIR/previous"
   CANDIDATE_BACKUP="$TEST_DIR/candidate-release.apk"
@@ -204,9 +215,33 @@ if [ -n "$OLD_APK" ]; then
       "$TEST_DIR/previous-metadata.txt" | head -n 1
   )"
 
-  if [ -z "$OLD_VERSION" ] || \
-     [ "$NEW_VERSION" -le "$OLD_VERSION" ]; then
+  validate_version_transition() {
+    local candidate="$1"
+    local predecessor="$2"
+    [[ "$candidate" =~ ^[0-9]+$ ]] && \
+      [[ "$predecessor" =~ ^[0-9]+$ ]] && \
+      [ "$candidate" -gt "$predecessor" ]
+  }
+
+  # Prove the transition rule rejects equal and lower version codes.
+  if validate_version_transition 19 19; then
+    echo "::error::VERSION_VALIDATOR_ACCEPTED_EQUAL_VERSION_CODES"
+    exit 1
+  fi
+  if validate_version_transition 18 19; then
+    echo "::error::VERSION_VALIDATOR_ACCEPTED_LOWER_VERSION_CODE"
+    exit 1
+  fi
+  if ! validate_version_transition 2758 19; then
+    echo "::error::VERSION_VALIDATOR_REJECTED_LARGE_VERSION_GAP"
+    exit 1
+  fi
+  echo "Version transition self-tests: equal=REJECTED, lower=REJECTED, large-gap=ACCEPTED."
+
+  if [ -z "$OLD_VERSION" ] || ! validate_version_transition "$NEW_VERSION" "$OLD_VERSION"; then
     echo "::error::UPGRADE_VERSION_CODE_NOT_INCREASING"
+    echo "Previous versionCode: $OLD_VERSION"
+    echo "Candidate versionCode: $NEW_VERSION"
     exit 1
   fi
 
