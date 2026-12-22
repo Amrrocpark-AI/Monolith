@@ -35,6 +35,9 @@ private class IsolatedDatabaseContext(base: Context) : ContextWrapper(base) {
     override fun getDatabasePath(name: String): File =
         File(databaseDirectory, name)
 
+    override fun deleteDatabase(name: String): Boolean =
+        SQLiteDatabase.deleteDatabase(getDatabasePath(name))
+
     override fun openOrCreateDatabase(
         name: String,
         mode: Int,
