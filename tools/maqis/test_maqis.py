@@ -203,6 +203,9 @@ class MAQISTests(unittest.TestCase):
             'if [ -n "${VALIDATED_APK_SHA256:-}" ]; then '
             'cp "$APK_PATH" "$BUNDLE/$APK_FILE_NAME" '
             "APK_CHANGED_BEFORE_ARTIFACT_PACKAGING "
+            "PACKAGED_APK_CHECKSUM_MISMATCH "
+            "PACKAGED_APK_SHA256 "
+            "APK_SIZE_BYTES "
             'if [ "$RELEASE_READY" = "true" ]; then '
             "VALIDATION_APK_INCLUDED=YES "
             "DISTRIBUTABLE_APK=NO "
