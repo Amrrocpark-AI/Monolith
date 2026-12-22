@@ -46,60 +46,77 @@
   "use strict";
   var slots=Array.prototype.slice.call(document.querySelectorAll(".flag-slot"));
   var summary=document.getElementById("summary");
+  var checks=[];
   function mountAll(){
+    checks.forEach(function(check){clearInterval(check);});
+    checks=[];
+    var results=[];
     slots.forEach(function(slot){
       var code=slot.getAttribute("data-code");
       MonolithClothFlagEngine.destroy(slot);
-      document.getElementById("status-"+code).textContent="Extracting local SVG…";
+      var status=document.getElementById("status-"+code);
+      status.textContent="Extracting country SVG…";
       try{
         var node=MonolithClothFlagEngine.mount(slot,code,{width:320,height:200,label:"Flag "+code.toUpperCase()});
         var started=performance.now();
-        var firstHash=null;
-        var firstHashAt=0;
-        var check=setInterval(function(){
+        var firstSignature=null;
+        var moved=false;
+        var timer=setInterval(function(){
           if(node.getAttribute("data-error")==="true"){
-            clearInterval(check);
-            document.getElementById("status-"+code).textContent="ERROR — SVG decode failed; inspect console.";
+            clearInterval(timer);
+            status.textContent="FAIL — "+(node.getAttribute("data-error-reason")||"SVG decode/render error");
+            results.push({code:code,pass:false});
             return;
           }
-          var canvas=node.querySelector("canvas");
-          if(!canvas || performance.now()-started<900) return;
-          var context=canvas.getContext("2d");
-          var pixels=context.getImageData(0,0,canvas.width,canvas.height).data;
-          var visible=false;
-          var hash=2166136261;
-          for(var p=0;p<pixels.length;p+=40){
-            if(pixels[p+3]>0) visible=true;
-            hash=Math.imul(hash^pixels[p],16777619);
-            hash=Math.imul(hash^pixels[p+1],16777619);
-            hash=Math.imul(hash^pixels[p+2],16777619);
-          }
-          if(!visible){
-            if(performance.now()-started>3000){
-              clearInterval(check);
-              document.getElementById("status-"+code).textContent="FAIL — canvas contains no rendered pixels";
+          var diagnostics=MonolithClothFlagEngine.getDiagnostics(node);
+          if(!diagnostics || !diagnostics.imageWidth || !diagnostics.imageHeight){
+            if(performance.now()-started>5000){
+              clearInterval(timer);
+              status.textContent="FAIL — SVG did not decode to a non-zero image";
+              results.push({code:code,pass:false});
             }
             return;
           }
-          if(firstHash===null){
-            firstHash=hash;
-            firstHashAt=performance.now();
-            document.getElementById("status-"+code).textContent="Checking animated cloth…";
+          var canvas=node.querySelector("canvas");
+          if(!canvas || !canvas.width || !canvas.height){
+            clearInterval(timer);
+            status.textContent="FAIL — canvas dimensions are invalid";
+            results.push({code:code,pass:false});
             return;
           }
-          if(hash!==firstHash && performance.now()-firstHashAt>=350){
-            clearInterval(check);
-            document.getElementById("status-"+code).textContent="PASS — moving rendered pixels · shared 2.6s original motion";
-          }else if(performance.now()-started>4000){
-            clearInterval(check);
-            document.getElementById("status-"+code).textContent="FAIL — rendered flag did not visibly animate";
+          var pixels=canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
+          var visible=false;
+          for(var p=3;p<pixels.length;p+=4){if(pixels[p]>0){visible=true;break;}}
+          if(diagnostics.meshPeak>0.01 && diagnostics.meshSignature!==null){
+            if(firstSignature===null) firstSignature=diagnostics.meshSignature;
+            else if(Math.abs(diagnostics.meshSignature-firstSignature)>0.0001) moved=true;
+          }
+          if(visible && moved){
+            clearInterval(timer);
+            status.textContent="PASS — country SVG decoded; Canvas pixels visible; cloth mesh moved independently of lighting.";
+            results.push({code:code,pass:true,fingerprint:diagnostics.sourceFingerprint});
+          }else if(performance.now()-started>6500){
+            clearInterval(timer);
+            var reason=!visible?"Canvas has no visible pixels":diagnostics.meshPeak<=0.01?"cloth mesh has zero displacement":"mesh geometry did not change";
+            status.textContent="FAIL — "+reason;
+            results.push({code:code,pass:false,fingerprint:diagnostics.sourceFingerprint});
+          }
+          if(results.length===slots.length){
+            var passed=results.filter(function(result){return result.pass;});
+            var fingerprints=passed.map(function(result){return result.fingerprint;});
+            var unique=Array.from(new Set(fingerprints)).length===fingerprints.length;
+            summary.textContent=passed.length===slots.length&&unique
+              ?"PASS — all five countries have distinct source SVGs, visible pixels and independently verified moving cloth mesh."
+              :"FAIL — "+passed.length+"/"+slots.length+" countries passed; unique country artwork: "+unique+".";
           }
         },100);
+        checks.push(timer);
       }catch(error){
-        document.getElementById("status-"+code).textContent="ERROR — "+error.message;
+        status.textContent="FAIL — "+error.message;
+        results.push({code:code,pass:false});
       }
     });
-    summary.textContent="Mounted "+slots.length+" country flags through the same engine. Check each status and the rendered motion.";
+    summary.textContent="Verifying SVG identity, intrinsic dimensions, Canvas pixels and cloth mesh geometry independently of lighting…";
   }
   document.getElementById("pause").addEventListener("click",function(){
     MonolithClothFlagEngine.setMotion(document.getElementById("cases"),false);
@@ -114,5 +131,6 @@
   mountAll();
 })();
 </script>
+
 </body>
 </html>
