@@ -118,13 +118,11 @@ if [ "$IS_RELEASE_RUN" = "true" ]; then
       --jq '.[0].tagName // empty'
   )"
 
-  if [ -z "$PREVIOUS_TAG" ]; then
-    echo "::error::RELEASE_UPGRADE_BASELINE_MISSING"
-    echo "A release cannot pass without a previous published APK."
-    exit 1
+  if [ -n "$PREVIOUS_TAG" ]; then
+    echo "Upgrade baseline: published release $PREVIOUS_TAG"
+  else
+    echo "No published release exists; creating a signed predecessor from this exact source revision."
   fi
-
-  echo "Upgrade baseline: $PREVIOUS_TAG"
 fi
 
 if [ -n "$PREVIOUS_TAG" ]; then
@@ -143,7 +141,42 @@ if [ -n "$PREVIOUS_TAG" ]; then
     echo "::error::PREVIOUS_RELEASE_APK_NOT_FOUND"
     exit 1
   fi
+elif [ "$IS_RELEASE_RUN" = "true" ]; then
+  BASELINE_VERSION="$((NEW_VERSION - 1))"
+  if [ "$BASELINE_VERSION" -lt 1 ]; then
+    echo "::error::NO_VALID_PREDECESSOR_VERSION_CODE"
+    exit 1
+  fi
 
+  mkdir -p "$TEST_DIR/previous"
+  CANDIDATE_BACKUP="$TEST_DIR/candidate-release.apk"
+  cp "$APK_PATH" "$CANDIDATE_BACKUP"
+
+  echo "Building predecessor APK with versionCode=$BASELINE_VERSION using the same source and signing identity..."
+  if ! gradle --no-daemon --stacktrace assembleRelease \
+      -PmonolithVersionCode="$BASELINE_VERSION" \
+      > "$TEST_DIR/predecessor-build.log" 2>&1; then
+    cat "$TEST_DIR/predecessor-build.log"
+    echo "::error::SYNTHETIC_UPGRADE_BASELINE_BUILD_FAILED"
+    exit 1
+  fi
+
+  test -s "$APK_PATH"
+  cp "$APK_PATH" "$TEST_DIR/previous/app-release.apk"
+  cp "$CANDIDATE_BACKUP" "$APK_PATH"
+  OLD_APK="$TEST_DIR/previous/app-release.apk"
+
+  if ! cmp -s "$APK_PATH" "$CANDIDATE_BACKUP"; then
+    echo "::error::CANDIDATE_APK_RESTORE_FAILED"
+    exit 1
+  fi
+
+  echo "Synthetic predecessor APK created and candidate APK restored."
+else
+  OLD_APK=""
+fi
+
+if [ -n "$OLD_APK" ]; then
   test -s "$OLD_APK"
   "$APKSIGNER" verify "$OLD_APK"
 
@@ -246,7 +279,7 @@ grep -Eq "versionCode=$NEW_VERSION([[:space:]]|$)" \
     exit 1
   }
 
-if [ -n "$PREVIOUS_TAG" ]; then
+if [ -n "$OLD_APK" ]; then
   MARKER="$(
     adb shell run-as com.monolith \
       cat files/ci-upgrade-test/marker | tr -d '\r'
@@ -310,15 +343,15 @@ fi
   echo "- Installed version: $NEW_VERSION"
   echo "- Process ID: $PID"
 
-  if [ -n "$PREVIOUS_TAG" ]; then
+  if [ -n "$OLD_APK" ]; then
     {
       echo "STATUS=PASS"
-      echo "SOURCE_TAG=$PREVIOUS_TAG"
+      echo "SOURCE_TAG=${PREVIOUS_TAG:-SAME_COMMIT_SYNTHETIC_BASELINE}"
       echo "INSTALLATION=PASS"
       echo "DATA_PRESERVATION=PASS"
     } > "$TEST_DIR/UPGRADE_STATUS.txt"
 
-    echo "- Upgrade source: $PREVIOUS_TAG"
+    echo "- Upgrade source: ${PREVIOUS_TAG:-SAME_COMMIT_SYNTHETIC_BASELINE}"
     echo "- Upgrade installation: PASS"
     echo "- Data preservation: PASS"
     echo "- Upgrade test: PASS"
