@@ -197,7 +197,9 @@ class MAQISTests(unittest.TestCase):
             "git log --all --format=%H -- VERSION_CODE | while "
             'VERSION_NAME="MONOLITH-$VERSION_CODE" '
             'VERSION_NAME="MONOLITH-CI-$VERSION_CODE" '
-            'if [ "$IS_RELEASE_RUN" = "true" ] && [ -s "$APK_PATH" ]; then'
+            "RELEASE_READY=false "
+            'if [ "$RELEASE_READY" = "true" ]; then '
+            "DISTRIBUTABLE_APK=NO"
         )
         self.write(
             ".github/scripts/android-validation.sh",
