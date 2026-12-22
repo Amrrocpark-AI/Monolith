@@ -1,5 +1,6 @@
 package com.monolith
 
+import android.app.Instrumentation
 import android.content.Intent
 import android.view.ViewGroup
 import android.webkit.WebResourceResponse
@@ -107,7 +108,7 @@ class ClothFlagEngineWebViewTest {
     )
 
     private fun createHarness(
-        instrumentation: androidx.test.platform.app.InstrumentationRegistry,
+        instrumentation: Instrumentation,
         assetPage: String
     ): Harness {
         val context = instrumentation.targetContext
