@@ -456,6 +456,7 @@ jobs:
 
       - name: Validate APK metadata and native libraries
         id: apk-validation
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
