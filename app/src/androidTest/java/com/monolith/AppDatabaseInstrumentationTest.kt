@@ -1,7 +1,12 @@
 
 package com.monolith
 
+import android.content.Context
+import android.content.ContextWrapper
+import android.database.DatabaseErrorHandler
+import android.database.sqlite.SQLiteDatabase
 import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -9,23 +14,68 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
 
+
+private class IsolatedDatabaseContext(base: Context) : ContextWrapper(base) {
+    private val databaseDirectory = File(
+        base.cacheDir,
+        "monolith-instrumentation-databases"
+    ).apply {
+        check(isDirectory || mkdirs()) {
+            "Unable to create isolated instrumentation database directory: $absolutePath"
+        }
+    }
+
+    override fun getDatabasePath(name: String): File =
+        File(databaseDirectory, name)
+
+    override fun openOrCreateDatabase(
+        name: String,
+        mode: Int,
+        factory: SQLiteDatabase.CursorFactory?
+    ): SQLiteDatabase = openIsolatedDatabase(name, factory, null)
+
+    override fun openOrCreateDatabase(
+        name: String,
+        mode: Int,
+        factory: SQLiteDatabase.CursorFactory?,
+        errorHandler: DatabaseErrorHandler?
+    ): SQLiteDatabase = openIsolatedDatabase(name, factory, errorHandler)
+
+    private fun openIsolatedDatabase(
+        name: String,
+        factory: SQLiteDatabase.CursorFactory?,
+        errorHandler: DatabaseErrorHandler?
+    ): SQLiteDatabase {
+        val databaseFile = getDatabasePath(name)
+        check(databaseFile.parentFile?.let { it.isDirectory || it.mkdirs() } == true) {
+            "Unable to create isolated database parent directory: ${databaseFile.absolutePath}"
+        }
+
+        val flags = SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.CREATE_IF_NECESSARY
+        return if (errorHandler == null) {
+            SQLiteDatabase.openDatabase(databaseFile.absolutePath, factory, flags)
+        } else {
+            SQLiteDatabase.openDatabase(databaseFile.absolutePath, factory, flags, errorHandler)
+        }
+    }
+}
+
+private fun deleteIsolatedDatabase(context: Context, name: String) {
+    SQLiteDatabase.deleteDatabase(context.getDatabasePath(name))
+}
+
 @RunWith(AndroidJUnit4::class)
 class AppDatabaseInstrumentationTest {
 
     @Test
     fun messageCanBeInsertedAndReadBack() {
-        val testContext = InstrumentationRegistry
-            .getInstrumentation()
-            .context
+        val testContext = IsolatedDatabaseContext(
+            InstrumentationRegistry.getInstrumentation().context
+        )
 
         val databaseName = "monolith_database"
 
-        testContext.deleteDatabase(databaseName)
-        val databaseDirectory = testContext.getDatabasePath(databaseName).parentFile
-        assertTrue(
-            "Instrumentation database directory must exist before opening SQLite",
-            databaseDirectory?.let { it.exists() || it.mkdirs() } == true
-        )
+        deleteIsolatedDatabase(testContext, databaseName)
 
         val database = AppDatabase(testContext)
 
@@ -57,24 +107,19 @@ class AppDatabaseInstrumentationTest {
             assertTrue(restoredMessages[0].timestamp > 0)
         } finally {
             database.close()
-            testContext.deleteDatabase(databaseName)
+            deleteIsolatedDatabase(testContext, databaseName)
         }
     }
 
     @Test
     fun upgradingFromVersion12To13PreservesExistingMessages() {
-        val testContext = InstrumentationRegistry
-            .getInstrumentation()
-            .context
+        val testContext = IsolatedDatabaseContext(
+            InstrumentationRegistry.getInstrumentation().context
+        )
 
         val databaseName = "monolith_database"
 
-        testContext.deleteDatabase(databaseName)
-        val databaseDirectory = testContext.getDatabasePath(databaseName).parentFile
-        assertTrue(
-            "Instrumentation database directory must exist before opening SQLite",
-            databaseDirectory?.let { it.exists() || it.mkdirs() } == true
-        )
+        deleteIsolatedDatabase(testContext, databaseName)
 
         val messageId = "legacy-message-${UUID.randomUUID()}"
         val conversationId = "legacy-conversation-${UUID.randomUUID()}"
@@ -183,7 +228,7 @@ class AppDatabaseInstrumentationTest {
 
         } finally {
             database.close()
-            testContext.deleteDatabase(databaseName)
+            deleteIsolatedDatabase(testContext, databaseName)
         }
     }
 }
