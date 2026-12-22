@@ -433,7 +433,11 @@ def check_release_version_architecture():
 
     required = {
         "serialized allocator": "monolith-production-version-allocation",
-        "unique reservation namespace": "monolith-release-code-",        "historical one-time migration": "git log --all --format=%H -- VERSION_CODE | while",
+        "unique reservation namespace": "monolith-release-code-",
+        "fail-closed tag lookup helper": "lookup_tag_sha()",
+        "HTTP 404 is the only absent-tag result": "grep -Eq 'HTTP 404'",
+        "existing legacy reservation is preserved": "Preserve its original target",
+        "historical one-time migration": "git log --all --format=%H -- VERSION_CODE | while",
         "dynamic empty-ledger bootstrap": "MONOLITH_VERSION_LEDGER_BOOTSTRAP: dynamic UTC calendar seed; no predecessor APK or run number.",
         "generated production label": 'VERSION_NAME="MONOLITH-$VERSION_CODE"',
         "fixed validation-only identity": 'VERSION_NAME="MONOLITH-VALIDATION"',
