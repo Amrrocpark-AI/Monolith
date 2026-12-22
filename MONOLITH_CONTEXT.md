@@ -703,3 +703,27 @@ The allocator reservation namespace must be protected by a repository ruleset th
 
 The current release-pipeline change is not considered complete until the workflow, MAQIS, Android instrumentation tests, APK metadata/signature checks, production in-place upgrade test, and preservation evidence all pass. Do not test or modify the functioning cloth flag engine.
 
+## 27. Historical PR APK Signing and Upgrade Failure — Verified Evidence
+
+The following are historical PR validation builds, not production releases:
+
+| Run | Run ID | Event | Embedded versionCode | Temporary signer SHA-256 |
+|---|---:|---|---:|---|
+| 2824 | 51092427322 | pull_request | 2767 | `4e093a7cf8dac478fb81e59c4aa6ff9ae4cea53f51b63ccd662056e814e95c90` |
+| 2825 | 51099470370 | pull_request | 2767 | `1b91a730e66eb83fbc07e47d12c46ff68139d0d653e3648f4406ff956e09f038` |
+
+Verified from each run's own Build and Verify Android APK job logs:
+- The production identity allocator was skipped because both were pull-request events.
+- Both APKs embedded the same `versionCode`.
+- Each run generated a new random temporary CI keystore and used the signer subject `CN=MONOLITH Temporary CI`.
+- The signer fingerprints differ, so the two APKs do not share Android update-signing identity.
+- Both emulator summaries explicitly reported `UPGRADE: NOT_RUN`; their green result was clean installation and launch only, not upgrade compatibility.
+- The temporary keystore was removed at the end of each job and was not included in the uploaded validation artifact.
+
+Consequences:
+- The historical PR APKs are not valid production predecessors and must never be distributed as installable MONOLITH releases.
+- The version code used by those APKs is already consumed and must not be allocated again. The production allocator therefore treats the historical `VERSION_CODE` value itself as consumed and allocates strictly above it.
+- If one of these temporary-signed APKs is currently installed, a future production-signed APK cannot update it in place without the exact original private signing key. The old CI keystore is not present in the repository or artifacts; do not claim that this installed copy can be upgraded.
+- Do not instruct the owner to uninstall or clear application data as a workaround. Preserve the installed state until a deliberate data-recovery decision is made.
+- The new workflow no longer publishes downloadable APKs from PR/manual validation runs. Only production APKs that pass the full release gate may be packaged for distribution.
+
