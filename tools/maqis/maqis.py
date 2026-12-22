@@ -448,11 +448,11 @@ def check_release_version_architecture():
     ]
 
     forbidden = []
-    if re.search(r'versionName\\s+["\\']2\\.8["\\']', gradle_text):
+    if re.search(r'versionName\s+["\']2\.8["\']', gradle_text):
         forbidden.append("fixed versionName remains in Gradle")
     if 'file("${rootDir}/VERSION")' in gradle_text or 'file("${rootDir}/VERSION_CODE")' in gradle_text:
         forbidden.append("Gradle still reads a manual version file")
-    if re.search(r"validate_version_transition\\s+[0-9]+\\s+[0-9]+", validation_text):
+    if re.search(r"validate_version_transition\s+[0-9]+\s+[0-9]+", validation_text):
         forbidden.append("version-transition self-test uses fixed sample versions")
 
     if missing or forbidden:
