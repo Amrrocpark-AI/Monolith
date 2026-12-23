@@ -19,6 +19,7 @@ android {
         targetSdk 34
         // Historical MONOLITH identity: the workflow run number orders installable APKs.
         def monolithVersionCodeValue = providers.gradleProperty("monolithVersionCode")
+            .orElse(providers.environmentVariable("MONOLITH_VERSION_CODE"))
             .orElse(providers.environmentVariable("GITHUB_RUN_NUMBER"))
             .orElse("19")
             .get()
@@ -29,8 +30,15 @@ android {
         if (monolithVersionCode < 1 || monolithVersionCode > 2100000000) {
             throw new GradleException("MONOLITH_VERSION_CODE_OUT_OF_RANGE")
         }
+        def monolithVersionName = providers.gradleProperty("monolithVersionName")
+            .orElse(providers.environmentVariable("MONOLITH_VERSION_NAME"))
+            .orElse("2.8")
+            .get()
+        if (monolithVersionName.trim().isEmpty()) {
+            throw new GradleException("MONOLITH_VERSION_NAME_INVALID")
+        }
         versionCode monolithVersionCode
-        versionName "2.8"
+        versionName monolithVersionName
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
