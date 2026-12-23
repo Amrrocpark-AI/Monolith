@@ -203,7 +203,7 @@ class MAQISTests(unittest.TestCase):
             'elif [ -n "${VALIDATED_APK_SHA256:-}" ]; then '
             'APK_CHANGED_AFTER_STRUCTURAL_VALIDATION PACKAGED_APK_CHECKSUM_MISMATCH '
             'if [ "$RELEASE_READY" = "true" ]; then DISTRIBUTABLE_APK=NO '
-            'publish: contents: write'
+            '  publish: contents: write'
             'gh release list --limit 1 --exclude-drafts --exclude-pre-releases '
         )
         self.write(
