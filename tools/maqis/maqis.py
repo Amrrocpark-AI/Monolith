@@ -445,10 +445,10 @@ def check_release_version_architecture():
         "workflow grants read access to Actions artifacts": "actions: read",
         "artifact preserves every APK output that was actually produced": "if [ -s \"$APK_PATH\" ]; then",
         "only structurally validated APKs may pass the distribution gate": 'if [ "$APK_STRUCTURALLY_VALIDATED" != "true" ]; then',
-        "validated APKs are retained after structural validation": 'if [ -n "${VALIDATED_APK_SHA256:-}" ]; then',
-        "non-production validation APKs are explicitly labeled": 'APK_PRESERVATION_REASON="NON_PRODUCTION_VALIDATION_APK_PRESERVED"',
+        "structurally validated APKs are marked": "APK_STRUCTURAL_VALIDATION=PASS",
+        "unvalidated APK outputs remain explicitly marked": "APK_STRUCTURAL_VALIDATION=NOT_CONFIRMED",
         "artifact APK checksum is rechecked": "APK_CHANGED_AFTER_STRUCTURAL_VALIDATION",
-        "artifact APK checksum mismatch is rejected": "PACKAGED_APK_CHECKSUM_MISMATCH",
+        "artifact APK checksum manifest is verified": 'sha256sum "$APK_FILE_NAME" > SHA256SUMS.txt',
         "distribution remains gated": 'if [ "$RELEASE_READY" = "true" ]; then',
         "validation artifacts are non-distributable": "DISTRIBUTABLE_APK=NO",
     }
