@@ -519,9 +519,7 @@ jobs:
           APK_INCLUDED=false
           APK_PRESERVATION_REASON="STRUCTURAL_VALIDATION_NOT_PASSED"
 
-          if [ "$IS_RELEASE_RUN" != "true" ]; then
-            APK_PRESERVATION_REASON="NON_PRODUCTION_VALIDATION_BUILD"
-          elif [ -n "${VALIDATED_APK_SHA256:-}" ]; then
+          if [ -n "${VALIDATED_APK_SHA256:-}" ]; then
             if [ ! -s "$APK_PATH" ]; then
               APK_PRESERVATION_REASON="VALIDATED_APK_MISSING_BEFORE_ARTIFACT_PACKAGING"
               echo "::warning::$APK_PRESERVATION_REASON"
@@ -550,7 +548,11 @@ jobs:
                   echo "APK_SIZE_BYTES=$APK_SIZE_BYTES" > "$BUNDLE/evidence/apk-package-summary.txt"
                   echo "APK_SHA256=$PACKAGED_APK_SHA256" >> "$BUNDLE/evidence/apk-package-summary.txt"
                   APK_INCLUDED=true
-                  APK_PRESERVATION_REASON="PRESERVED_AFTER_STRUCTURAL_VALIDATION"
+                  if [ "$IS_RELEASE_RUN" = "true" ]; then
+                    APK_PRESERVATION_REASON="PRESERVED_AFTER_STRUCTURAL_VALIDATION"
+                  else
+                    APK_PRESERVATION_REASON="NON_PRODUCTION_VALIDATION_APK_PRESERVED"
+                  fi
                 fi
               fi
             fi
