@@ -17,8 +17,8 @@ android {
         applicationId "com.monolith"
         minSdk 26
         targetSdk 34
-        // Production identity must come from the serialized release allocator.
-        // Validation builds use a non-distributable identity and never enter release history.
+        // Production identity comes directly from the GitHub workflow run number.
+        // Validation builds use a non-distributable identity and never enter production artifacts.
         def monolithVersionCodeValue = System.getenv("MONOLITH_VERSION_CODE")
         if (monolithVersionCodeValue == null || monolithVersionCodeValue.trim().isEmpty()) {
             if (releaseTaskRequested) {
