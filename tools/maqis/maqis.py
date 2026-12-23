@@ -465,6 +465,22 @@ def check_release_version_architecture():
         if token in workflow_text:
             forbidden.append(label)
 
+    forbidden_tokens = {
+        "MONOLITH Temporary CI": "temporary CI signing identity",
+        "openssl rand": "random temporary keystore generation",
+        "dummy.keystore": "dummy signing keystore fallback",
+        "force_self_seeded_baseline": "synthetic predecessor controls",
+        "baseline_version_code": "manual predecessor version input",
+        "previous-main-runs.tsv": "previous-run APK fallback",
+        "gh run download": "previous-run artifact download",
+        "main-run-": "temporary previous-run baseline",
+        'VERSION_CODE="$(date -u +%s)"': "timestamp-based validation identity",
+        'VERSION_NAME="MONOLITH-CI-$VERSION_CODE"': "legacy CI label as an APK identity",
+    }
+    for token, label in forbidden_tokens.items():
+        if token in combined:
+            forbidden.append(label)
+
     publish_start = workflow_text.find("  publish:")
     for match in re.finditer(r"contents:\s*write", workflow_text):
         if publish_start < 0 or match.start() < publish_start:
