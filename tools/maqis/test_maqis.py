@@ -196,7 +196,6 @@ class MAQISTests(unittest.TestCase):
             ".github/workflows/build.yml",
             'VERSION_CODE="${GITHUB_RUN_NUMBER:?GITHUB_RUN_NUMBER is required for production builds}" '
             'VERSION_NAME="MONOLITH-$VERSION_CODE" '
-            'RELEASE_TAG="monolith-release-code-$VERSION_CODE" '
             'c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6 '
             '# Preserve every APK that completed structural validation in the run artifact. '
             'if [ "$IS_RELEASE_RUN" != "true" ]; then '
