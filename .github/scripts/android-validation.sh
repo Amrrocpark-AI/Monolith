@@ -135,7 +135,8 @@ EXPECTED_CERT_SHA256="c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348f
 
 # Preserve the historical validation engine and resolve its predecessor APKs
 # from the original Actions workflow artifacts instead of removed Releases/Tags.
-if [ "${RUN_UPGRADE_COMPATIBILITY_TESTS:-false}" = "true" ] && [ "$IS_RELEASE_RUN" = "true" ]; then
+# Mandatory production upgrade validation: no workflow flag may skip this gate.
+if [ "$IS_RELEASE_RUN" = "true" ]; then
   WORKFLOW_ID="402906766"
   RUNS_JSON="$TEST_DIR/previous-production-runs.json"
   gh api --paginate --slurp \
