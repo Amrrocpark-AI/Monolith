@@ -39,6 +39,7 @@ jobs:
       apk_sha256: ${{ steps.apk-validation.outputs.sha256 }}
       version_code: ${{ steps.apk-validation.outputs.version_code }}
       version_name: ${{ steps.versioning.outputs.version_name }}
+      distributable: ${{ steps.distribution.outputs.distributable }}
 
     env:
       APK_PATH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/restore-historical-apk-lineage-20261223') && 'app/build/outputs/apk/release/app-release.apk' || 'app/build/outputs/apk/debug/app-debug.apk' }}
@@ -485,6 +486,7 @@ jobs:
           subject-path: ${{ env.APK_PATH }}
 
       - name: Prepare validation artifact
+        id: distribution
         if: always()
         shell: bash
         env:
@@ -576,6 +578,9 @@ jobs:
             echo "VALIDATION_APK_INCLUDED=NO" >> "$BUNDLE/evidence/distribution-gate.txt"
           fi
 
+          # Export the exact gate decision to the job output consumed by publish.
+          echo "distributable=$RELEASE_READY" >> "$GITHUB_OUTPUT"
+
           if [ -d "$TEST_DIR" ]; then
             cp -a "$TEST_DIR/." "$BUNDLE/evidence/" || true
           fi
@@ -657,6 +662,17 @@ jobs:
           if [ ! -s "$APK" ]; then
             echo "::error::PUBLISH_APK_MISSING"
             find release-assets -maxdepth 6 -type f -print
+            exit 1
+          fi
+
+          GATE="release-assets/evidence/distribution-gate.txt"
+          if [ ! -s "$GATE" ] || \
+             ! grep -Fxq 'DISTRIBUTABLE_APK=YES' "$GATE" || \
+             ! grep -Fxq 'VALIDATION_APK_INCLUDED=YES' "$GATE"; then
+            echo "::error::PUBLISH_DISTRIBUTION_GATE_NOT_PASSED"
+            if [ -s "$GATE" ]; then
+              cat "$GATE"
+            fi
             exit 1
           fi
 
