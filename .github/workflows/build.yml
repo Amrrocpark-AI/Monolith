@@ -23,239 +23,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  allocate-version:
-    name: Allocate globally unique MONOLITH production identity
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    concurrency:
-      group: monolith-production-version-allocation
-      queue: max
-    permissions:
-      contents: write
-    outputs:
-      version_name: ${{ steps.reserve.outputs.version_name }}
-      version_code: ${{ steps.reserve.outputs.version_code }}
-      release_tag: ${{ steps.reserve.outputs.release_tag }}
-    steps:
-      - name: Checkout complete release history
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-
-      # Immutable version-tag enforcement is configured by the repository ruleset.
-      - name: Allocate and permanently reserve the next production identity
-        id: reserve
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-
-          # Distinguish a genuinely absent tag (HTTP 404) from authentication,
-          # rate-limit, network, or server failures. Never treat API failure as absence.
-          lookup_tag_sha() {
-            local tag="$1"
-            local error_file="$RUNNER_TEMP/monolith-tag-lookup-error.txt"
-            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha' 2>"$error_file"; then
-              return 0
-            fi
-            if grep -Eq 'HTTP 404' "$error_file"; then
-              return 1
-            fi
-            cat "$error_file" >&2
-            return 2
-          }
-
-          MAIN_SHA="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq '.sha')"
-          if [ "$MAIN_SHA" != "$GITHUB_SHA" ]; then
-            echo "::error::STALE_MAIN_REVISION_NOT_PUBLISHED"
-            exit 1
-          fi
-
-          MAX_RESERVED_CODE=0
-          RESERVED_CODES="$RUNNER_TEMP/monolith-reserved-codes.txt"
-          : > "$RESERVED_CODES"
-          RESERVED_TAGS="$RUNNER_TEMP/monolith-reserved-tags.txt"
-          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/" --paginate \
-            --jq '.[].ref' > "$RESERVED_TAGS"
-          while IFS= read -r TAG_REF; do
-            if [[ "$TAG_REF" =~ monolith-release-code-([0-9]+)$ ]]; then
-              TAG_CODE="${BASH_REMATCH[1]}"
-              if [ "$TAG_CODE" -lt 1 ] || [ "$TAG_CODE" -gt 2100000000 ]; then
-                echo "::error::RESERVATION_TAG_VERSION_CODE_INVALID: $TAG_REF"
-                exit 1
-              fi
-              echo "$TAG_CODE" >> "$RESERVED_CODES"
-              if [ "$TAG_CODE" -gt "$MAX_RESERVED_CODE" ]; then
-                MAX_RESERVED_CODE="$TAG_CODE"
-              fi
-            fi
-          done < "$RESERVED_TAGS"
-
-          DUPLICATE_RESERVED_CODES="$(sort -n "$RESERVED_CODES" | uniq -d)"
-          if [ -n "$DUPLICATE_RESERVED_CODES" ]; then
-            echo "::error::DUPLICATE_RESERVED_VERSION_CODES: $DUPLICATE_RESERVED_CODES"
-            exit 1
-          fi
-
-          MAX_RELEASE_CODE=0
-          RELEASE_CODES="$RUNNER_TEMP/monolith-release-codes.txt"
-          : > "$RELEASE_CODES"
-          RELEASE_TAGS="$RUNNER_TEMP/monolith-release-tags.txt"
-          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
-            --jq '.[] | select(.draft == false and .prerelease == false) | select(any(.assets[]; .name == "app-release.apk")) | .tag_name' \
-            > "$RELEASE_TAGS"
-          while IFS= read -r RELEASE_TAG; do
-            [ -n "$RELEASE_TAG" ] || continue
-            RELEASE_DIR="$RUNNER_TEMP/release-provenance"
-            rm -rf "$RELEASE_DIR"
-            mkdir -p "$RELEASE_DIR"
-            if ! gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-              --pattern "BUILD-PROVENANCE.txt" --dir "$RELEASE_DIR"; then
-              echo "::error::HISTORICAL_RELEASE_PROVENANCE_MISSING: $RELEASE_TAG"
-              exit 1
-            fi
-            PROVENANCE="$RELEASE_DIR/BUILD-PROVENANCE.txt"
-            if [ ! -s "$PROVENANCE" ]; then
-              echo "::error::HISTORICAL_RELEASE_PROVENANCE_EMPTY: $RELEASE_TAG"
-              exit 1
-            fi
-            RELEASE_VERSION_CODE="$(awk -F= '$1 == "VERSION_CODE" {print $2; exit}' "$PROVENANCE")"
-            if ! [[ "$RELEASE_VERSION_CODE" =~ ^[0-9]+$ ]] || \
-               [ "$RELEASE_VERSION_CODE" -lt 1 ] || \
-               [ "$RELEASE_VERSION_CODE" -gt 2100000000 ]; then
-              echo "::error::HISTORICAL_RELEASE_VERSION_CODE_INVALID: $RELEASE_TAG"
-              exit 1
-            fi
-            echo "$RELEASE_VERSION_CODE" >> "$RELEASE_CODES"
-            if [[ "$RELEASE_TAG" =~ monolith-release-code-([0-9]+)$ ]] && \
-               [ "${BASH_REMATCH[1]}" != "$RELEASE_VERSION_CODE" ]; then
-              echo "::error::RELEASE_TAG_PROVENANCE_VERSION_MISMATCH: $RELEASE_TAG"
-              exit 1
-            fi
-            if [ "$RELEASE_VERSION_CODE" -gt "$MAX_RELEASE_CODE" ]; then
-              MAX_RELEASE_CODE="$RELEASE_VERSION_CODE"
-            fi
-          done < "$RELEASE_TAGS"
-
-          DUPLICATE_RELEASE_CODES="$(sort -n "$RELEASE_CODES" | uniq -d)"
-          if [ -n "$DUPLICATE_RELEASE_CODES" ]; then
-            echo "::error::DUPLICATE_PUBLISHED_VERSION_CODES: $DUPLICATE_RELEASE_CODES"
-            exit 1
-          fi
-
-          # One-time migration derives the last consumed identity from Git history.
-          LEGACY_VERSION_COMMIT="$(git log --all --format=%H -- VERSION_CODE | while IFS= read -r CANDIDATE; do
-            if git cat-file -e "$CANDIDATE:VERSION_CODE" 2>/dev/null; then
-              printf '%s' "$CANDIDATE"
-              break
-            fi
-          done)"
-          if [ -n "$LEGACY_VERSION_COMMIT" ]; then
-            LEGACY_NEXT_CODE="$(git show "$LEGACY_VERSION_COMMIT:VERSION_CODE" | tr -d '[:space:]')"
-            if ! [[ "$LEGACY_NEXT_CODE" =~ ^[0-9]+$ ]] || \
-               [ "$LEGACY_NEXT_CODE" -le 1 ] || \
-               [ "$LEGACY_NEXT_CODE" -gt 2100000000 ]; then
-              echo "::error::LEGACY_VERSION_HISTORY_INVALID"
-              exit 1
-            fi
-            # The legacy value was embedded in prior CI APKs as well as
-            # being the historical high-water mark; treat it as consumed.
-            LEGACY_USED_CODE="$LEGACY_NEXT_CODE"
-            LEGACY_TAG="monolith-release-code-$LEGACY_USED_CODE"
-            if LEGACY_TAG_SHA="$(lookup_tag_sha "$LEGACY_TAG")"; then
-              if ! [[ "$LEGACY_TAG_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-                echo "::error::LEGACY_RESERVATION_TAG_OBJECT_INVALID: $LEGACY_TAG"
-                exit 1
-              fi
-              # The immutable reservation already consumes this versionCode.
-              # Preserve its original target; it need not equal the source commit
-              # that last changed the legacy VERSION_CODE file.
-            else
-              LOOKUP_STATUS=$?
-              if [ "$LOOKUP_STATUS" -ne 1 ]; then
-                echo "::error::LEGACY_RESERVATION_TAG_LOOKUP_FAILED"
-                exit "$LOOKUP_STATUS"
-              fi
-              gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
-                -f "ref=refs/tags/$LEGACY_TAG" \
-                -f "sha=$LEGACY_VERSION_COMMIT" >/dev/null
-            fi
-            if [ "$LEGACY_USED_CODE" -gt "$MAX_RESERVED_CODE" ]; then
-              MAX_RESERVED_CODE="$LEGACY_USED_CODE"
-            fi
-          elif [ "$MAX_RESERVED_CODE" -eq 0 ] && [ "$MAX_RELEASE_CODE" -eq 0 ]; then
-            # MONOLITH_VERSION_LEDGER_BOOTSTRAP: dynamic UTC calendar seed; no predecessor APK or run number.
-            INITIAL_CODE="$(date -u +%Y%m%d)"
-            if ! [[ "$INITIAL_CODE" =~ ^[0-9]+$ ]] || \
-               [ "$INITIAL_CODE" -lt 1 ] || \
-               [ "$INITIAL_CODE" -ge 2100000000 ]; then
-              echo "::error::INITIAL_VERSION_LEDGER_SEED_INVALID"
-              exit 1
-            fi
-            INITIAL_TAG="monolith-release-code-$INITIAL_CODE"
-            if INITIAL_TAG_SHA="$(lookup_tag_sha "$INITIAL_TAG")"; then
-              echo "::error::INITIAL_VERSION_LEDGER_SEED_ALREADY_RESERVED"
-              exit 1
-            else
-              LOOKUP_STATUS=$?
-              if [ "$LOOKUP_STATUS" -ne 1 ]; then
-                echo "::error::INITIAL_VERSION_LEDGER_TAG_LOOKUP_FAILED"
-                exit "$LOOKUP_STATUS"
-              fi
-            fi
-            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
-              -f "ref=refs/tags/$INITIAL_TAG" \
-              -f "sha=$GITHUB_SHA" >/dev/null
-            MAX_RESERVED_CODE="$INITIAL_CODE"
-            echo "Initial empty-ledger bootstrap reserved dynamically generated code $INITIAL_CODE." >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-          if [ "$MAX_RESERVED_CODE" -gt "$MAX_RELEASE_CODE" ]; then
-            MAX_USED_CODE="$MAX_RESERVED_CODE"
-          else
-            MAX_USED_CODE="$MAX_RELEASE_CODE"
-          fi
-          VERSION_CODE="$((MAX_USED_CODE + 1))"
-          if [ "$VERSION_CODE" -lt 1 ] || [ "$VERSION_CODE" -gt 2100000000 ]; then
-            echo "::error::VERSION_CODE_SPACE_EXHAUSTED_OR_INVALID"
-            exit 1
-          fi
-
-          VERSION_NAME="MONOLITH-$VERSION_CODE"
-          TAG="monolith-release-code-$VERSION_CODE"
-          if EXISTING_TAG_SHA="$(lookup_tag_sha "$TAG")"; then
-            echo "::error::VERSION_CODE_ALREADY_RESERVED: $VERSION_CODE"
-            exit 1
-          else
-            LOOKUP_STATUS=$?
-            if [ "$LOOKUP_STATUS" -ne 1 ]; then
-              echo "::error::VERSION_CODE_TAG_LOOKUP_FAILED"
-              exit "$LOOKUP_STATUS"
-            fi
-          fi
-          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
-            -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA" >/dev/null
-
-          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
-          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "release_tag=$TAG" >> "$GITHUB_OUTPUT"
-          {
-            echo "## MONOLITH production identity allocated"
-            echo "- versionName: $VERSION_NAME"
-            echo "- versionCode: $VERSION_CODE"
-            echo "- Reservation tag: $TAG"
-            echo "- Source commit: $GITHUB_SHA"
-            echo "- GitHub run number: $GITHUB_RUN_NUMBER (trace metadata only)"
-          } >> "$GITHUB_STEP_SUMMARY"
-
   build-test:
     name: Build and Verify Android APK
-    needs: allocate-version
-    if: always() && (github.event_name != 'push' || needs.allocate-version.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
@@ -325,51 +94,37 @@ jobs:
           gradle-version: '8.11.1'
           cache-cleanup: on-success
 
-      - name: Resolve reserved MONOLITH version
+      - name: Resolve MONOLITH version from workflow run number
         id: versioning
         shell: bash
         run: |
           set -euo pipefail
 
           if [ "$IS_RELEASE_RUN" = "true" ]; then
-            VERSION_NAME="${{ needs.allocate-version.outputs.version_name }}"
-            VERSION_CODE="${{ needs.allocate-version.outputs.version_code }}"
-            RELEASE_TAG="${{ needs.allocate-version.outputs.release_tag }}"
-            if [ -z "$VERSION_NAME" ] || [ -z "$VERSION_CODE" ] || [ -z "$RELEASE_TAG" ]; then
-              echo "::error::RESERVED_RELEASE_IDENTITY_MISSING"
+            VERSION_CODE="${GITHUB_RUN_NUMBER:?GITHUB_RUN_NUMBER is required for production builds}"
+            if ! [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]] || [ "$VERSION_CODE" -gt 2100000000 ]; then
+              echo "::error::GITHUB_RUN_NUMBER_INVALID"
               exit 1
             fi
+            VERSION_NAME="MONOLITH-$VERSION_CODE"
+            RELEASE_TAG="monolith-release-code-$VERSION_CODE"
           else
-            # Validation builds use a fixed, non-distributable identity.
+            # Debug builds are validation-only and never published as production releases.
             VERSION_CODE="1"
             VERSION_NAME="MONOLITH-VALIDATION"
-          fi
-
-          if ! [[ "$VERSION_CODE" =~ ^[0-9]+$ ]] || \
-             [ "$VERSION_CODE" -lt 1 ] || [ "$VERSION_CODE" -gt 2100000000 ]; then
-            echo "::error::RESOLVED_VERSION_CODE_INVALID"
-            exit 1
-          fi
-          if [ "$IS_RELEASE_RUN" = "true" ]; then
-            if [[ ! "$VERSION_NAME" =~ ^MONOLITH-[0-9]+$ ]]; then
-              echo "::error::PRODUCTION_VERSION_NAME_INVALID"
-              exit 1
-            fi
-          elif [ "$VERSION_CODE" != "1" ] || [ "$VERSION_NAME" != "MONOLITH-VALIDATION" ]; then
-            echo "::error::VALIDATION_BUILD_IDENTITY_INVALID"
-            exit 1
+            RELEASE_TAG=""
           fi
 
           echo "MONOLITH_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "MONOLITH_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "release_tag=${RELEASE_TAG:-}" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
           {
             echo "## MONOLITH version identity"
             echo "- Public versionName: $VERSION_NAME"
             echo "- Android versionCode: $VERSION_CODE"
-            echo "- Release reservation: ${RELEASE_TAG:-not applicable for PR validation}"
+            echo "- GitHub workflow run number: $GITHUB_RUN_NUMBER"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Prepare production signing identity
@@ -876,7 +631,6 @@ jobs:
   publish:
     name: Publish only verified APK
     needs:
-      - allocate-version
       - build-test
     concurrency:
       group: monolith-production-publish
@@ -974,7 +728,7 @@ jobs:
           VERSION_NAME="$(sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p" "$META" | head -n 1)"
           CERT_SHA256="$(awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' "$SIGNATURE" | tr -d ':')"
           APK_SHA256="$(sha256sum "$APK" | awk '{print $1}')"
-          RELEASE_TAG="${{ needs.allocate-version.outputs.release_tag }}"
+          RELEASE_TAG="monolith-release-code-$VERSION_CODE"
 
           test -n "$VERSION_CODE"
           test -n "$VERSION_NAME"
@@ -1002,7 +756,7 @@ jobs:
 
           EXPECTED_VERSION_NAME="${{ needs.build-test.outputs.version_name }}"
           EXPECTED_VERSION_CODE="${{ needs.build-test.outputs.version_code }}"
-          RELEASE_TAG="${{ needs.allocate-version.outputs.release_tag }}"
+          RELEASE_TAG="monolith-release-code-$VERSION_CODE"
           if [ "$VERSION_NAME" != "$EXPECTED_VERSION_NAME" ] || [ "$VERSION_CODE" != "$EXPECTED_VERSION_CODE" ]; then
             echo "::error::PUBLISHED_APK_VERSION_IDENTITY_MISMATCH"
             echo "Expected: $EXPECTED_VERSION_NAME ($EXPECTED_VERSION_CODE)"
@@ -1051,18 +805,7 @@ jobs:
 
           VERSION_NAME="${{ needs.build-test.outputs.version_name }}"
           VERSION_CODE="${{ needs.build-test.outputs.version_code }}"
-          TAG="${{ needs.allocate-version.outputs.release_tag }}"
-
-          if [ -z "$TAG" ]; then
-            echo "::error::RESERVED_RELEASE_TAG_MISSING"
-            exit 1
-          fi
-
-          RESERVED_TAG_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha')"
-          if [ "$RESERVED_TAG_SHA" != "$GITHUB_SHA" ]; then
-            echo "::error::RELEASE_TAG_RESERVATION_COMMIT_MISMATCH"
-            exit 1
-          fi
+          TAG="monolith-release-code-$VERSION_CODE"
 
           # Builds may finish out of order. Never publish an older code after a newer release.
           RELEASE_TAGS="$RUNNER_TEMP/published-release-tags.txt"
