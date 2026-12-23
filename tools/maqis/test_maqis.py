@@ -198,14 +198,15 @@ class MAQISTests(unittest.TestCase):
             'VERSION_NAME="MONOLITH-$VERSION_CODE" '
             'c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6 '
             '# Preserve every APK that completed structural validation in the run artifact. '
-            'if [ "$IS_RELEASE_RUN" != "true" ]; then '
-            'elif [ -n "${VALIDATED_APK_SHA256:-}" ]; then '
+            'if [ -n "${VALIDATED_APK_SHA256:-}" ]; then '
+            'APK_PRESERVATION_REASON="NON_PRODUCTION_VALIDATION_APK_PRESERVED" '
             'APK_CHANGED_AFTER_STRUCTURAL_VALIDATION PACKAGED_APK_CHECKSUM_MISMATCH '
             'if [ "$RELEASE_READY" = "true" ]; then DISTRIBUTABLE_APK=NO '
+            'actions: read '
         )
         self.write(
             ".github/scripts/android-validation.sh",
-            "RUN_UPGRADE_COMPATIBILITY_TESTS:-false"
+            "RUN_UPGRADE_COMPATIBILITY_TESTS:-false gh run download repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts"
         )
         maqis.check_release_version_architecture()
         self.assertEqual(self.results[0]["status"], "PASS")
@@ -218,7 +219,7 @@ class MAQISTests(unittest.TestCase):
         self.assertEqual(self.results[0]["status"], "FAIL")
         evidence = " ".join(self.results[0]["evidence"])
         self.assertIn("dummy signing keystore fallback", evidence)
-        self.assertIn("previous-run artifact download", evidence)
+        self.assertIn("previous-run APK fallback", evidence)
 
 
 
