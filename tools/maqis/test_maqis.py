@@ -206,7 +206,7 @@ class MAQISTests(unittest.TestCase):
         )
         self.write(
             ".github/scripts/android-validation.sh",
-            "RUN_UPGRADE_COMPATIBILITY_TESTS:-false gh run download repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts"
+            "# Mandatory production upgrade validation: no workflow flag may skip this gate. gh run download repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts"
         )
         maqis.check_release_version_architecture()
         self.assertEqual(self.results[0]["status"], "PASS")
