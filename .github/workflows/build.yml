@@ -635,6 +635,7 @@ jobs:
 
     if: >-
       needs.build-test.result == 'success' &&
+      needs.build-test.outputs.distributable == 'true' &&
       github.ref == 'refs/heads/main' &&
       github.event_name != 'pull_request'
 
