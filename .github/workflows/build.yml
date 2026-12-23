@@ -107,19 +107,16 @@ jobs:
               exit 1
             fi
             VERSION_NAME="MONOLITH-$VERSION_CODE"
-            RELEASE_TAG="monolith-release-code-$VERSION_CODE"
           else
             # Debug builds are validation-only and never published as production releases.
             VERSION_CODE="1"
             VERSION_NAME="MONOLITH-VALIDATION"
-            RELEASE_TAG=""
           fi
 
           echo "MONOLITH_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "MONOLITH_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
           {
             echo "## MONOLITH version identity"
             echo "- Public versionName: $VERSION_NAME"
