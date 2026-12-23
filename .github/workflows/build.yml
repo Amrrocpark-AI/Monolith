@@ -124,6 +124,13 @@ jobs:
             echo "- GitHub workflow run number: $GITHUB_RUN_NUMBER"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # SECURITY BOUNDARY — PROTECTED PRODUCTION SIGNING IDENTITY
+      # Do not edit/remove/replace/regenerate the production PKCS12 keystore,
+      # GitHub signing secrets, alias/password wiring, or signing flow without
+      # the repository owner's explicit, specific authorization.
+      # The production certificate SHA-256 is pinned below in APK validation:
+      # c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6
+      # Any proposed signing change risks making installed MONOLITH apps impossible to update.
       - name: Prepare production signing identity
         if: env.IS_RELEASE_RUN == 'true'
         shell: bash
@@ -250,6 +257,7 @@ jobs:
 
           if [ "$IS_RELEASE_RUN" = "true" ]; then
             ACTUAL_CERT_SHA256="$(awk '/certificate SHA-256 digest:/ { for (i = 1; i <= NF; i++) { value = $i; gsub(/:/, "", value); if (length(value) == 64 && value !~ /[^[:xdigit:]]/) { print tolower(value); exit } } }' "$RUNNER_TEMP/apk-signature.txt")"
+            # PROTECTED: never change this production certificate fingerprint without explicit owner authorization.
             EXPECTED_CERT_SHA256="c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6"
             if [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
               echo "::error::PRODUCTION_SIGNING_CERTIFICATE_MISMATCH"
