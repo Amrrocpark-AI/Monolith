@@ -197,15 +197,20 @@ class MAQISTests(unittest.TestCase):
             'VERSION_CODE="${GITHUB_RUN_NUMBER:?GITHUB_RUN_NUMBER is required for production builds}" '
             'VERSION_NAME="MONOLITH-$VERSION_CODE" '
             'c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6 '
-            '# Preserve every APK that completed structural validation in the run artifact. '
-            'if [ "$IS_RELEASE_RUN" != "true" ]; then '
-            'elif [ -n "${VALIDATED_APK_SHA256:-}" ]; then '
-            'APK_CHANGED_AFTER_STRUCTURAL_VALIDATION PACKAGED_APK_CHECKSUM_MISMATCH '
+            '# Match the historical artifact contract: preserve every APK that was actually produced. '
+            'if [ -s "$APK_PATH" ]; then '
+            'if [ -n "${VALIDATED_APK_SHA256:-}" ]; then '
+            'APK_STRUCTURALLY_VALIDATED=true '
+            'APK_STRUCTURAL_VALIDATION=PASS APK_STRUCTURAL_VALIDATION=NOT_CONFIRMED '
+            'if [ "$APK_STRUCTURALLY_VALIDATED" != "true" ]; then '
+            'sha256sum "$APK_FILE_NAME" > SHA256SUMS.txt '
+            'APK_CHANGED_AFTER_STRUCTURAL_VALIDATION PACKAGED_APK_CHECKSUM_MANIFEST_FAILED '
             'if [ "$RELEASE_READY" = "true" ]; then DISTRIBUTABLE_APK=NO '
+            'actions: read '
         )
         self.write(
             ".github/scripts/android-validation.sh",
-            "RUN_UPGRADE_COMPATIBILITY_TESTS:-false"
+            "# Mandatory production upgrade validation: no workflow flag may skip this gate. gh run download repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts"
         )
         maqis.check_release_version_architecture()
         self.assertEqual(self.results[0]["status"], "PASS")
@@ -218,7 +223,7 @@ class MAQISTests(unittest.TestCase):
         self.assertEqual(self.results[0]["status"], "FAIL")
         evidence = " ".join(self.results[0]["evidence"])
         self.assertIn("dummy signing keystore fallback", evidence)
-        self.assertIn("previous-run artifact download", evidence)
+        self.assertIn("previous-run APK fallback", evidence)
 
 
 

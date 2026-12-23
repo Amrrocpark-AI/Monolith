@@ -48,7 +48,8 @@ echo "=== MONOLITH ANDROID VALIDATION ==="
 
 echo "Running MONOLITH database instrumentation tests..."
 
-if gradle --no-daemon --stacktrace connectedDebugAndroidTest \
+if MONOLITH_VERSION_CODE=1 MONOLITH_VERSION_NAME=MONOLITH-VALIDATION \
+  gradle --no-daemon --stacktrace connectedDebugAndroidTest \
   > "$TEST_DIR/android-instrumentation.log" 2>&1; then
   cat "$TEST_DIR/android-instrumentation.log"
   echo "Database instrumentation tests passed."
@@ -130,100 +131,135 @@ validate_version_transition() {
     [ "$candidate" -gt "$predecessor" ]
 }
 
-# The release path tests both ends of the published production lineage:
-# the oldest available official release and the newest published release.
-# This avoids silently treating the latest build as the only valid predecessor.
-if [ "${RUN_UPGRADE_COMPATIBILITY_TESTS:-false}" = "true" ] && [ "$IS_RELEASE_RUN" = "true" ]; then
-  RELEASE_TAGS="$TEST_DIR/published-production-tags.txt"
-  gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --slurp \
-    --jq '[.[][] | select(.draft == false and .prerelease == false) | select(any(.assets[]; .name == "app-release.apk")) | .tag_name] | .[]' \
-    > "$RELEASE_TAGS"
+EXPECTED_CERT_SHA256="c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6"
 
-  RELEASE_INDEX="$TEST_DIR/published-production-index.tsv"
-  : > "$RELEASE_INDEX"
+# Preserve the historical validation engine and resolve its predecessor APKs
+# from the original Actions workflow artifacts instead of removed Releases/Tags.
+# Mandatory production upgrade validation: no workflow flag may skip this gate.
+if [ "$IS_RELEASE_RUN" = "true" ]; then
+  WORKFLOW_ID="402906766"
+  RUNS_JSON="$TEST_DIR/previous-production-runs.json"
+  gh api --paginate --slurp \
+    "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW_ID/runs?branch=main&event=push&status=completed&per_page=100" \
+    > "$RUNS_JSON"
 
-  while IFS= read -r RELEASE_TAG; do
-    [ -n "$RELEASE_TAG" ] || continue
-    RELEASE_DIR="$TEST_DIR/release-index/$RELEASE_TAG"
-    mkdir -p "$RELEASE_DIR"
+  resolve_predecessor() {
+    local order="$1"
+    local run_id run_number run_attempt run_sha
+    local artifacts_json artifact_name destination predecessor_apk predecessor_meta
+    local predecessor_package predecessor_code predecessor_cert predecessor_sha
 
-    if ! gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-      --pattern "BUILD-PROVENANCE.txt" --dir "$RELEASE_DIR" >/dev/null; then
-      echo "::error::HISTORICAL_RELEASE_PROVENANCE_MISSING: $RELEASE_TAG"
-      exit 1
-    fi
+    while IFS=$'\t' read -r run_id run_number run_attempt run_sha; do
+      [ -n "$run_id" ] || continue
 
-    PROVENANCE="$RELEASE_DIR/BUILD-PROVENANCE.txt"
-    test -s "$PROVENANCE"
-    RELEASE_PACKAGE="$(awk -F= '$1 == "APPLICATION_ID" {print $2; exit}' "$PROVENANCE")"
-    RELEASE_CODE="$(awk -F= '$1 == "VERSION_CODE" {print $2; exit}' "$PROVENANCE")"
-    RELEASE_VARIANT="$(awk -F= '$1 == "BUILD_VARIANT" {print $2; exit}' "$PROVENANCE")"
+      artifacts_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts?per_page=100")"
+      artifact_name="$(
+        printf '%s' "$artifacts_json" |
+          jq -r --arg prefix "monolith-validation-$run_id-" \
+            '[.artifacts[] | select(.expired == false) | select(.name | startswith($prefix))] |
+             sort_by(.created_at) | reverse | .[0].name // empty'
+      )"
 
-    if [ "$RELEASE_PACKAGE" != "com.monolith" ] || \
-       [ "$RELEASE_VARIANT" != "release" ] || \
-       ! [[ "$RELEASE_CODE" =~ ^[0-9]+$ ]] || \
-       [ "$RELEASE_CODE" -lt 1 ] || [ "$RELEASE_CODE" -gt 2100000000 ]; then
-      echo "::error::HISTORICAL_RELEASE_PROVENANCE_INVALID: $RELEASE_TAG"
-      exit 1
-    fi
-
-    printf '%s\t%s\t%s\n' "$RELEASE_CODE" "$RELEASE_TAG" "$PROVENANCE" >> "$RELEASE_INDEX"
-  done < "$RELEASE_TAGS"
-
-  if [ -s "$RELEASE_INDEX" ]; then
-    SORTED_RELEASES="$TEST_DIR/published-production-index-sorted.tsv"
-    sort -n -k1,1 "$RELEASE_INDEX" > "$SORTED_RELEASES"
-
-    DUPLICATE_CODES="$(cut -f1 "$SORTED_RELEASES" | uniq -d)"
-    if [ -n "$DUPLICATE_CODES" ]; then
-      echo "::error::DUPLICATE_HISTORICAL_VERSION_CODES: $DUPLICATE_CODES"
-      exit 1
-    fi
-
-    OLDEST_CODE="$(head -n 1 "$SORTED_RELEASES" | cut -f1)"
-    OLDEST_TAG="$(head -n 1 "$SORTED_RELEASES" | cut -f2)"
-    NEWEST_CODE="$(tail -n 1 "$SORTED_RELEASES" | cut -f1)"
-    NEWEST_TAG="$(tail -n 1 "$SORTED_RELEASES" | cut -f2)"
-
-    if [ "$OLDEST_CODE" = "$NEWEST_CODE" ] && [ "$OLDEST_TAG" != "$NEWEST_TAG" ]; then
-      echo "::error::DUPLICATE_HISTORICAL_VERSION_CODE"
-      exit 1
-    fi
-
-    SELECTED_TAGS="$TEST_DIR/selected-predecessor-tags.txt"
-    printf '%s\n' "$OLDEST_TAG" > "$SELECTED_TAGS"
-    if [ "$NEWEST_TAG" != "$OLDEST_TAG" ]; then
-      printf '%s\n' "$NEWEST_TAG" >> "$SELECTED_TAGS"
-    fi
-
-    while IFS= read -r SELECTED_TAG; do
-      [ -n "$SELECTED_TAG" ] || continue
-      PREDECESSOR_DIR="$TEST_DIR/predecessors/$SELECTED_TAG"
-      mkdir -p "$PREDECESSOR_DIR"
-
-      gh release download "$SELECTED_TAG" --repo "$GITHUB_REPOSITORY" \
-        --pattern "app-release.apk" --pattern "SHA256SUMS.txt" \
-        --dir "$PREDECESSOR_DIR"
-
-      PREDECESSOR_APK="$PREDECESSOR_DIR/app-release.apk"
-      test -s "$PREDECESSOR_APK"
-      test -s "$PREDECESSOR_DIR/SHA256SUMS.txt"
-      (cd "$PREDECESSOR_DIR" && sha256sum --check SHA256SUMS.txt)
-
-      PREDECESSOR_PROVENANCE="$(awk -F= '$1 == "APK_SHA256" {print $2; exit}' \
-        "$TEST_DIR/release-index/$SELECTED_TAG/BUILD-PROVENANCE.txt")"
-      ACTUAL_PREDECESSOR_SHA="$(sha256sum "$PREDECESSOR_APK" | awk '{print $1}')"
-      if [ -z "$PREDECESSOR_PROVENANCE" ] || \
-         [ "$PREDECESSOR_PROVENANCE" != "$ACTUAL_PREDECESSOR_SHA" ]; then
-        echo "::error::HISTORICAL_RELEASE_APK_PROVENANCE_HASH_MISMATCH: $SELECTED_TAG"
-        exit 1
+      if [ -z "$artifact_name" ]; then
+        echo "No retained MONOLITH artifact for historical run #$run_number; checking the next eligible run."
+        continue
       fi
 
-      PREDECESSOR_CODE="$(awk -F= '$1 == "VERSION_CODE" {print $2; exit}' \
-        "$TEST_DIR/release-index/$SELECTED_TAG/BUILD-PROVENANCE.txt")"
-      printf '%s\t%s\t%s\n' "$SELECTED_TAG" "$PREDECESSOR_CODE" "$PREDECESSOR_APK" \
+      destination="$TEST_DIR/predecessors/$order-$run_id"
+      mkdir -p "$destination"
+      if ! gh run download "$run_id" --repo "$GITHUB_REPOSITORY" \
+        --name "$artifact_name" --dir "$destination" \
+        > "$destination/download.log" 2>&1; then
+        echo "::warning::HISTORICAL_ACTIONS_ARTIFACT_DOWNLOAD_FAILED run=$run_number"
+        cat "$destination/download.log"
+        rm -rf "$destination"
+        continue
+      fi
+
+      predecessor_apk="$destination/app-release.apk"
+      if [ ! -s "$predecessor_apk" ] || [ ! -s "$destination/SHA256SUMS.txt" ]; then
+        echo "::warning::HISTORICAL_ACTIONS_ARTIFACT_APK_OR_CHECKSUM_MISSING run=$run_number"
+        rm -rf "$destination"
+        continue
+      fi
+      if ! (cd "$destination" && sha256sum --check --status SHA256SUMS.txt); then
+        echo "::warning::HISTORICAL_ACTIONS_ARTIFACT_CHECKSUM_INVALID run=$run_number"
+        rm -rf "$destination"
+        continue
+      fi
+      if ! "$APKSIGNER" verify "$predecessor_apk" >/dev/null 2>&1; then
+        echo "::warning::HISTORICAL_ACTIONS_APK_SIGNATURE_INVALID run=$run_number"
+        rm -rf "$destination"
+        continue
+      fi
+
+      predecessor_meta="$destination/predecessor-metadata.txt"
+      "$AAPT" dump badging "$predecessor_apk" > "$predecessor_meta"
+      predecessor_package="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" "$predecessor_meta" | head -n 1)"
+      predecessor_code="$(sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" "$predecessor_meta" | head -n 1)"
+      predecessor_cert="$(
+        "$APKSIGNER" verify --print-certs "$predecessor_apk" 2>&1 |
+          awk -F': ' '/certificate SHA-256 digest:/ {value=$NF; gsub(/:/, "", value); if (length(value)==64 && value !~ /[^[:xdigit:]]/) {print tolower(value); exit}}' |
+          tr -d ':' | tr '[:upper:]' '[:lower:]'
+      )"
+      predecessor_sha="$(sha256sum "$predecessor_apk" | awk '{print $1}')"
+
+      if [ "$predecessor_package" != "com.monolith" ] ||
+         [ "$predecessor_code" != "$run_number" ] ||
+         ! validate_version_transition "$NEW_VERSION" "$predecessor_code" ||
+         [ "$predecessor_cert" != "$EXPECTED_CERT_SHA256" ] ||
+         ! grep -q "^sdkVersion:'26'$" "$predecessor_meta" ||
+         ! grep -q "^targetSdkVersion:'34'$" "$predecessor_meta" ||
+         ! grep -q "^native-code:.*'arm64-v8a'" "$predecessor_meta"; then
+        echo "::warning::HISTORICAL_ACTIONS_APK_IDENTITY_INVALID run=$run_number"
+        echo "package=$predecessor_package versionCode=$predecessor_code signer=$predecessor_cert"
+        rm -rf "$destination"
+        continue
+      fi
+
+      SELECTED_RUN_ID="$run_id"
+      SELECTED_RUN_NUMBER="$run_number"
+      SELECTED_RUN_ATTEMPT="$run_attempt"
+      SELECTED_RUN_SHA="$run_sha"
+      SELECTED_APK="$predecessor_apk"
+      SELECTED_APK_SHA="$predecessor_sha"
+      echo "Selected $order production predecessor: run #$run_number ($run_id), commit $run_sha, APK SHA-256 $predecessor_sha"
+      return 0
+    done < <(
+      jq -r --argjson candidate "$NEW_VERSION" --arg order "$order" '
+        [ .[].workflow_runs[] |
+          select(.event == "push" and .head_branch == "main" and .run_number < $candidate) |
+          [.id, .run_number, .run_attempt, .head_sha] ] |
+        sort_by(.[1]) |
+        (if $order == "newest" then reverse else . end)[] |
+        @tsv
+      ' "$RUNS_JSON"
+    )
+    return 1
+  }
+
+  if ! resolve_predecessor oldest; then
+    echo "::error::NO_VALID_OLDER_PRODUCTION_APK_ARTIFACT"
+    echo "No retained successful main-branch production artifact passed APK, checksum, package, version, ABI and original-signature validation."
+    exit 1
+  fi
+
+  OLDEST_RUN_ID="$SELECTED_RUN_ID"
+  OLDEST_RUN_NUMBER="$SELECTED_RUN_NUMBER"
+  OLDEST_APK="$SELECTED_APK"
+  printf 'run-%s\t%s\t%s\n' "$OLDEST_RUN_NUMBER" "$OLDEST_RUN_NUMBER" "$OLDEST_APK" \
+    >> "$UPGRADE_CASES_FILE"
+
+  if resolve_predecessor newest; then
+    if [ "$SELECTED_RUN_ID" != "$OLDEST_RUN_ID" ]; then
+      printf 'run-%s\t%s\t%s\n' "$SELECTED_RUN_NUMBER" "$SELECTED_RUN_NUMBER" "$SELECTED_APK" \
         >> "$UPGRADE_CASES_FILE"
-    done < "$SELECTED_TAGS"
+    else
+      echo "Only one valid retained production predecessor exists; it will be tested once."
+    fi
+  else
+    echo "::error::NEWEST_VALID_PRODUCTION_PREDECESSOR_NOT_RESOLVED"
+    exit 1
   fi
 fi
 
@@ -305,10 +341,10 @@ else
     fi
 
     OLD_CERT="$("$APKSIGNER" verify --print-certs "$OLD_APK" 2>&1 | \
-      awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | \
+      awk -F': ' '/certificate SHA-256 digest:/ {value=$NF; gsub(/:/, "", value); if (length(value)==64 && value !~ /[^[:xdigit:]]/) {print tolower(value); exit}}' | \
       tr -d ':' | tr '[:upper:]' '[:lower:]')"
     NEW_CERT="$("$APKSIGNER" verify --print-certs "$APK_PATH" 2>&1 | \
-      awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | \
+      awk -F': ' '/certificate SHA-256 digest:/ {value=$NF; gsub(/:/, "", value); if (length(value)==64 && value !~ /[^[:xdigit:]]/) {print tolower(value); exit}}' | \
       tr -d ':' | tr '[:upper:]' '[:lower:]')"
 
     if [ -z "$OLD_CERT" ] || [ -z "$NEW_CERT" ] || [ "$OLD_CERT" != "$NEW_CERT" ]; then
@@ -351,8 +387,9 @@ else
       exit 1
     fi
 
-    INSTALLED_CASE_VERSION="$(adb shell dumpsys package com.monolith | \
-      sed -n 's/.*versionCode=\\([0-9]*\\).*/\\1/p' | head -n 1)"
+    adb shell dumpsys package com.monolith \
+      > "$CASE_DIR/installed-package.txt"
+    INSTALLED_CASE_VERSION="$(awk '{for (i=1; i<=NF; i++) if ($i ~ /^versionCode=/) {sub(/^versionCode=/, "", $i); print $i; exit}}' "$CASE_DIR/installed-package.txt")"
     if [ "$INSTALLED_CASE_VERSION" != "$NEW_VERSION" ]; then
       echo "::error::UPGRADE_INSTALLED_VERSION_MISMATCH: $CASE_TAG"
       exit 1
