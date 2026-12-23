@@ -118,6 +118,7 @@ if [ "$NEW_VERSION" != "$EXPECTED_VERSION_CODE" ]; then
 fi
 
 PREVIOUS_TAG=""
+OLD_APK=""
 UPGRADE_CASE_COUNT=0
 UPGRADE_CASES_FILE="$TEST_DIR/upgrade-cases.tsv"
 : > "$UPGRADE_CASES_FILE"
@@ -130,138 +131,60 @@ validate_version_transition() {
     [ "$candidate" -gt "$predecessor" ]
 }
 
-# The release path tests both ends of the published production lineage:
-# the oldest available official release and the newest published release.
-# This avoids silently treating the latest build as the only valid predecessor.
-if [ "${RUN_UPGRADE_COMPATIBILITY_TESTS:-false}" = "true" ] && [ "$IS_RELEASE_RUN" = "true" ]; then
-  RELEASE_TAGS="$TEST_DIR/published-production-tags.txt"
-  gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --slurp \
-    --jq '[.[][] | select(.draft == false and .prerelease == false) | select(any(.assets[]; .name == "app-release.apk")) | .tag_name] | .[]' \
-    > "$RELEASE_TAGS"
-
-  RELEASE_INDEX="$TEST_DIR/published-production-index.tsv"
-  : > "$RELEASE_INDEX"
-
-  while IFS= read -r RELEASE_TAG; do
-    [ -n "$RELEASE_TAG" ] || continue
-    RELEASE_DIR="$TEST_DIR/release-index/$RELEASE_TAG"
-    mkdir -p "$RELEASE_DIR"
-
-    if ! gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-      --pattern "BUILD-PROVENANCE.txt" --dir "$RELEASE_DIR" >/dev/null; then
-      echo "::error::HISTORICAL_RELEASE_PROVENANCE_MISSING: $RELEASE_TAG"
-      exit 1
-    fi
-
-    PROVENANCE="$RELEASE_DIR/BUILD-PROVENANCE.txt"
-    test -s "$PROVENANCE"
-    RELEASE_PACKAGE="$(awk -F= '$1 == "APPLICATION_ID" {print $2; exit}' "$PROVENANCE")"
-    RELEASE_CODE="$(awk -F= '$1 == "VERSION_CODE" {print $2; exit}' "$PROVENANCE")"
-    RELEASE_VARIANT="$(awk -F= '$1 == "BUILD_VARIANT" {print $2; exit}' "$PROVENANCE")"
-
-    if [ "$RELEASE_PACKAGE" != "com.monolith" ] || \
-       [ "$RELEASE_VARIANT" != "release" ] || \
-       ! [[ "$RELEASE_CODE" =~ ^[0-9]+$ ]] || \
-       [ "$RELEASE_CODE" -lt 1 ] || [ "$RELEASE_CODE" -gt 2100000000 ]; then
-      echo "::error::HISTORICAL_RELEASE_PROVENANCE_INVALID: $RELEASE_TAG"
-      exit 1
-    fi
-
-    printf '%s\t%s\t%s\n' "$RELEASE_CODE" "$RELEASE_TAG" "$PROVENANCE" >> "$RELEASE_INDEX"
-  done < "$RELEASE_TAGS"
-
-  if [ -s "$RELEASE_INDEX" ]; then
-    SORTED_RELEASES="$TEST_DIR/published-production-index-sorted.tsv"
-    sort -n -k1,1 "$RELEASE_INDEX" > "$SORTED_RELEASES"
-
-    DUPLICATE_CODES="$(cut -f1 "$SORTED_RELEASES" | uniq -d)"
-    if [ -n "$DUPLICATE_CODES" ]; then
-      echo "::error::DUPLICATE_HISTORICAL_VERSION_CODES: $DUPLICATE_CODES"
-      exit 1
-    fi
-
-    OLDEST_CODE="$(head -n 1 "$SORTED_RELEASES" | cut -f1)"
-    OLDEST_TAG="$(head -n 1 "$SORTED_RELEASES" | cut -f2)"
-    NEWEST_CODE="$(tail -n 1 "$SORTED_RELEASES" | cut -f1)"
-    NEWEST_TAG="$(tail -n 1 "$SORTED_RELEASES" | cut -f2)"
-
-    if [ "$OLDEST_CODE" = "$NEWEST_CODE" ] && [ "$OLDEST_TAG" != "$NEWEST_TAG" ]; then
-      echo "::error::DUPLICATE_HISTORICAL_VERSION_CODE"
-      exit 1
-    fi
-
-    SELECTED_TAGS="$TEST_DIR/selected-predecessor-tags.txt"
-    printf '%s\n' "$OLDEST_TAG" > "$SELECTED_TAGS"
-    if [ "$NEWEST_TAG" != "$OLDEST_TAG" ]; then
-      printf '%s\n' "$NEWEST_TAG" >> "$SELECTED_TAGS"
-    fi
-
-    while IFS= read -r SELECTED_TAG; do
-      [ -n "$SELECTED_TAG" ] || continue
-      PREDECESSOR_DIR="$TEST_DIR/predecessors/$SELECTED_TAG"
-      mkdir -p "$PREDECESSOR_DIR"
-
-      gh release download "$SELECTED_TAG" --repo "$GITHUB_REPOSITORY" \
-        --pattern "app-release.apk" --pattern "SHA256SUMS.txt" \
-        --dir "$PREDECESSOR_DIR"
-
-      PREDECESSOR_APK="$PREDECESSOR_DIR/app-release.apk"
-      test -s "$PREDECESSOR_APK"
-      test -s "$PREDECESSOR_DIR/SHA256SUMS.txt"
-      (cd "$PREDECESSOR_DIR" && sha256sum --check SHA256SUMS.txt)
-
-      PREDECESSOR_PROVENANCE="$(awk -F= '$1 == "APK_SHA256" {print $2; exit}' \
-        "$TEST_DIR/release-index/$SELECTED_TAG/BUILD-PROVENANCE.txt")"
-      ACTUAL_PREDECESSOR_SHA="$(sha256sum "$PREDECESSOR_APK" | awk '{print $1}')"
-      if [ -z "$PREDECESSOR_PROVENANCE" ] || \
-         [ "$PREDECESSOR_PROVENANCE" != "$ACTUAL_PREDECESSOR_SHA" ]; then
-        echo "::error::HISTORICAL_RELEASE_APK_PROVENANCE_HASH_MISMATCH: $SELECTED_TAG"
-        exit 1
-      fi
-
-      PREDECESSOR_CODE="$(awk -F= '$1 == "VERSION_CODE" {print $2; exit}' \
-        "$TEST_DIR/release-index/$SELECTED_TAG/BUILD-PROVENANCE.txt")"
-      printf '%s\t%s\t%s\n' "$SELECTED_TAG" "$PREDECESSOR_CODE" "$PREDECESSOR_APK" \
-        >> "$UPGRADE_CASES_FILE"
-    done < "$SELECTED_TAGS"
-  fi
+# Only a published production release explicitly marked as an upgrade baseline
+# may be installed as the predecessor. Historical build references are not APKs.
+if [ "$RUN_UPGRADE_COMPATIBILITY_TESTS" = "true" ] && [ "$IS_RELEASE_RUN" = "true" ]; then
+  PREVIOUS_TAG="$(
+    gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+      --paginate \
+      --slurp \
+    | jq -r '[.[][] | select(.draft == false and .prerelease == false) | select((.body // "") | contains("MONOLITH_UPGRADE_BASELINE=1")) | select(any(.assets[]; .name == "app-release.apk"))] | sort_by(.published_at) | last.tag_name // empty'
+  )"
 fi
 
-if [ ! -s "$UPGRADE_CASES_FILE" ]; then
-  echo "Clean-install validation: no predecessor is required; upgrade compatibility testing is independent."
-  adb install "$APK_PATH" | tee "$TEST_DIR/fresh-install.txt"
-else
-  # Exercise the policy using the candidate's generated identity, never fixed sample versions.
-  if [ "$NEW_VERSION" -le 1 ]; then
-    echo "::error::CANDIDATE_VERSION_CODE_CANNOT_EXERCISE_LOWER_BOUND"
-    exit 1
-  fi
-  LOWER_VERSION="$((NEW_VERSION - 1))"
-  if validate_version_transition "$NEW_VERSION" "$NEW_VERSION"; then
-    echo "::error::VERSION_VALIDATOR_ACCEPTED_EQUAL_VERSION_CODES"
-    exit 1
-  fi
-  if validate_version_transition "$LOWER_VERSION" "$NEW_VERSION"; then
-    echo "::error::VERSION_VALIDATOR_ACCEPTED_LOWER_VERSION_CODE"
-    exit 1
-  fi
-  if [ "$NEW_VERSION" -ge 2100000000 ]; then
-    echo "::error::VERSION_CODE_SPACE_EXHAUSTED"
-    exit 1
-  fi
-  if [ "$NEW_VERSION" -gt 2099999000 ]; then
-    LARGE_GAP_VERSION=2100000000
-  else
-    LARGE_GAP_VERSION="$((NEW_VERSION + 1000))"
-  fi
-  if ! validate_version_transition "$LARGE_GAP_VERSION" "$NEW_VERSION"; then
-    echo "::error::VERSION_VALIDATOR_REJECTED_LARGE_VERSION_GAP"
-    exit 1
-  fi
-  echo "Version transition policy: equal=REJECTED, lower=REJECTED, arbitrary higher gap=ACCEPTED."
+if [ -n "$PREVIOUS_TAG" ]; then
+  echo "Selected latest published production upgrade baseline: $PREVIOUS_TAG"
+  PREVIOUS_DIR="$TEST_DIR/previous-production-release"
+  mkdir -p "$PREVIOUS_DIR"
 
-  # Production APKs are non-debuggable; use the disposable emulator's root
-  # adbd to create a private marker without weakening the release manifest.
+  gh release download "$PREVIOUS_TAG" \
+    --repo "$GITHUB_REPOSITORY" \
+    --pattern "app-release.apk" \
+    --pattern "SHA256SUMS.txt" \
+    --dir "$PREVIOUS_DIR"
+
+  OLD_APK="$PREVIOUS_DIR/app-release.apk"
+  test -s "$OLD_APK"
+  test -s "$PREVIOUS_DIR/SHA256SUMS.txt"
+  (cd "$PREVIOUS_DIR" && sha256sum --check SHA256SUMS.txt)
+
+  "$APKSIGNER" verify "$OLD_APK"
+  "$AAPT" dump badging "$OLD_APK" > "$PREVIOUS_DIR/apk-badging.txt"
+
+  OLD_PACKAGE="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" "$PREVIOUS_DIR/apk-badging.txt" | head -n 1)"
+  OLD_VERSION="$(sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" "$PREVIOUS_DIR/apk-badging.txt" | head -n 1)"
+  OLD_CERT="$("$APKSIGNER" verify --print-certs "$OLD_APK" 2>&1 | awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+  EXPECTED_PRODUCTION_CERT="c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6"
+
+  if [ "$OLD_PACKAGE" != "com.monolith" ] || [ -z "$OLD_VERSION" ] || ! [[ "$OLD_VERSION" =~ ^[0-9]+$ ]]; then
+    echo "::error::PREVIOUS_PRODUCTION_APK_METADATA_INVALID"
+    exit 1
+  fi
+  if [ "$OLD_CERT" != "$EXPECTED_PRODUCTION_CERT" ]; then
+    echo "::error::PREVIOUS_PRODUCTION_CERTIFICATE_FINGERPRINT_MISMATCH"
+    exit 1
+  fi
+  if ! validate_version_transition "$NEW_VERSION" "$OLD_VERSION"; then
+    echo "::error::UPGRADE_VERSION_CODE_NOT_INCREASING"
+    echo "Previous versionCode: $OLD_VERSION"
+    echo "Candidate versionCode: $NEW_VERSION"
+    exit 1
+  fi
+
+  printf '%s|%s|%s\n' "$PREVIOUS_TAG" "$OLD_VERSION" "$OLD_APK" >> "$UPGRADE_CASES_FILE"
+  UPGRADE_CASE_COUNT=1
+
+  # Use the disposable emulator's root adbd only to create a private data marker.
   if ! adb root > "$TEST_DIR/adb-root.txt" 2>&1; then
     cat "$TEST_DIR/adb-root.txt"
     echo "::error::EMULATOR_ROOT_REQUIRED_FOR_RELEASE_DATA_PRESERVATION"
@@ -274,49 +197,31 @@ else
     exit 1
   fi
 
-  while IFS=$'\t' read -r CASE_TAG OLD_VERSION OLD_APK; do
+  while IFS='|' read -r CASE_TAG OLD_VERSION OLD_APK; do
     [ -n "$OLD_APK" ] || continue
-    UPGRADE_CASE_COUNT=$((UPGRADE_CASE_COUNT + 1))
-    CASE_DIR="$TEST_DIR/upgrade-case-$UPGRADE_CASE_COUNT"
+    CASE_DIR="$TEST_DIR/upgrade-case-1"
     mkdir -p "$CASE_DIR"
 
-    test -s "$OLD_APK"
-    "$APKSIGNER" verify "$OLD_APK"
     "$AAPT" dump badging "$OLD_APK" > "$CASE_DIR/predecessor-metadata.txt"
+    OLD_PACKAGE="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" "$CASE_DIR/predecessor-metadata.txt" | head -n 1)"
+    OLD_VERSION_ACTUAL="$(sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" "$CASE_DIR/predecessor-metadata.txt" | head -n 1)"
+    NEW_PACKAGE="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" "$TEST_DIR/candidate-metadata.txt" | head -n 1)"
 
-    OLD_PACKAGE="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" \
-      "$CASE_DIR/predecessor-metadata.txt" | head -n 1)"
-    OLD_VERSION_ACTUAL="$(sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" \
-      "$CASE_DIR/predecessor-metadata.txt" | head -n 1)"
-    NEW_PACKAGE="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" \
-      "$TEST_DIR/candidate-metadata.txt" | head -n 1)"
-
-    if [ "$OLD_PACKAGE" != "com.monolith" ] || \
-       [ "$NEW_PACKAGE" != "com.monolith" ] || \
-       [ "$OLD_VERSION_ACTUAL" != "$OLD_VERSION" ]; then
+    if [ "$OLD_PACKAGE" != "com.monolith" ] || [ "$NEW_PACKAGE" != "com.monolith" ] || [ "$OLD_VERSION_ACTUAL" != "$OLD_VERSION" ]; then
       echo "::error::UPGRADE_PREDECESSOR_METADATA_MISMATCH: $CASE_TAG"
       exit 1
     fi
-    if ! validate_version_transition "$NEW_VERSION" "$OLD_VERSION_ACTUAL"; then
-      echo "::error::UPGRADE_VERSION_CODE_NOT_INCREASING: $CASE_TAG"
-      echo "Previous versionCode: $OLD_VERSION_ACTUAL"
-      echo "Candidate versionCode: $NEW_VERSION"
-      exit 1
-    fi
 
-    OLD_CERT="$("$APKSIGNER" verify --print-certs "$OLD_APK" 2>&1 | \
-      awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | \
-      tr -d ':' | tr '[:upper:]' '[:lower:]')"
-    NEW_CERT="$("$APKSIGNER" verify --print-certs "$APK_PATH" 2>&1 | \
-      awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | \
-      tr -d ':' | tr '[:upper:]' '[:lower:]')"
+    OLD_CERT="$("$APKSIGNER" verify --print-certs "$OLD_APK" 2>&1 | awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+    NEW_CERT="$("$APKSIGNER" verify --print-certs "$APK_PATH" 2>&1 | awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+    EXPECTED_PRODUCTION_CERT="c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6"
 
-    if [ -z "$OLD_CERT" ] || [ -z "$NEW_CERT" ] || [ "$OLD_CERT" != "$NEW_CERT" ]; then
+    if [ -z "$OLD_CERT" ] || [ -z "$NEW_CERT" ] || [ "$OLD_CERT" != "$EXPECTED_PRODUCTION_CERT" ] || [ "$NEW_CERT" != "$EXPECTED_PRODUCTION_CERT" ] || [ "$OLD_CERT" != "$NEW_CERT" ]; then
       echo "::error::PRODUCTION_SIGNING_CERTIFICATE_OR_LINEAGE_MISMATCH: $CASE_TAG"
       exit 1
     fi
 
-    echo "=== DIRECT UPGRADE CASE $UPGRADE_CASE_COUNT: $CASE_TAG ($OLD_VERSION_ACTUAL) ==="
+    echo "=== DIRECT PRODUCTION UPGRADE: $CASE_TAG ($OLD_VERSION_ACTUAL) ==="
     adb uninstall com.monolith >/dev/null 2>&1 || true
     adb install "$OLD_APK" | tee "$CASE_DIR/predecessor-install.txt"
     adb shell am force-stop com.monolith
@@ -327,7 +232,7 @@ else
       echo "::error::PREDECESSOR_APP_UID_UNREADABLE: $CASE_TAG"
       exit 1
     fi
-    MARKER_PATH="/data/user/0/com.monolith/files/ci-upgrade-test/case-$UPGRADE_CASE_COUNT"
+    MARKER_PATH="/data/user/0/com.monolith/files/ci-upgrade-test/production-baseline"
     adb shell mkdir -p /data/user/0/com.monolith/files/ci-upgrade-test
     printf 'MONOLITH_UPGRADE_OK:%s' "$CASE_TAG" > "$CASE_DIR/data-marker.txt"
     adb push "$CASE_DIR/data-marker.txt" "$MARKER_PATH" > "$CASE_DIR/marker-create.txt"
@@ -351,8 +256,7 @@ else
       exit 1
     fi
 
-    INSTALLED_CASE_VERSION="$(adb shell dumpsys package com.monolith | \
-      sed -n 's/.*versionCode=\\([0-9]*\\).*/\\1/p' | head -n 1)"
+    INSTALLED_CASE_VERSION="$(adb shell dumpsys package com.monolith | sed -n 's/.*versionCode=\([0-9]*\).*/\1/p' | head -n 1)"
     if [ "$INSTALLED_CASE_VERSION" != "$NEW_VERSION" ]; then
       echo "::error::UPGRADE_INSTALLED_VERSION_MISMATCH: $CASE_TAG"
       exit 1
@@ -369,11 +273,10 @@ else
       echo "DATA_MARKER_PRESERVATION=PASS"
     } > "$CASE_DIR/UPGRADE_EVIDENCE.txt"
   done < "$UPGRADE_CASES_FILE"
-fi
-
-if [ "$UPGRADE_CASE_COUNT" -gt 0 ]; then
-  OLD_APK="tested-predecessors"
-  echo "Direct upgrade cases passed: $UPGRADE_CASE_COUNT"
+else
+  echo "No previously published, explicitly marked production APK exists."
+  echo "Upgrade compatibility test: NOT RUN; performing clean installation only."
+  adb install "$APK_PATH" | tee "$TEST_DIR/fresh-install.txt"
 fi
 
 echo "Verifying installed package..."

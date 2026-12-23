@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - restore-historical-apk-lineage-20261223
   pull_request:
     branches:
       - main
@@ -29,6 +30,7 @@ jobs:
     timeout-minutes: 90
 
     permissions:
+      actions: read
       contents: read
       attestations: write
       id-token: write
@@ -37,12 +39,13 @@ jobs:
       apk_sha256: ${{ steps.apk-validation.outputs.sha256 }}
       version_code: ${{ steps.apk-validation.outputs.version_code }}
       version_name: ${{ steps.versioning.outputs.version_name }}
+      distributable: ${{ steps.distribution.outputs.distributable }}
 
     env:
-      APK_PATH: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && 'app/build/outputs/apk/release/app-release.apk' || 'app/build/outputs/apk/debug/app-debug.apk' }}
-      APK_FILE_NAME: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && 'app-release.apk' || 'app-debug.apk' }}
+      APK_PATH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/restore-historical-apk-lineage-20261223') && 'app/build/outputs/apk/release/app-release.apk' || 'app/build/outputs/apk/debug/app-debug.apk' }}
+      APK_FILE_NAME: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/restore-historical-apk-lineage-20261223') && 'app-release.apk' || 'app-debug.apk' }}
       TEST_DIR: ${{ github.workspace }}/.monolith-validation
-      IS_RELEASE_RUN: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+      IS_RELEASE_RUN: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/restore-historical-apk-lineage-20261223') }}
 
     steps:
       - name: Checkout exact source revision
@@ -100,18 +103,12 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [ "$IS_RELEASE_RUN" = "true" ]; then
-            VERSION_CODE="${GITHUB_RUN_NUMBER:?GITHUB_RUN_NUMBER is required for production builds}"
-            if ! [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]] || [ "$VERSION_CODE" -gt 2100000000 ]; then
-              echo "::error::GITHUB_RUN_NUMBER_INVALID"
-              exit 1
-            fi
-            VERSION_NAME="MONOLITH-$VERSION_CODE"
-          else
-            # Debug builds are validation-only and never published as production releases.
-            VERSION_CODE="1"
-            VERSION_NAME="MONOLITH-VALIDATION"
+          VERSION_CODE="${GITHUB_RUN_NUMBER:?GITHUB_RUN_NUMBER is required for every build}"
+          if ! [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]] || [ "$VERSION_CODE" -gt 2100000000 ]; then
+            echo "::error::GITHUB_RUN_NUMBER_INVALID"
+            exit 1
           fi
+          VERSION_NAME="2.8"
 
           echo "MONOLITH_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "MONOLITH_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
@@ -375,7 +372,7 @@ jobs:
           APK_PATH: ${{ github.workspace }}/${{ env.APK_PATH }}
           EXPECTED_VERSION_CODE: ${{ steps.versioning.outputs.version_code }}
           EXPECTED_VERSION_NAME: ${{ steps.versioning.outputs.version_name }}
-          RUN_UPGRADE_COMPATIBILITY_TESTS: "false"
+          RUN_UPGRADE_COMPATIBILITY_TESTS: "true"
 
         with:
           api-level: 35
@@ -489,6 +486,7 @@ jobs:
           subject-path: ${{ env.APK_PATH }}
 
       - name: Prepare validation artifact
+        id: distribution
         if: always()
         shell: bash
         env:
@@ -580,6 +578,9 @@ jobs:
             echo "VALIDATION_APK_INCLUDED=NO" >> "$BUNDLE/evidence/distribution-gate.txt"
           fi
 
+          # Export the exact gate decision to the job output consumed by publish.
+          echo "distributable=$RELEASE_READY" >> "$GITHUB_OUTPUT"
+
           if [ -d "$TEST_DIR" ]; then
             cp -a "$TEST_DIR/." "$BUNDLE/evidence/" || true
           fi
@@ -626,3 +627,129 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 6
+
+  publish:
+    name: Publish only verified APK
+    needs:
+      - build-test
+
+    if: >-
+      needs.build-test.result == 'success' &&
+      needs.build-test.outputs.distributable == 'true' &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name != 'pull_request'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    permissions:
+      contents: write
+      attestations: read
+
+    steps:
+      - name: Download verified build artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: monolith-validation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release-assets
+
+      - name: Verify release artifact integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APK="release-assets/app-release.apk"
+
+          if [ ! -s "$APK" ]; then
+            echo "::error::PUBLISH_APK_MISSING"
+            find release-assets -maxdepth 6 -type f -print
+            exit 1
+          fi
+
+          GATE="release-assets/evidence/distribution-gate.txt"
+          if [ ! -s "$GATE" ] || \
+             ! grep -Fxq 'DISTRIBUTABLE_APK=YES' "$GATE" || \
+             ! grep -Fxq 'VALIDATION_APK_INCLUDED=YES' "$GATE"; then
+            echo "::error::PUBLISH_DISTRIBUTION_GATE_NOT_PASSED"
+            if [ -s "$GATE" ]; then
+              cat "$GATE"
+            fi
+            exit 1
+          fi
+
+          if [ ! -s release-assets/SHA256SUMS.txt ]; then
+            echo "::error::PUBLISH_SHA256_MISSING"
+            exit 1
+          fi
+
+          (
+            cd release-assets
+            sha256sum --check SHA256SUMS.txt
+          )
+
+      - name: Verify artifact matches the validated build
+        shell: bash
+        env:
+          EXPECTED_SHA256: ${{ needs.build-test.outputs.apk_sha256 }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$EXPECTED_SHA256" ]; then
+            echo "::error::VALIDATED_SHA256_MISSING"
+            exit 1
+          fi
+
+          ACTUAL="$(sha256sum release-assets/app-release.apk | awk '{print $1}')"
+
+          if [ "$ACTUAL" != "$EXPECTED_SHA256" ]; then
+            echo "::error::PUBLISH_APK_DIFFERS_FROM_VALIDATED_APK"
+            echo "Validated:  $EXPECTED_SHA256"
+            echo "Downloaded: $ACTUAL"
+            exit 1
+          fi
+
+      - name: Verify build provenance
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          gh attestation verify \
+            release-assets/app-release.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/build.yml"
+
+      - name: Publish immutable versioned release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          TAG="v1.0.${GITHUB_RUN_NUMBER}"
+
+          if gh release view "$TAG" \
+            --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::RELEASE_TAG_ALREADY_EXISTS: $TAG"
+            exit 1
+          fi
+
+          gh release create "$TAG" \
+            release-assets/app-release.apk \
+            release-assets/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "MONOLITH $TAG" \
+            --generate-notes
+
+          # Mark this exact, verified production APK as eligible for future
+          # in-place upgrade validation. Source-history references are not baselines.
+          RELEASE_NOTES="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body)"
+          printf '%s\n\nMONOLITH_UPGRADE_BASELINE=1\n' "$RELEASE_NOTES" \
+            > "$RUNNER_TEMP/monolith-release-notes.md"
+          gh release edit "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --notes-file "$RUNNER_TEMP/monolith-release-notes.md"
+
+          echo "Published verified production upgrade baseline: $TAG" >> "$GITHUB_STEP_SUMMARY"

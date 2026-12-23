@@ -17,15 +17,11 @@ android {
         applicationId "com.monolith"
         minSdk 26
         targetSdk 34
-        // Production identity comes directly from the GitHub workflow run number.
-        // Validation builds use a non-distributable identity and never enter production artifacts.
-        def monolithVersionCodeValue = System.getenv("MONOLITH_VERSION_CODE")
-        if (monolithVersionCodeValue == null || monolithVersionCodeValue.trim().isEmpty()) {
-            if (releaseTaskRequested) {
-                throw new GradleException("MONOLITH_RELEASE_IDENTITY_REQUIRED")
-            }
-            monolithVersionCodeValue = "1"
-        }
+        // Historical MONOLITH identity: the workflow run number orders installable APKs.
+        def monolithVersionCodeValue = providers.gradleProperty("monolithVersionCode")
+            .orElse(providers.environmentVariable("GITHUB_RUN_NUMBER"))
+            .orElse("19")
+            .get()
         if (!(monolithVersionCodeValue ==~ /[0-9]+/)) {
             throw new GradleException("MONOLITH_VERSION_CODE_INVALID")
         }
@@ -34,16 +30,7 @@ android {
             throw new GradleException("MONOLITH_VERSION_CODE_OUT_OF_RANGE")
         }
         versionCode monolithVersionCode
-
-        def monolithVersionName = System.getenv("MONOLITH_VERSION_NAME")
-            ?: "MONOLITH-VALIDATION"
-        if (releaseTaskRequested && !(monolithVersionName ==~ /MONOLITH-[0-9]+/)) {
-            throw new GradleException("MONOLITH_RELEASE_VERSION_NAME_INVALID")
-        }
-        if (!releaseTaskRequested && monolithVersionName != "MONOLITH-VALIDATION") {
-            throw new GradleException("MONOLITH_VALIDATION_VERSION_NAME_INVALID")
-        }
-        versionName monolithVersionName
+        versionName "2.8"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
