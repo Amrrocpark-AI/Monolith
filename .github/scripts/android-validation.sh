@@ -138,7 +138,7 @@ if [ "$RUN_UPGRADE_COMPATIBILITY_TESTS" = "true" ] && [ "$IS_RELEASE_RUN" = "tru
     gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
       --paginate \
       --slurp \
-      --jq '[.[][] | select(.draft == false and .prerelease == false) | select((.body // "") | contains("MONOLITH_UPGRADE_BASELINE=1")) | select(any(.assets[]; .name == "app-release.apk"))] | sort_by(.published_at) | last.tag_name // empty'
+    | jq -r '[.[][] | select(.draft == false and .prerelease == false) | select((.body // "") | contains("MONOLITH_UPGRADE_BASELINE=1")) | select(any(.assets[]; .name == "app-release.apk"))] | sort_by(.published_at) | last.tag_name // empty'
   )"
 fi
 
