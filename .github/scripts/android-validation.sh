@@ -310,7 +310,7 @@ else
     fi
 
     INSTALLED_CASE_VERSION="$(adb shell dumpsys package com.monolith | \
-      sed -n 's/.*versionCode=\\([0-9]*\\).*/\\1/p' | head -n 1)"
+      sed -n 's/.*versionCode=\([0-9]*\).*/\1/p' | head -n 1)"
     if [ "$INSTALLED_CASE_VERSION" != "$NEW_VERSION" ]; then
       echo "::error::UPGRADE_INSTALLED_VERSION_MISMATCH: $CASE_TAG"
       exit 1
