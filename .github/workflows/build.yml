@@ -31,7 +31,7 @@ jobs:
 
     permissions:
       actions: read
-      contents: read
+      contents: write
       attestations: write
       id-token: write
 
@@ -97,31 +97,57 @@ jobs:
           gradle-version: '8.11.1'
           cache-cleanup: on-success
 
-      - name: Resolve MONOLITH version from workflow run number
+      - name: Reserve unique MONOLITH version from durable ledger
         id: versioning
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
 
-          RUN_NUMBER="${GITHUB_RUN_NUMBER:?GITHUB_RUN_NUMBER is required for every build}"
-          RUN_ATTEMPT="${GITHUB_RUN_ATTEMPT:?GITHUB_RUN_ATTEMPT is required for every build}"
+          LEDGER_BRANCH="monolith-version-ledger"
+          LEDGER_PATH=".monolith/version-ledger.txt"
+          MAX_RETRIES=12
+          VERSION_CODE=""
 
-          if ! [[ "$RUN_NUMBER" =~ ^[1-9][0-9]*$ ]] || \
-             ! [[ "$RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]] || \
-             [ "$RUN_ATTEMPT" -gt 999 ]; then
-            echo "::error::MONOLITH_RUN_IDENTITY_INVALID"
+          # Compare-and-swap through the GitHub Contents API prevents parallel
+          # builds from reserving the same version. A failed attempt still consumes
+          # its reservation, so retries can never reuse an earlier code.
+          for retry in $(seq 1 "$MAX_RETRIES"); do
+            STATE_JSON="$(gh api "repos/$GITHUB_REPOSITORY/contents/$LEDGER_PATH?ref=$LEDGER_BRANCH")"
+            STATE_SHA="$(jq -r '.sha // empty' <<< "$STATE_JSON")"
+            CURRENT_CODE="$(jq -r '.content // empty' <<< "$STATE_JSON" | base64 --decode | tr -d '\r\n')"
+
+            if [ -z "$STATE_SHA" ] || ! [[ "$CURRENT_CODE" =~ ^[1-9][0-9]*$ ]]; then
+              echo "::error::MONOLITH_VERSION_LEDGER_INVALID"
+              exit 1
+            fi
+
+            NEXT_CODE=$((CURRENT_CODE + 1))
+            if [ "$NEXT_CODE" -gt 2100000000 ]; then
+              echo "::error::MONOLITH_VERSION_CODE_EXHAUSTED"
+              exit 1
+            fi
+
+            NEXT_CONTENT="$(printf '%s\n' "$NEXT_CODE" | base64 -w 0)"
+            if gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$LEDGER_PATH" \
+              -f message="Reserve MONOLITH versionCode $NEXT_CODE for run $GITHUB_RUN_ID attempt $GITHUB_RUN_ATTEMPT" \
+              -f content="$NEXT_CONTENT" \
+              -f sha="$STATE_SHA" \
+              -f branch="$LEDGER_BRANCH" >/dev/null; then
+              VERSION_CODE="$NEXT_CODE"
+              break
+            fi
+
+            sleep 1
+          done
+
+          if [ -z "$VERSION_CODE" ]; then
+            echo "::error::MONOLITH_VERSION_RESERVATION_FAILED"
             exit 1
           fi
 
-          # Reserve a distinct, monotonically increasing Android version for every
-          # workflow attempt. A rerun can never reuse the previous attempt's code.
-          VERSION_CODE=$((RUN_NUMBER * 1000 + RUN_ATTEMPT))
-          if [ "$VERSION_CODE" -gt 2100000000 ]; then
-            echo "::error::MONOLITH_VERSION_CODE_EXHAUSTED"
-            exit 1
-          fi
-          VERSION_NAME="1.0.${RUN_NUMBER}"
-
+          VERSION_NAME="1.0.$VERSION_CODE"
           echo "MONOLITH_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "MONOLITH_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
@@ -130,8 +156,9 @@ jobs:
             echo "## MONOLITH version identity"
             echo "- Public versionName: $VERSION_NAME"
             echo "- Android versionCode: $VERSION_CODE"
-            echo "- GitHub workflow run number: $RUN_NUMBER"
-            echo "- GitHub workflow run attempt: $RUN_ATTEMPT"
+            echo "- Durable reservation ledger: $LEDGER_BRANCH/$LEDGER_PATH"
+            echo "- GitHub workflow run: $GITHUB_RUN_ID"
+            echo "- GitHub workflow attempt: $GITHUB_RUN_ATTEMPT"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Prepare production signing identity
@@ -745,10 +772,11 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION_NAME: ${{ needs.build-test.outputs.version_name }}
         run: |
           set -euo pipefail
 
-          TAG="v1.0.${GITHUB_RUN_NUMBER}"
+          TAG="v${VERSION_NAME}"
 
           if gh release view "$TAG" \
             --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
