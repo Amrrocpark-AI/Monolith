@@ -458,6 +458,8 @@ def check_release_version_architecture():
         ("matching-refs/tags", "workflow still scans all Git tags for version reservation"),
         ("git/refs", "workflow still creates Git refs for version reservation"),
         ("monolith-production-version-allocation", "serialized reservation concurrency remains"),
+        ("releases?per_page=100", "workflow still scans the complete release history"),
+        ("published-release-tags.txt", "workflow still materializes all published release tags"),
     ]:
         if token in workflow_text:
             forbidden.append(label)
