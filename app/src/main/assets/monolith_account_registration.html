@@ -4,8 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>NEXUS - تسجيل الدخول وإنشاء الحساب</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- الخط والأيقونات محليان لضمان العمل دون اتصال -->
     
     <style>
         :root {
@@ -1312,6 +1311,81 @@
         .screen.active .stagger:nth-child(4) { transition-delay: 0.16s; }
         .screen.active .stagger:nth-child(5) { transition-delay: 0.20s; }
         .screen.active .stagger:nth-child(6) { transition-delay: 0.24s; }
+    
+        @font-face {
+            font-family: 'Cairo';
+            src: url('./cairo-arabic-wght-normal.woff2') format('woff2');
+            font-style: normal;
+            font-weight: 100 900;
+            font-display: swap;
+        }
+
+        /* Font Awesome 6.4.0 — SVG masks محلية، مع الحفاظ على ألوان وحالات الأيقونات */
+        .fa-solid,
+        .fa-regular {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            line-height: 1;
+            flex: 0 0 auto;
+            vertical-align: -0.125em;
+            background-color: currentColor;
+            mask-repeat: no-repeat;
+            mask-position: center;
+            mask-size: contain;
+            -webkit-mask-repeat: no-repeat;
+            -webkit-mask-position: center;
+            -webkit-mask-size: contain;
+            mask-image: var(--fa-icon-mask);
+            -webkit-mask-image: var(--fa-icon-mask);
+        }
+
+        .fa-arrow-left { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/arrow-left.svg'); }
+        .fa-arrow-right { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/arrow-right.svg'); }
+        .fa-bolt { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/bolt.svg'); }
+        .fa-braille { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/braille.svg'); }
+        .fa-check { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/check.svg'); }
+        .fa-check-circle,
+        .fa-circle-check { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/circle-check.svg'); }
+        .fa-chevron-down { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/chevron-down.svg'); }
+        .fa-circle-info { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/circle-info.svg'); }
+        .fa-plus-circle { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/circle-plus.svg'); }
+        .fa-eye { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/eye.svg'); }
+        .fa-eye-slash { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/eye-slash.svg'); }
+        .fa-fingerprint { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/fingerprint.svg'); }
+        .fa-gem { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/gem.svg'); }
+        .fa-genderless { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/genderless.svg'); }
+        .fa-hand-pointer { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/hand-pointer.svg'); }
+        .fa-lock { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/lock.svg'); }
+        .fa-mars { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/mars.svg'); }
+        .fa-pen { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/pen.svg'); }
+        .fa-plus { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/plus.svg'); }
+        .fa-rotate-left { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/rotate-left.svg'); }
+        .fa-shield-halved { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/shield-halved.svg'); }
+        .fa-sliders { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/sliders.svg'); }
+        .fa-spinner { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/spinner.svg'); }
+        .fa-star { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/star.svg'); }
+        .fa-trash-can { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/trash-can.svg'); }
+        .fa-user { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/user.svg'); }
+        .fa-user-check { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/user-check.svg'); }
+        .fa-users { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/users.svg'); }
+        .fa-venus { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/venus.svg'); }
+        .fa-xmark { --fa-icon-mask: url('./fontawesome-free-6.4.0/solid/xmark.svg'); }
+
+        /* النسخ Regular المطلوبة لحالات العين والنجمة */
+        .fa-regular.fa-eye { --fa-icon-mask: url('./fontawesome-free-6.4.0/regular/eye.svg'); }
+        .fa-regular.fa-eye-slash { --fa-icon-mask: url('./fontawesome-free-6.4.0/regular/eye-slash.svg'); }
+        .fa-regular.fa-star { --fa-icon-mask: url('./fontawesome-free-6.4.0/regular/star.svg'); }
+
+        .fa-spin {
+            animation: monolith-fa-spin 2s infinite linear;
+        }
+
+        @keyframes monolith-fa-spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
     </style>
 </head>
 <body>
