@@ -182,7 +182,7 @@ if [ -n "$PREVIOUS_TAG" ]; then
     exit 1
   fi
 
-  printf '%s\t%s\t%s\n' "$PREVIOUS_TAG" "$OLD_VERSION" "$OLD_APK" >> "$UPGRADE_CASES_FILE"
+  printf '%s|%s|%s\n' "$PREVIOUS_TAG" "$OLD_VERSION" "$OLD_APK" >> "$UPGRADE_CASES_FILE"
   UPGRADE_CASE_COUNT=1
 else
   echo "No previously published, explicitly marked production APK exists."
@@ -203,7 +203,7 @@ if [ "$UPGRADE_CASE_COUNT" -gt 0 ]; then
     exit 1
   fi
 
-  while IFS=
+  while IFS='|' read -r CASE_TAG OLD_VERSION OLD_APK; do
     [ -n "$OLD_APK" ] || continue
     CASE_DIR="$TEST_DIR/upgrade-case-1"
     mkdir -p "$CASE_DIR"
