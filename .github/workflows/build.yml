@@ -29,6 +29,7 @@ jobs:
     timeout-minutes: 90
 
     permissions:
+      actions: read
       contents: read
       attestations: write
       id-token: write
@@ -100,18 +101,12 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [ "$IS_RELEASE_RUN" = "true" ]; then
-            VERSION_CODE="${GITHUB_RUN_NUMBER:?GITHUB_RUN_NUMBER is required for production builds}"
-            if ! [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]] || [ "$VERSION_CODE" -gt 2100000000 ]; then
-              echo "::error::GITHUB_RUN_NUMBER_INVALID"
-              exit 1
-            fi
-            VERSION_NAME="MONOLITH-$VERSION_CODE"
-          else
-            # Debug builds are validation-only and never published as production releases.
-            VERSION_CODE="1"
-            VERSION_NAME="MONOLITH-VALIDATION"
+          VERSION_CODE="${GITHUB_RUN_NUMBER:?GITHUB_RUN_NUMBER is required for every build}"
+          if ! [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]] || [ "$VERSION_CODE" -gt 2100000000 ]; then
+            echo "::error::GITHUB_RUN_NUMBER_INVALID"
+            exit 1
           fi
+          VERSION_NAME="2.8"
 
           echo "MONOLITH_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "MONOLITH_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
@@ -375,7 +370,7 @@ jobs:
           APK_PATH: ${{ github.workspace }}/${{ env.APK_PATH }}
           EXPECTED_VERSION_CODE: ${{ steps.versioning.outputs.version_code }}
           EXPECTED_VERSION_NAME: ${{ steps.versioning.outputs.version_name }}
-          RUN_UPGRADE_COMPATIBILITY_TESTS: "false"
+          RUN_UPGRADE_COMPATIBILITY_TESTS: "true"
 
         with:
           api-level: 35
