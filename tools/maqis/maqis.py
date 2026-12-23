@@ -442,6 +442,7 @@ def check_release_version_architecture():
         "production keystore file guard": "MONOLITH_RELEASE_KEYSTORE_FILE_NOT_FOUND",
         "production certificate fingerprint pin": "c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6",
         "artifact is retained after structural validation": "# Preserve every APK that completed structural validation in the run artifact.",
+        "non-production validation APKs are excluded": 'if [ "$IS_RELEASE_RUN" != "true" ]; then',
         "artifact APK requires a production build and structural validation digest": 'elif [ -n "${VALIDATED_APK_SHA256:-}" ]; then',
         "artifact APK checksum is rechecked": "APK_CHANGED_AFTER_STRUCTURAL_VALIDATION",
         "artifact APK checksum mismatch is rejected": "PACKAGED_APK_CHECKSUM_MISMATCH",
