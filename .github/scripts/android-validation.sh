@@ -228,7 +228,7 @@ if [ "$IS_RELEASE_RUN" = "true" ]; then
     done < <(
       jq -r --argjson candidate "$NEW_VERSION" --arg order "$order" '
         [ .[].workflow_runs[] |
-          select(.event == "push" and .head_branch == "main" and .conclusion == "success" and .run_number < $candidate) |
+          select(.event == "push" and .head_branch == "main" and .run_number < $candidate) |
           [.id, .run_number, .run_attempt, .head_sha] ] |
         sort_by(.[1]) |
         (if $order == "newest" then reverse else . end)[] |
