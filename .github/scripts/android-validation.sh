@@ -48,7 +48,8 @@ echo "=== MONOLITH ANDROID VALIDATION ==="
 
 echo "Running MONOLITH database instrumentation tests..."
 
-if gradle --no-daemon --stacktrace connectedDebugAndroidTest \
+if MONOLITH_VERSION_CODE=1 MONOLITH_VERSION_NAME=MONOLITH-VALIDATION \
+  gradle --no-daemon --stacktrace connectedDebugAndroidTest \
   > "$TEST_DIR/android-instrumentation.log" 2>&1; then
   cat "$TEST_DIR/android-instrumentation.log"
   echo "Database instrumentation tests passed."
