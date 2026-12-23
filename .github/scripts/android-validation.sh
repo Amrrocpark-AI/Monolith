@@ -199,7 +199,7 @@ if [ "$IS_RELEASE_RUN" = "true" ]; then
       predecessor_code="$(sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" "$predecessor_meta" | head -n 1)"
       predecessor_cert="$(
         "$APKSIGNER" verify --print-certs "$predecessor_apk" 2>&1 |
-          awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' |
+          awk -F': ' '/certificate SHA-256 digest:/ {value=$NF; gsub(/:/, "", value); if (length(value)==64 && value !~ /[^[:xdigit:]]/) {print tolower(value); exit}}' |
           tr -d ':' | tr '[:upper:]' '[:lower:]'
       )"
       predecessor_sha="$(sha256sum "$predecessor_apk" | awk '{print $1}')"
@@ -341,10 +341,10 @@ else
     fi
 
     OLD_CERT="$("$APKSIGNER" verify --print-certs "$OLD_APK" 2>&1 | \
-      awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | \
+      awk -F': ' '/certificate SHA-256 digest:/ {value=$NF; gsub(/:/, "", value); if (length(value)==64 && value !~ /[^[:xdigit:]]/) {print tolower(value); exit}}' | \
       tr -d ':' | tr '[:upper:]' '[:lower:]')"
     NEW_CERT="$("$APKSIGNER" verify --print-certs "$APK_PATH" 2>&1 | \
-      awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | \
+      awk -F': ' '/certificate SHA-256 digest:/ {value=$NF; gsub(/:/, "", value); if (length(value)==64 && value !~ /[^[:xdigit:]]/) {print tolower(value); exit}}' | \
       tr -d ':' | tr '[:upper:]' '[:lower:]')"
 
     if [ -z "$OLD_CERT" ] || [ -z "$NEW_CERT" ] || [ "$OLD_CERT" != "$NEW_CERT" ]; then
