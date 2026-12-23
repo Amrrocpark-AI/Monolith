@@ -45,6 +45,8 @@ jobs:
       APK_FILE_NAME: ${{ ((github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/restore-mandatory-historical-upgrade-validation-20261223') && github.event_name == 'push') && 'app-release.apk' || 'app-debug.apk' }}
       TEST_DIR: ${{ github.workspace }}/.monolith-validation
       IS_RELEASE_RUN: ${{ ((github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/restore-mandatory-historical-upgrade-validation-20261223') && github.event_name == 'push') }}
+      # Candidate-branch production builds exercise signing and upgrades but are never distributable.
+      IS_DISTRIBUTABLE_RUN: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
 
     steps:
       - name: Checkout exact source revision
@@ -504,7 +506,7 @@ jobs:
 
           RELEASE_READY=false
           if [ "${JOB_STATUS:-failure}" = "success" ] && \
-             [ "$IS_RELEASE_RUN" = "true" ] && \
+             [ "$IS_DISTRIBUTABLE_RUN" = "true" ] && \
              [ -n "${VALIDATED_APK_SHA256:-}" ] && \
              [ "${ATTESTATION_OUTCOME:-}" = "success" ] && \
              [ -s "$APK_PATH" ] && \
