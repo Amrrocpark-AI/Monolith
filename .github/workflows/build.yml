@@ -120,7 +120,7 @@ jobs:
             echo "::error::MONOLITH_VERSION_CODE_EXHAUSTED"
             exit 1
           fi
-          VERSION_NAME="1.0.${RUN_NUMBER}.${RUN_ATTEMPT}"
+          VERSION_NAME="1.0.${RUN_NUMBER}"
 
           echo "MONOLITH_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "MONOLITH_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
