@@ -17,7 +17,7 @@ android {
         applicationId "com.monolith"
         minSdk 26
         targetSdk 34
-        // Historical MONOLITH identity: the workflow run number orders installable APKs.
+        // Production release identity is supplied by the durable workflow reservation ledger.
         def monolithVersionCodeValue = providers.gradleProperty("monolithVersionCode")
             .orElse(providers.environmentVariable("MONOLITH_VERSION_CODE"))
             .orElse(providers.environmentVariable("GITHUB_RUN_NUMBER"))
@@ -32,7 +32,7 @@ android {
         }
         def monolithVersionName = providers.gradleProperty("monolithVersionName")
             .orElse(providers.environmentVariable("MONOLITH_VERSION_NAME"))
-            .orElse("2.8")
+            .orElse("0.0-local")
             .get()
         if (monolithVersionName.trim().isEmpty()) {
             throw new GradleException("MONOLITH_VERSION_NAME_INVALID")
