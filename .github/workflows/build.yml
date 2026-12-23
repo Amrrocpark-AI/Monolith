@@ -726,4 +726,13 @@ jobs:
             --title "MONOLITH $TAG" \
             --generate-notes
 
-          echo "Published verified release: $TAG" >> "$GITHUB_STEP_SUMMARY"
+          # Mark this exact, verified production APK as eligible for future
+          # in-place upgrade validation. Source-history references are not baselines.
+          RELEASE_NOTES="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body)"
+          printf '%s\n\nMONOLITH_UPGRADE_BASELINE=1\n' "$RELEASE_NOTES" \
+            > "$RUNNER_TEMP/monolith-release-notes.md"
+          gh release edit "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --notes-file "$RUNNER_TEMP/monolith-release-notes.md"
+
+          echo "Published verified production upgrade baseline: $TAG" >> "$GITHUB_STEP_SUMMARY"
