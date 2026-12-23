@@ -187,43 +187,28 @@ class MAQISTests(unittest.TestCase):
     def test_release_allocator_accepts_generated_identity_architecture(self):
         self.write(
             "app/build.gradle",
-            "MONOLITH_VERSION_CODE MONOLITH_VERSION_NAME "
-            "MONOLITH-VALIDATION "
-            "MONOLITH_RELEASE_SIGNING_CONFIGURATION_MISSING "
-            "MONOLITH_RELEASE_KEYSTORE_FILE_NOT_FOUND"
+            'applicationId "com.monolith" MONOLITH_VERSION_CODE '
+            'MONOLITH_VERSION_NAME MONOLITH_RELEASE_SIGNING_CONFIGURATION_MISSING '
+            'MONOLITH_RELEASE_KEYSTORE_FILE_NOT_FOUND '
+            'signingConfig signingConfigs.release'
         )
         self.write(
             ".github/workflows/build.yml",
-            "monolith-production-version-allocation "
-            "monolith-release-code- "
-            "lookup_tag_sha() "
-            "grep -Eq 'HTTP 404' "
-            "Preserve its original target "
-            "git log --all --format=%H -- VERSION_CODE | while "
-            "MONOLITH_VERSION_LEDGER_BOOTSTRAP: dynamic UTC calendar seed; no predecessor APK or run number. "
-            'INITIAL_CODE="$(date -u +%Y%m%d)" '
+            'VERSION_CODE="${GITHUB_RUN_NUMBER:?GITHUB_RUN_NUMBER is required for production builds}" '
             'VERSION_NAME="MONOLITH-$VERSION_CODE" '
-            'VERSION_NAME="MONOLITH-VALIDATION" '
-            "RELEASE_READY=false "
-            "# Downloadable APKs are created only for fully verified production releases. "
-            "APK_INCLUDED=false "
-            'if [ "$RELEASE_READY" = "true" ]; then '
-            'cp "$APK_PATH" "$BUNDLE/$APK_FILE_NAME" '
-            "PACKAGED_APK_CHECKSUM_MISMATCH "
-            "PACKAGED_APK_SHA256 "
-            "APK_SIZE_BYTES "
-            "ZIP_SHA256SUMS.txt "
-            "sha256sum --check ZIP_SHA256SUMS.txt "
-            'unzip -Z1 "$ZIP_NAME" | grep -Fxq "ZIP_SHA256SUMS.txt" '
-            'if [ "$APK_INCLUDED" = "true" ]; then '
-            "VALIDATION_APK_INCLUDED=NO "
-            "DISTRIBUTABLE_APK=NO "
-            'RUN_UPGRADE_COMPATIBILITY_TESTS: "false"'
+            'TAG="monolith-release-code-$VERSION_CODE" '
+            'c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6 '
+            '# Preserve every APK that completed structural validation in the run artifact. '
+            'if [ "$IS_RELEASE_RUN" != "true" ]; then '
+            'elif [ -n "${VALIDATED_APK_SHA256:-}" ]; then '
+            'APK_CHANGED_AFTER_STRUCTURAL_VALIDATION PACKAGED_APK_CHECKSUM_MISMATCH '
+            'if [ "$RELEASE_READY" = "true" ]; then DISTRIBUTABLE_APK=NO '
+            '  publish: contents: write'
+            'gh release list --limit 1 --exclude-drafts --exclude-pre-releases '
         )
         self.write(
             ".github/scripts/android-validation.sh",
-            "RUN_UPGRADE_COMPATIBILITY_TESTS:-false "
-            "no predecessor is required; upgrade compatibility testing is independent."
+            "RUN_UPGRADE_COMPATIBILITY_TESTS:-false"
         )
         maqis.check_release_version_architecture()
         self.assertEqual(self.results[0]["status"], "PASS")
