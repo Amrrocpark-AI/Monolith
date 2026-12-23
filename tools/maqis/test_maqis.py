@@ -199,7 +199,7 @@ class MAQISTests(unittest.TestCase):
             'RELEASE_TAG="monolith-release-code-$VERSION_CODE" '
             'c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6 '
             '# Preserve every APK that completed structural validation in the run artifact. '
-            'if [ -n "${VALIDATED_APK_SHA256:-}" ]; then '
+            'if [ "$IS_RELEASE_RUN" = "true" ] && [ -n "${VALIDATED_APK_SHA256:-}" ]; then '
             'APK_CHANGED_AFTER_STRUCTURAL_VALIDATION PACKAGED_APK_CHECKSUM_MISMATCH '
             'if [ "$RELEASE_READY" = "true" ]; then DISTRIBUTABLE_APK=NO '
             'publish: contents: write'
