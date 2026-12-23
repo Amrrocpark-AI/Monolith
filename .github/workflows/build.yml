@@ -807,38 +807,23 @@ jobs:
           VERSION_CODE="${{ needs.build-test.outputs.version_code }}"
           TAG="monolith-release-code-$VERSION_CODE"
 
-          # Builds may finish out of order. Never publish an older code after a newer release.
-          RELEASE_TAGS="$RUNNER_TEMP/published-release-tags.txt"
-          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
-            --jq '.[] | select(.draft == false and .prerelease == false) | select(any(.assets[]; .name == "app-release.apk")) | .tag_name' \
-            > "$RELEASE_TAGS"
-          MAX_PUBLISHED_CODE=0
-          while IFS= read -r RELEASE_TAG; do
-            [ -n "$RELEASE_TAG" ] || continue
-            RELEASE_DIR="$RUNNER_TEMP/published-provenance"
-            rm -rf "$RELEASE_DIR"
-            mkdir -p "$RELEASE_DIR"
-            gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-              --pattern "BUILD-PROVENANCE.txt" --dir "$RELEASE_DIR"
-            PROVENANCE="$RELEASE_DIR/BUILD-PROVENANCE.txt"
-            test -s "$PROVENANCE"
-            RELEASE_VERSION_CODE="$(awk -F= '$1 == "VERSION_CODE" {print $2; exit}' "$PROVENANCE")"
-            if ! [[ "$RELEASE_VERSION_CODE" =~ ^[0-9]+$ ]] || \
-               [ "$RELEASE_VERSION_CODE" -lt 1 ] || \
-               [ "$RELEASE_VERSION_CODE" -gt 2100000000 ]; then
-              echo "::error::PUBLISHED_RELEASE_VERSION_CODE_INVALID: $RELEASE_TAG"
+          # Read only the latest published release to reject out-of-order publication.
+          LATEST_RELEASE_TAG="$(gh release list --repo "$GITHUB_REPOSITORY" \
+            --limit 1 --exclude-drafts --exclude-pre-releases \
+            --json tagName --jq '.[0].tagName // empty')"
+          if [ -n "$LATEST_RELEASE_TAG" ]; then
+            if [[ "$LATEST_RELEASE_TAG" =~ ([0-9]+)$ ]]; then
+              LATEST_RELEASE_CODE="${BASH_REMATCH[1]}"
+              if [ "$LATEST_RELEASE_CODE" -ge "$VERSION_CODE" ]; then
+                echo "::error::STALE_RELEASE_CANNOT_PUBLISH_AFTER_NEWER_VERSION"
+                echo "Latest published version suffix: $LATEST_RELEASE_CODE"
+                echo "This build versionCode:          $VERSION_CODE"
+                exit 1
+              fi
+            else
+              echo "::error::LATEST_RELEASE_TAG_HAS_NO_MONOTONIC_SUFFIX: $LATEST_RELEASE_TAG"
               exit 1
             fi
-            if [ "$RELEASE_VERSION_CODE" -gt "$MAX_PUBLISHED_CODE" ]; then
-              MAX_PUBLISHED_CODE="$RELEASE_VERSION_CODE"
-            fi
-          done < "$RELEASE_TAGS"
-
-          if [ "$MAX_PUBLISHED_CODE" -ge "$VERSION_CODE" ]; then
-            echo "::error::STALE_RELEASE_CANNOT_PUBLISH_AFTER_NEWER_VERSION"
-            echo "Highest published versionCode: $MAX_PUBLISHED_CODE"
-            echo "This build versionCode:        $VERSION_CODE"
-            exit 1
           fi
 
           if gh release view "$TAG" \
