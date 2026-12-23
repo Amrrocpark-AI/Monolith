@@ -435,7 +435,7 @@ def check_release_version_architecture():
     required = {
         "production versionCode comes directly from the workflow run number": 'VERSION_CODE="${GITHUB_RUN_NUMBER:?GITHUB_RUN_NUMBER is required for production builds}"',
         "production versionName is generated from versionCode": 'VERSION_NAME="MONOLITH-$VERSION_CODE"',
-        "release tag name is derived without reservation": 'RELEASE_TAG="monolith-release-code-$VERSION_CODE"',
+        "release tag is created only at publication": 'TAG="monolith-release-code-$VERSION_CODE"',
         "Gradle consumes the generated versionCode": "MONOLITH_VERSION_CODE",
         "Gradle consumes the generated versionName": "MONOLITH_VERSION_NAME",
         "production signing configuration guard": "MONOLITH_RELEASE_SIGNING_CONFIGURATION_MISSING",
