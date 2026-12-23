@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - restore-historical-apk-lineage-20261223
   pull_request:
     branches:
       - main
@@ -40,10 +41,10 @@ jobs:
       version_name: ${{ steps.versioning.outputs.version_name }}
 
     env:
-      APK_PATH: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && 'app/build/outputs/apk/release/app-release.apk' || 'app/build/outputs/apk/debug/app-debug.apk' }}
-      APK_FILE_NAME: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && 'app-release.apk' || 'app-debug.apk' }}
+      APK_PATH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/restore-historical-apk-lineage-20261223') && 'app/build/outputs/apk/release/app-release.apk' || 'app/build/outputs/apk/debug/app-debug.apk' }}
+      APK_FILE_NAME: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/restore-historical-apk-lineage-20261223') && 'app-release.apk' || 'app-debug.apk' }}
       TEST_DIR: ${{ github.workspace }}/.monolith-validation
-      IS_RELEASE_RUN: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+      IS_RELEASE_RUN: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/restore-historical-apk-lineage-20261223') }}
 
     steps:
       - name: Checkout exact source revision
