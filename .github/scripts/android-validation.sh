@@ -498,3 +498,21 @@ fi
 
     echo "- Direct upgrade cases: $UPGRADE_CASE_COUNT"
     echo "- Predecessors: $(tr '\n' ';' < "$UPGRADE_CASES_FILE")"
+    echo "- In-place installation: PASS"
+    echo "- Data marker preservation: PASS"
+    echo "- Upgrade test: PASS"
+  else
+    {
+      echo "STATUS=NOT_RUN"
+      echo "REASON=NO_PREVIOUS_RELEASE"
+      echo "INSTALLATION=PASS"
+      echo "DATA_PRESERVATION=NOT_APPLICABLE"
+    } > "$TEST_DIR/UPGRADE_STATUS.txt"
+
+    echo "- Previous production APK: unavailable"
+    echo "- Upgrade test: NOT RUN"
+  fi
+} >> "$GITHUB_STEP_SUMMARY"
+
+UPGRADE_STATUS="$(sed -n 's/^STATUS=//p' "$TEST_DIR/UPGRADE_STATUS.txt")"
+echo "=== ANDROID INSTALLATION AND LAUNCH: PASS | UPGRADE: $UPGRADE_STATUS ==="
