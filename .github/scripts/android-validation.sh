@@ -163,7 +163,7 @@ if [ -n "$PREVIOUS_TAG" ]; then
 
   OLD_PACKAGE="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" "$PREVIOUS_DIR/apk-badging.txt" | head -n 1)"
   OLD_VERSION="$(sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" "$PREVIOUS_DIR/apk-badging.txt" | head -n 1)"
-  OLD_CERT="$("$APKSIGNER" verify --print-certs "$OLD_APK" 2>&1 | awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+  OLD_CERT="$("$APKSIGNER" verify --print-certs "$OLD_APK" 2>&1 | awk -F': ' '/certificate SHA-256 digest:/ {print $NF; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
   EXPECTED_PRODUCTION_CERT="c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6"
 
   if [ "$OLD_PACKAGE" != "com.monolith" ] || [ -z "$OLD_VERSION" ] || ! [[ "$OLD_VERSION" =~ ^[0-9]+$ ]]; then
@@ -212,8 +212,8 @@ if [ -n "$PREVIOUS_TAG" ]; then
       exit 1
     fi
 
-    OLD_CERT="$("$APKSIGNER" verify --print-certs "$OLD_APK" 2>&1 | awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
-    NEW_CERT="$("$APKSIGNER" verify --print-certs "$APK_PATH" 2>&1 | awk -F': ' '/certificate SHA-256 digest:/ {print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+    OLD_CERT="$("$APKSIGNER" verify --print-certs "$OLD_APK" 2>&1 | awk -F': ' '/certificate SHA-256 digest:/ {print $NF; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+    NEW_CERT="$("$APKSIGNER" verify --print-certs "$APK_PATH" 2>&1 | awk -F': ' '/certificate SHA-256 digest:/ {print $NF; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
     EXPECTED_PRODUCTION_CERT="c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6"
 
     if [ -z "$OLD_CERT" ] || [ -z "$NEW_CERT" ] || [ "$OLD_CERT" != "$EXPECTED_PRODUCTION_CERT" ] || [ "$NEW_CERT" != "$EXPECTED_PRODUCTION_CERT" ] || [ "$OLD_CERT" != "$NEW_CERT" ]; then
