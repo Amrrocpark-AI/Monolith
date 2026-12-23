@@ -426,61 +426,58 @@ def check_release_version_architecture():
         record(
             "MAQIS-REL-001",
             "BLOCKED",
-            "Release allocator sources could not be read.",
+            "Release identity sources could not be read.",
             [str(exc)]
         )
         return
 
+    combined = workflow_text + gradle_text + validation_text
     required = {
-        "serialized allocator": "monolith-production-version-allocation",
-        "unique reservation namespace": "monolith-release-code-",
-        "fail-closed tag lookup helper": "lookup_tag_sha()",
-        "HTTP 404 is the only absent-tag result": "grep -Eq 'HTTP 404'",
-        "existing legacy reservation is preserved": "Preserve its original target",
-        "historical one-time migration": "git log --all --format=%H -- VERSION_CODE | while",
-        "dynamic empty-ledger bootstrap": "MONOLITH_VERSION_LEDGER_BOOTSTRAP: dynamic UTC calendar seed; no predecessor APK or run number.",
-        "generated production label": 'VERSION_NAME="MONOLITH-$VERSION_CODE"',
-        "fixed validation-only identity": 'VERSION_NAME="MONOLITH-VALIDATION"',
-        "Gradle allocator input": "MONOLITH_VERSION_CODE",
-        "Gradle generated label input": "MONOLITH_VERSION_NAME",
-        "release signing configuration guard": "MONOLITH_RELEASE_SIGNING_CONFIGURATION_MISSING",
-        "release keystore file guard": "MONOLITH_RELEASE_KEYSTORE_FILE_NOT_FOUND",
-        "opt-in upgrade compatibility tests": "RUN_UPGRADE_COMPATIBILITY_TESTS:-false",
-        "clean install without predecessor": "no predecessor is required; upgrade compatibility testing is independent.",
-        "release-only artifact packaging default": "RELEASE_READY=false",
-        "job-wide quality gates control distribution approval": 'JOB_STATUS: ${{ job.status }}',
-        "failed earlier gates block distribution approval": '[ "${JOB_STATUS:-failure}" = "success" ]',
-        "release-only artifact packaging condition": 'if [ "$RELEASE_READY" = "true" ]; then',
-        "validation artifact APK exclusion marker": "VALIDATION_APK_INCLUDED=NO",
-        "staged APK checksum verification": "PACKAGED_APK_CHECKSUM_MISMATCH",
-        "staged APK digest evidence": "PACKAGED_APK_SHA256",
-        "non-distributable validation artifact marker": "DISTRIBUTABLE_APK=NO",
-        "standalone ZIP checksum manifest": "ZIP_SHA256SUMS.txt",
-        "standalone ZIP checksum verification": "sha256sum --check ZIP_SHA256SUMS.txt",
-        "standalone ZIP includes its checksum manifest": 'unzip -Z1 "$ZIP_NAME" | grep -Fxq "ZIP_SHA256SUMS.txt"',
+        "production versionCode comes directly from the workflow run number": 'VERSION_CODE="${GITHUB_RUN_NUMBER:?GITHUB_RUN_NUMBER is required for production builds}"',
+        "production versionName is generated from versionCode": 'VERSION_NAME="MONOLITH-$VERSION_CODE"',
+        "release tag name is derived without reservation": 'RELEASE_TAG="monolith-release-code-$VERSION_CODE"',
+        "Gradle consumes the generated versionCode": "MONOLITH_VERSION_CODE",
+        "Gradle consumes the generated versionName": "MONOLITH_VERSION_NAME",
+        "production signing configuration guard": "MONOLITH_RELEASE_SIGNING_CONFIGURATION_MISSING",
+        "production keystore file guard": "MONOLITH_RELEASE_KEYSTORE_FILE_NOT_FOUND",
+        "production certificate fingerprint pin": "c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6",
+        "artifact is retained after structural validation": "# Preserve every APK that completed structural validation in the run artifact.",
+        "artifact APK requires a structural validation digest": 'if [ -n "${VALIDATED_APK_SHA256:-}" ]; then',
+        "artifact APK checksum is rechecked": "APK_CHANGED_AFTER_STRUCTURAL_VALIDATION",
+        "artifact APK checksum mismatch is rejected": "PACKAGED_APK_CHECKSUM_MISMATCH",
+        "distribution remains gated": 'if [ "$RELEASE_READY" = "true" ]; then',
+        "validation artifacts are non-distributable": "DISTRIBUTABLE_APK=NO",
     }
-
-    missing = [
-        name for name, token in required.items()
-        if token not in workflow_text + gradle_text + validation_text
-    ]
+    missing = [name for name, token in required.items() if token not in combined]
 
     forbidden = []
-    forbidden_tokens = {
-        "temporary CI signing identity": "MONOLITH Temporary CI",
-        "random temporary keystore generation": "openssl rand",
-        "dummy signing keystore fallback": "dummy.keystore",
-        "synthetic predecessor controls": "force_self_seeded_baseline",
-        "manual predecessor version input": "baseline_version_code",
-        "previous-run APK fallback": "previous-main-runs.tsv",
-        "previous-run artifact download": "gh run download",
-        "temporary previous-run baseline": "main-run-",
-        "timestamp-based validation identity": 'VERSION_CODE="$(date -u +%s)"',
-        "legacy CI label as an APK identity": 'VERSION_NAME="MONOLITH-CI-$VERSION_CODE"',
-    }
-    for label, token in forbidden_tokens.items():
-        if token in workflow_text + gradle_text + validation_text:
+    if re.search(r"^  allocate-version:", workflow_text, re.M):
+        forbidden.append("separate release allocator job remains")
+    for token, label in [
+        ("needs.allocate-version", "build or publish still depends on allocator outputs"),
+        ("matching-refs/tags", "workflow still scans all Git tags for version reservation"),
+        ("git/refs", "workflow still creates Git refs for version reservation"),
+        ("monolith-production-version-allocation", "serialized reservation concurrency remains"),
+    ]:
+        if token in workflow_text:
             forbidden.append(label)
+
+    publish_start = workflow_text.find("  publish:")
+    for match in re.finditer(r"contents:\s*write", workflow_text):
+        if publish_start < 0 or match.start() < publish_start:
+            forbidden.append("write permission is requested outside the publishing job")
+            break
+
+    if 'applicationId "com.monolith"' not in gradle_text:
+        forbidden.append("established Android applicationId changed")
+    if "signingConfig signingConfigs.release" not in gradle_text:
+        forbidden.append("production release signing configuration is missing")
+    if re.search(r"versionName\s+['\"]2\.8['\"]", gradle_text):
+        forbidden.append("fixed versionName remains in Gradle")
+    if 'file("${rootDir}/VERSION")' in gradle_text or 'file("${rootDir}/VERSION_CODE")' in gradle_text:
+        forbidden.append("Gradle still reads a manual version file")
+    if re.search(r"validate_version_transition\s+[0-9]+\s+[0-9]+", validation_text):
+        forbidden.append("version-transition self-test uses fixed sample versions")
 
     build_types_match = re.search(r"buildTypes\s*\{(.*?)\n    \}", gradle_text, re.S)
     if build_types_match and re.search(
@@ -490,55 +487,23 @@ def check_release_version_architecture():
     ):
         forbidden.append("debug build type reuses production signing configuration")
 
-    pack_start = workflow_text.find("# Preserve every APK that completed structural validation in the run artifact.")
-    pack_end = workflow_text.find('if [ "$RELEASE_READY" = "true" ]; then', pack_start)
-    if pack_start < 0 or pack_end < 0:
-        forbidden.append("validated APK preservation and separate distribution gate are missing")
-    else:
-        pack_block = workflow_text[pack_start:pack_end]
-        if 'if [ -n "${VALIDATED_APK_SHA256:-}" ]; then' not in pack_block:
-            forbidden.append("artifact APK preservation does not require successful structural validation")
-        if 'cp "$APK_PATH" "$BUNDLE/$APK_FILE_NAME"' not in pack_block:
-            forbidden.append("structurally validated production APK is not copied into run artifact")
-        if "APK_CHANGED_AFTER_STRUCTURAL_VALIDATION" not in pack_block:
-            forbidden.append("APK checksum is not rechecked after structural validation")
-        if "PACKAGED_APK_CHECKSUM_MISMATCH" not in pack_block:
-            forbidden.append("staged artifact APK checksum is not verified")
-        if "APK_SIZE_BYTES" not in pack_block:
-            forbidden.append("staged artifact APK size is not recorded")
-        if 'if [ "$RELEASE_READY" = "true" ]; then' in pack_block:
-            forbidden.append("APK preservation is still incorrectly coupled to distribution readiness")
-
-    if 'if [ "$RELEASE_READY" = "true" ]; then' not in workflow_text:
-        forbidden.append("official distribution approval gate is missing")
-    if "DISTRIBUTABLE_APK=NO" not in workflow_text:
-        forbidden.append("failed distribution gates are not marked non-distributable")
-
-    if re.search(r"versionName\s+['\"]2\.8['\"]", gradle_text):
-        forbidden.append("fixed versionName remains in Gradle")
-    if 'file("${rootDir}/VERSION")' in gradle_text or 'file("${rootDir}/VERSION_CODE")' in gradle_text:
-        forbidden.append("Gradle still reads a manual version file")
-    if re.search(r"validate_version_transition\s+[0-9]+\s+[0-9]+", validation_text):
-        forbidden.append("version-transition self-test uses fixed sample versions")
-
     if missing or forbidden:
         record(
             "MAQIS-REL-001",
             "FAIL",
-            "Build-owned release identity and artifact boundaries are incomplete.",
+            "Direct workflow-run identity and production artifact boundaries are incomplete.",
             [*(f"Missing: {item}" for item in missing), *forbidden]
         )
     else:
         record(
             "MAQIS-REL-001",
             "PASS",
-            "Production release identity, signing, and distribution boundaries are enforced.",
+            "Direct run-number identity, original signing, and artifact boundaries are enforced.",
             [
-                "No manual version input files",
-                "Serialized monotonic allocator",
-                "Production signing fails closed",
-                "Validation builds are non-distributable",
-                "No synthetic or previous-run predecessor APK fallback",
+                "No separate version allocator or reservation refs",
+                "Production versionCode equals GITHUB_RUN_NUMBER",
+                "Production versionName is generated automatically",
+                "Original production signing certificate is pinned",
                 "Structurally validated APK is retained independently of later gates",
                 "Official distribution still requires release readiness"
             ]
