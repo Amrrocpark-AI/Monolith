@@ -522,7 +522,9 @@ jobs:
           APK_INCLUDED=false
           APK_PRESERVATION_REASON="STRUCTURAL_VALIDATION_NOT_PASSED"
 
-          if [ -n "${VALIDATED_APK_SHA256:-}" ]; then
+          if [ "$IS_RELEASE_RUN" != "true" ]; then
+            APK_PRESERVATION_REASON="NON_PRODUCTION_VALIDATION_BUILD"
+          elif [ -n "${VALIDATED_APK_SHA256:-}" ]; then
             if [ ! -s "$APK_PATH" ]; then
               APK_PRESERVATION_REASON="VALIDATED_APK_MISSING_BEFORE_ARTIFACT_PACKAGING"
               echo "::warning::$APK_PRESERVATION_REASON"
