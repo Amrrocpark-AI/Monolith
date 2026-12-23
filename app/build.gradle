@@ -88,6 +88,11 @@ android {
         }
     }
 
+    // SECURITY BOUNDARY — PROTECTED PRODUCTION SIGNING IDENTITY.
+    // Do not change/remove this release signing configuration, keystore source,
+    // alias/password environment-variable mapping, or PKCS12 type without the
+    // repository owner's explicit, specific authorization.
+    // The expected production certificate SHA-256 is enforced by build.yml.
     signingConfigs {
         release {
             if (releaseKeystorePath != null && !releaseKeystorePath.trim().isEmpty()) {
