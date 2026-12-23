@@ -388,7 +388,7 @@ else
     fi
 
     INSTALLED_CASE_VERSION="$(adb shell dumpsys package com.monolith | \
-      tr -d '\r' | awk '{for (i=1; i<=NF; i++) if ($i ~ /^versionCode=/) {sub(/^versionCode=/, "", $i); print $i; exit}}')
+      tr -d '\r' | awk '{for (i=1; i<=NF; i++) if ($i ~ /^versionCode=/) {sub(/^versionCode=/, "", $i); print $i; exit}}')"
     if [ "$INSTALLED_CASE_VERSION" != "$NEW_VERSION" ]; then
       echo "::error::UPGRADE_INSTALLED_VERSION_MISMATCH: $CASE_TAG"
       exit 1
