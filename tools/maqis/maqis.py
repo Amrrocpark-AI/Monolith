@@ -441,6 +441,7 @@ def check_release_version_architecture():
         "production keystore file guard": "MONOLITH_RELEASE_KEYSTORE_FILE_NOT_FOUND",
         "production certificate fingerprint pin": "c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6",
         "historical predecessors are downloaded from Actions artifacts": "gh run download",
+        "production upgrade validation cannot be disabled by an environment flag": "# Mandatory production upgrade validation: no workflow flag may skip this gate.",
         "workflow grants read access to Actions artifacts": "actions: read",
         "artifact is retained after structural validation": "# Preserve every APK that completed structural validation in the run artifact.",
         "validated APKs are retained after structural validation": 'if [ -n "${VALIDATED_APK_SHA256:-}" ]; then',
