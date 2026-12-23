@@ -29,6 +29,7 @@ jobs:
     timeout-minutes: 90
 
     permissions:
+      actions: read
       contents: read
       attestations: write
       id-token: write
@@ -623,5 +624,5 @@ jobs:
           name: monolith-validation-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/monolith-artifact/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
           compression-level: 6
