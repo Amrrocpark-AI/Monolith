@@ -130,6 +130,8 @@ validate_version_transition() {
     [ "$candidate" -gt "$predecessor" ]
 }
 
+EXPECTED_CERT_SHA256="c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6"
+
 # Preserve the historical validation engine and resolve its predecessor APKs
 # from the original Actions workflow artifacts instead of removed Releases/Tags.
 if [ "${RUN_UPGRADE_COMPATIBILITY_TESTS:-false}" = "true" ] && [ "$IS_RELEASE_RUN" = "true" ]; then
