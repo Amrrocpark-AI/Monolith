@@ -435,7 +435,6 @@ def check_release_version_architecture():
     required = {
         "production versionCode comes directly from the workflow run number": 'VERSION_CODE="${GITHUB_RUN_NUMBER:?GITHUB_RUN_NUMBER is required for production builds}"',
         "production versionName is generated from versionCode": 'VERSION_NAME="MONOLITH-$VERSION_CODE"',
-        "release tag is created only at publication": 'TAG="monolith-release-code-$VERSION_CODE"',
         "Gradle consumes the generated versionCode": "MONOLITH_VERSION_CODE",
         "Gradle consumes the generated versionName": "MONOLITH_VERSION_NAME",
         "production signing configuration guard": "MONOLITH_RELEASE_SIGNING_CONFIGURATION_MISSING",
@@ -454,6 +453,8 @@ def check_release_version_architecture():
     forbidden = []
     if re.search(r"^  allocate-version:", workflow_text, re.M):
         forbidden.append("separate release allocator job remains")
+    if re.search(r"^  publish:", workflow_text, re.M):
+        forbidden.append("GitHub Release publishing job remains")
     for token, label in [
         ("needs.allocate-version", "build or publish still depends on allocator outputs"),
         ("matching-refs/tags", "workflow still scans all Git tags for version reservation"),
@@ -461,6 +462,10 @@ def check_release_version_architecture():
         ("monolith-production-version-allocation", "serialized reservation concurrency remains"),
         ("releases?per_page=100", "workflow still scans the complete release history"),
         ("published-release-tags.txt", "workflow still materializes all published release tags"),
+        ("monolith-release-code-", "workflow still uses reserved release tags"),
+        ("gh release create", "workflow still publishes GitHub Releases"),
+        ("gh release view", "workflow still checks reserved GitHub Releases"),
+        ("RELEASE_TAG", "workflow still carries release-tag metadata"),
     ]:
         if token in workflow_text:
             forbidden.append(label)
@@ -519,7 +524,7 @@ def check_release_version_architecture():
             "PASS",
             "Direct run-number identity, original signing, and artifact boundaries are enforced.",
             [
-                "No separate version allocator or reservation refs",
+                "No separate version allocator, reservation refs, or GitHub Release publishing job",
                 "Production versionCode equals GITHUB_RUN_NUMBER",
                 "Production versionName is generated automatically",
                 "Original production signing certificate is pinned",
