@@ -203,6 +203,7 @@ class MAQISTests(unittest.TestCase):
             'APK_CHANGED_AFTER_STRUCTURAL_VALIDATION PACKAGED_APK_CHECKSUM_MISMATCH '
             'if [ "$RELEASE_READY" = "true" ]; then DISTRIBUTABLE_APK=NO '
             'publish: contents: write'
+            'gh release list --limit 1 --exclude-drafts --exclude-pre-releases '
         )
         self.write(
             ".github/scripts/android-validation.sh",
