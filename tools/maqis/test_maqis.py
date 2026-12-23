@@ -184,7 +184,7 @@ class MAQISTests(unittest.TestCase):
         self.assertEqual(self.results[0]["status"], "FAIL")
         self.assertIn("VERSION", self.results[0]["evidence"][0])
 
-    def test_release_allocator_accepts_generated_identity_architecture(self):
+    def test_direct_run_number_identity_accepts_artifact_only_architecture(self):
         self.write(
             "app/build.gradle",
             'applicationId "com.monolith" MONOLITH_VERSION_CODE '
@@ -196,15 +196,12 @@ class MAQISTests(unittest.TestCase):
             ".github/workflows/build.yml",
             'VERSION_CODE="${GITHUB_RUN_NUMBER:?GITHUB_RUN_NUMBER is required for production builds}" '
             'VERSION_NAME="MONOLITH-$VERSION_CODE" '
-            'TAG="monolith-release-code-$VERSION_CODE" '
             'c46d266242d68dc12282d05f0d5242291b809e2a997d3507665926348fbb9cf6 '
             '# Preserve every APK that completed structural validation in the run artifact. '
             'if [ "$IS_RELEASE_RUN" != "true" ]; then '
             'elif [ -n "${VALIDATED_APK_SHA256:-}" ]; then '
             'APK_CHANGED_AFTER_STRUCTURAL_VALIDATION PACKAGED_APK_CHECKSUM_MISMATCH '
             'if [ "$RELEASE_READY" = "true" ]; then DISTRIBUTABLE_APK=NO '
-            '  publish: contents: write'
-            'gh release list --limit 1 --exclude-drafts --exclude-pre-releases '
         )
         self.write(
             ".github/scripts/android-validation.sh",
