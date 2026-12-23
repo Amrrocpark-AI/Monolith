@@ -130,6 +130,60 @@ validate_version_transition() {
     [ "$candidate" -gt "$predecessor" ]
 }
 
+# Keep the four named historical builds as explicit upgrade predecessors.
+# Their APKs are fetched from the original release/artifact records, not rebuilt.
+if [ "${RUN_UPGRADE_COMPATIBILITY_TESTS:-false}" = "true" ] && [ "$IS_RELEASE_RUN" = "true" ]; then
+  HISTORICAL_DIR="$TEST_DIR/historical-predecessors"
+  mkdir -p "$HISTORICAL_DIR"
+
+  PREDECESSOR_DIR="$HISTORICAL_DIR/1572"
+  mkdir -p "$PREDECESSOR_DIR"
+  gh release download "v1.0.1572" --repo "$GITHUB_REPOSITORY" \
+    --pattern "app-debug.apk" --dir "$PREDECESSOR_DIR"
+  PREDECESSOR_APK="$PREDECESSOR_DIR/app-debug.apk"
+  test -s "$PREDECESSOR_APK"
+  "$AAPT" dump badging "$PREDECESSOR_APK" > "$PREDECESSOR_DIR/apk-badging.txt"
+  OLD_PACKAGE="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" "$PREDECESSOR_DIR/apk-badging.txt" | head -n 1)"
+  OLD_VERSION="$(sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" "$PREDECESSOR_DIR/apk-badging.txt" | head -n 1)"
+  OLD_VERSION_NAME="$(sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p" "$PREDECESSOR_DIR/apk-badging.txt" | head -n 1)"
+  if [ "$OLD_PACKAGE" != "com.monolith" ] || [ "$OLD_VERSION" != "1572" ] || [ "$OLD_VERSION_NAME" != "2.8" ]; then
+    echo "::error::HISTORICAL_APK_METADATA_MISMATCH: #1572"
+    exit 1
+  fi
+  grep -Eq "^sdkVersion:'26'$" "$PREDECESSOR_DIR/apk-badging.txt"
+  grep -Eq "^targetSdkVersion:'34'$" "$PREDECESSOR_DIR/apk-badging.txt"
+  grep -Eq "^native-code:.*'arm64-v8a'" "$PREDECESSOR_DIR/apk-badging.txt"
+  printf '%s\\t%s\\t%s\\n' "run-1572" "$OLD_VERSION" "$PREDECESSOR_APK" >> "$UPGRADE_CASES_FILE"
+
+  while IFS='|' read -r RUN_NUMBER RUN_ID ARTIFACT_NAME; do
+    [ -n "$RUN_NUMBER" ] || continue
+    PREDECESSOR_DIR="$HISTORICAL_DIR/$RUN_NUMBER"
+    mkdir -p "$PREDECESSOR_DIR"
+    gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+      --name "$ARTIFACT_NAME" --dir "$PREDECESSOR_DIR"
+    PREDECESSOR_APK="$PREDECESSOR_DIR/app-release.apk"
+    test -s "$PREDECESSOR_APK"
+    test -s "$PREDECESSOR_DIR/SHA256SUMS.txt"
+    (cd "$PREDECESSOR_DIR" && sha256sum --check SHA256SUMS.txt)
+    "$AAPT" dump badging "$PREDECESSOR_APK" > "$PREDECESSOR_DIR/apk-badging.txt"
+    OLD_PACKAGE="$(sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" "$PREDECESSOR_DIR/apk-badging.txt" | head -n 1)"
+    OLD_VERSION="$(sed -n "s/.*versionCode='\\([0-9]*\\)'.*/\\1/p" "$PREDECESSOR_DIR/apk-badging.txt" | head -n 1)"
+    OLD_VERSION_NAME="$(sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p" "$PREDECESSOR_DIR/apk-badging.txt" | head -n 1)"
+    if [ "$OLD_PACKAGE" != "com.monolith" ] || [ "$OLD_VERSION" != "$RUN_NUMBER" ] || [ "$OLD_VERSION_NAME" != "2.8" ]; then
+      echo "::error::HISTORICAL_APK_METADATA_MISMATCH: #$RUN_NUMBER"
+      exit 1
+    fi
+    grep -Eq "^sdkVersion:'26'$" "$PREDECESSOR_DIR/apk-badging.txt"
+    grep -Eq "^targetSdkVersion:'34'$" "$PREDECESSOR_DIR/apk-badging.txt"
+    grep -Eq "^native-code:.*'arm64-v8a'" "$PREDECESSOR_DIR/apk-badging.txt"
+    printf '%s\\t%s\\t%s\\n' "run-$RUN_NUMBER" "$OLD_VERSION" "$PREDECESSOR_APK" >> "$UPGRADE_CASES_FILE"
+  done <<'HISTORICAL_RUNS'
+2597|49873864187|monolith-validation-49873864187-1
+2696|50643253589|monolith-validation-50643253589-1
+2764|51045163425|monolith-validation-51045163425-1
+HISTORICAL_RUNS
+fi
+
 # The release path tests both ends of the published production lineage:
 # the oldest available official release and the newest published release.
 # This avoids silently treating the latest build as the only valid predecessor.
