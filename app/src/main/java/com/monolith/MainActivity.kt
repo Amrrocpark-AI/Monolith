@@ -120,12 +120,6 @@ class MainActivity : AppCompatActivity() {
         return -1
     }
 
-    private fun hashDemoPassword(password: String): String {
-        val digest = java.security.MessageDigest.getInstance("SHA-256")
-            .digest(password.toByteArray(Charsets.UTF_8))
-        return digest.joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
-    }
-
     private inner class ControlCenterBridge {
         @JavascriptInterface
         fun getActiveAccountId(): String =
