@@ -1815,6 +1815,9 @@
         let isVerified = false;
         let selectedGender = 'male';
         let authMode = 'password';
+        // بيانات دخول تجريبية محلية فقط؛ ليست حسابًا حقيقيًا.
+        const DEMO_LOGIN_ID = '06666678';
+        const DEMO_LOGIN_PASSWORD = '123';
         let currentLang = 'ar';
 
         const screens = ['screen-login', 'screen-1', 'screen-2', 'screen-3', 'screen-4'];
@@ -3224,37 +3227,28 @@
             errEl.textContent = '';
             errEl.style.color = 'var(--danger)';
 
+            if (authMode !== 'password') {
+                errEl.textContent = t('demoPasswordOnly');
+                return;
+            }
+
             if (!user) {
                 errEl.textContent = t('errUser');
                 shakeInput('userInput');
                 return;
             }
 
-            if (authMode === 'password') {
-                if (!pass) {
-                    errEl.textContent = t('errPass');
-                    shakeInput('passInput');
-                    return;
-                }
-                if (pass.length < 6) {
-                    errEl.textContent = t('errPassShort');
-                    shakeInput('passInput');
-                    return;
-                }
-            } else if (authMode === 'pattern') {
-                if (!patternVerifiedOnce) {
-                    errEl.textContent = t('errPattern');
-                    patternBox.classList.add('error', 'shake');
-                    setTimeout(() => patternBox.classList.remove('shake'), 350);
-                    return;
-                }
-            } else {
-                if (!bioVerifiedOnce) {
-                    errEl.textContent = t('errBio');
-                    bioBox.classList.add('error', 'shake');
-                    setTimeout(() => bioBox.classList.remove('shake'), 350);
-                    return;
-                }
+            if (!pass) {
+                errEl.textContent = t('errPass');
+                shakeInput('passInput');
+                return;
+            }
+
+            if (user !== DEMO_LOGIN_ID || pass !== DEMO_LOGIN_PASSWORD) {
+                errEl.textContent = t('demoCredentialsInvalid');
+                shakeInput('userInput');
+                shakeInput('passInput');
+                return;
             }
 
             btn.disabled = true;
@@ -3263,9 +3257,16 @@
             setTimeout(() => {
                 btn.disabled = false;
                 btn.innerHTML = '<span id="labelLoginBtn">' + t('loginTitle') + '</span>';
-                errEl.style.color = 'var(--success)';
-                errEl.textContent = t('loginSuccess');
-            }, 1200);
+
+                if (window.MonolithAndroid && typeof window.MonolithAndroid.completeDemoLogin === 'function') {
+                    errEl.style.color = 'var(--success)';
+                    errEl.textContent = t('loginSuccess');
+                    window.MonolithAndroid.completeDemoLogin();
+                } else {
+                    errEl.style.color = 'var(--danger)';
+                    errEl.textContent = t('demoAppOnly');
+                }
+            }, 700);
         }
 
         function toggleModal(id, forceState) {
@@ -3352,6 +3353,9 @@
                 errUser: 'يرجى إدخال البريد/الهاتف أولاً',
                 errPass: 'يرجى إدخال كلمة السر',
                 errPassShort: 'كلمة السر يجب أن تكون 6 أحرف على الأقل',
+                demoCredentialsInvalid: 'بيانات الدخول التجريبية غير صحيحة',
+                demoPasswordOnly: 'الدخول التجريبي متاح باستخدام كلمة السر فقط',
+                demoAppOnly: 'هذا الدخول التجريبي يعمل من تطبيق MONOLITH فقط',
                 errPattern: 'يرجى رسم النمط الصحيح أولاً',
                 errBio: 'يرجى التحقق من البصمة أولاً',
                 verifying: 'جاري التحقق...',
@@ -3421,6 +3425,9 @@
                 errUser: 'Please enter phone/email first',
                 errPass: 'Please enter password',
                 errPassShort: 'Password must be at least 6 characters',
+                demoCredentialsInvalid: 'Demo sign-in details are incorrect',
+                demoPasswordOnly: 'Demo sign-in is available with password only',
+                demoAppOnly: 'This demo sign-in works inside the MONOLITH app only',
                 errPattern: 'Please draw the correct pattern first',
                 errBio: 'Please verify fingerprint first',
                 verifying: 'Verifying...',
@@ -3490,6 +3497,9 @@
                 errUser: 'Veuillez entrer téléphone/e-mail',
                 errPass: 'Veuillez entrer le mot de passe',
                 errPassShort: 'Le mot de passe doit contenir au moins 6 caractères',
+                demoCredentialsInvalid: 'Les identifiants de démonstration sont incorrects',
+                demoPasswordOnly: 'La connexion de démonstration utilise uniquement le mot de passe',
+                demoAppOnly: 'Cette connexion de démonstration fonctionne uniquement dans MONOLITH',
                 errPattern: 'Veuillez dessiner le bon motif d’abord',
                 errBio: 'Veuillez vérifier l’empreinte d’abord',
                 verifying: 'Vérification...',
