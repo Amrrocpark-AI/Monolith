@@ -23,7 +23,7 @@
 .search-container{padding:0 20px 16px}.search-bar{background:var(--bg-surface);border-radius:12px;display:flex;align-items:center;padding:0 16px;height:44px;gap:10px}.search-bar svg{stroke:var(--text-muted);fill:none;stroke-width:2}.search-bar input{flex:1;background:transparent;border:none;outline:none;color:var(--text-main);font-size:15px}
 .filters{display:flex;gap:8px;padding:0 20px 16px;overflow-x:auto;scrollbar-width:none}.filters::-webkit-scrollbar{display:none}.chip{padding:8px 16px;border-radius:24px;background:var(--bg-surface);color:var(--text-main);font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer;border:1px solid transparent}.chip.active{background:var(--brand-dark);color:var(--brand-color);border-color:var(--brand-color)}
 .list{display:flex;flex-direction:column;padding:0 12px}.list-item{display:flex;align-items:center;gap:14px;padding:12px 8px;cursor:pointer;border-radius:12px}.list-item:active{background:var(--bg-surface)}.item-avatar-wrap{position:relative;width:52px;height:52px;flex-shrink:0;cursor:pointer}.item-avatar{width:100%;height:100%;border-radius:50%;object-fit:cover;background:var(--bg-surface)}.status-dot{position:absolute;bottom:0;right:0;width:14px;height:14px;border-radius:50%;border:3px solid var(--bg-main);z-index:2}.status-dot.online{background:var(--status-online)}.status-dot.offline{background:var(--status-offline)}.item-content{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.item-header{display:flex;justify-content:space-between;align-items:center}.item-name{font-size:16px;font-weight:600}.status-text{font-size:12px;margin-top:2px;font-weight:500}.status-text.online{color:var(--status-online)}.status-text.offline{color:var(--text-muted)}.item-time{font-size:12px;color:var(--text-muted);flex-shrink:0;margin-right:8px}.item-time.unread{color:var(--brand-color);font-weight:600}.item-footer{display:flex;justify-content:space-between;align-items:center}.item-msg{font-size:14px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bottom-nav{position:fixed;bottom:0;left:0;right:0;height:calc(70px + env(safe-area-inset-bottom));background:var(--bg-surface);display:flex;justify-content:space-around;align-items:center;padding-bottom:env(safe-area-inset-bottom);border-top:1px solid var(--border-color);z-index:100;max-width:600px;margin:0 auto}.nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--text-muted);font-size:11px;font-weight:500;cursor:pointer;width:20%}.nav-item.active{color:var(--brand-color)}.nav-item svg{stroke:currentColor;fill:none;stroke-width:2}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;height:calc(70px + env(safe-area-inset-bottom));background:var(--bg-surface);display:flex;justify-content:space-around;align-items:center;padding:0 4px env(safe-area-inset-bottom);border-top:1px solid var(--border-color);z-index:100;max-width:600px;margin:0 auto}.nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--text-muted);font-size:11px;font-weight:500;cursor:pointer;flex:1;min-width:0;height:100%;border:0;background:transparent;font-family:inherit}.nav-item.active{color:var(--brand-color)}.nav-item svg{stroke:currentColor;fill:none;stroke-width:2}.groups-view-header{display:flex;align-items:center;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top)) 20px 14px}.groups-view-title{font-size:22px;font-weight:700}.groups-create-btn{display:flex;align-items:center;gap:7px;border:0;border-radius:12px;background:var(--brand-color);color:#fff;padding:10px 14px;font:600 13px inherit;cursor:pointer}.groups-list{display:flex;flex-direction:column;gap:8px;padding:0 12px 100px}.group-list-card{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--bg-surface);border:1px solid var(--border-color);cursor:pointer;text-align:right;color:var(--text-main)}.group-list-card:active{background:var(--bg-surface-hover)}.group-list-avatar{width:52px;height:52px;border-radius:15px;object-fit:cover;flex-shrink:0}.group-list-meta{flex:1;min-width:0}.group-list-name{font-size:15px;font-weight:700}.group-list-count{font-size:12px;color:var(--text-muted);margin-top:4px}.groups-empty{padding:42px 20px;text-align:center;color:var(--text-muted);font-size:14px}
 .fab{position:fixed;bottom:calc(70px + env(safe-area-inset-bottom) + 20px);left:20px;width:56px;height:56px;border-radius:16px;background:var(--brand-color);color:var(--bg-main);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(16,185,129,.3);cursor:pointer;z-index:90;border:none}.fab svg{stroke:var(--bg-main);stroke-width:2.5;fill:none}
 #activeChatView{background:var(--chat-bg);z-index:200}.chat-header{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--bg-surface);border-bottom:1px solid var(--border-color)}.chat-header-info{flex:1;display:flex;flex-direction:column;min-width:0;cursor:pointer}.chat-header-name{font-size:16px;font-weight:600}.chat-header-status{font-size:12px;color:var(--text-muted)}.chat-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}.msg-row{display:flex;width:100%}.msg-row.out{justify-content:flex-start}.msg-row.in{justify-content:flex-end}.msg-bubble{max-width:80%;padding:8px 12px;border-radius:12px;font-size:14.5px;line-height:1.4;position:relative;word-wrap:break-word}.msg-bubble.out{background:var(--msg-out);border-top-right-radius:2px;color:var(--text-main)}.msg-bubble.in{background:var(--msg-in);border-top-left-radius:2px;color:var(--text-main)}.msg-time{font-size:11px;color:rgba(128,128,128,.8);display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:4px}.msg-time svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}.chat-footer{display:flex;align-items:flex-end;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg-surface);border-top:1px solid var(--border-color)}.chat-input-wrapper{flex:1;background:var(--bg-main);border-radius:24px;display:flex;align-items:center;padding:0 12px;min-height:44px}.chat-input-wrapper input{flex:1;background:transparent;border:none;outline:none;color:var(--text-main);font-size:15px;font-family:inherit;padding:10px 0}.send-btn{background:var(--brand-color);color:var(--bg-main);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;flex-shrink:0}.send-btn svg{width:20px;height:20px;stroke:var(--bg-main);fill:none;stroke-width:2.5}
 
@@ -760,12 +760,20 @@
       </iframe>
             </div>
   
+  <div id="groupsView" class="view" aria-label="المجموعات">
+    <header class="groups-view-header">
+      <div class="groups-view-title">المجموعات</div>
+      <button class="groups-create-btn" type="button" onclick="openCreateGroup()"><svg viewBox="0 0 24 24"><use href="#i-user-plus"/></svg><span>إنشاء مجموعة</span></button>
+    </header>
+    <div class="scroll-content"><div class="groups-list" id="groupsList"></div></div>
+  </div>
+
   <nav class="bottom-nav" id="mainBottomNav">
-    <div class="nav-item" onclick="switchTab('calls', this)"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg><span>المكالمات</span></div>
-     <div class="nav-item" onclick="switchTab('posts', this)"><svg viewBox="0 0 24 24"><use href="#i-circle"/></svg><span>المنشورات</span></div>
-    <div class="nav-item" onclick="switchTab('updates', this)"><svg viewBox="0 0 24 24"><use href="#i-circle"/></svg><span>التحديثات</span></div>
-    <div class="nav-item active" onclick="switchTab('chats', this)"><svg viewBox="0 0 24 24"><use href="#i-chat"/></svg><span>المحادثات</span></div>
-  
+    <button class="nav-item" type="button" onclick="switchTab('calls', this)"><svg viewBox="0 0 24 24"><use href="#i-phone"/></svg><span>المكالمات</span></button>
+    <button class="nav-item" type="button" onclick="switchTab('posts', this)"><svg viewBox="0 0 24 24"><use href="#i-circle"/></svg><span>المنشورات</span></button>
+    <button class="nav-item" type="button" onclick="switchTab('updates', this)"><svg viewBox="0 0 24 24"><use href="#i-circle"/></svg><span>التحديثات</span></button>
+    <button class="nav-item" type="button" onclick="switchTab('groups', this)"><svg viewBox="0 0 24 24"><use href="#i-users"/></svg><span>المجموعات</span></button>
+    <button class="nav-item active" type="button" onclick="switchTab('chats', this)"><svg viewBox="0 0 24 24"><use href="#i-chat"/></svg><span>المحادثات</span></button>
   </nav>
 
         <!-- MONOLITH Notification Network Icon -->
@@ -932,6 +940,7 @@ center.contentWindow.postMessage({
     if(viewName === 'chats') document.getElementById('chatsView').classList.add('active');
     if(viewName === 'calls') document.getElementById('callsView').classList.add('active');
     if(viewName === 'posts') document.getElementById('eventsView').classList.add('active');
+    if(viewName === 'groups') { renderGroupsList(); document.getElementById('groupsView').classList.add('active'); }
 
     if(viewName === 'updates') {
       let managementView = document.getElementById('updatesView');
@@ -1099,6 +1108,22 @@ center.contentWindow.postMessage({
   function saveInterests() { updateInterestsSummary(); closeInterestsView(); }
   function updateInterestsSummary() { document.getElementById('val-interestsSummary').textContent = tempInterests.map(id => allInterests.find(i => i.id === id)?.name).join(' • ') || 'اختر اهتماماتك...'; }
 
+  // --- GROUP DIRECTORY ---
+  function renderGroupsList() {
+    const list = document.getElementById('groupsList');
+    if (!list) return;
+    if (!groupsData.length) {
+      list.innerHTML = '<div class="groups-empty">لا توجد مجموعات بعد. أنشئ مجموعتك الأولى للبدء.</div>';
+      return;
+    }
+    list.innerHTML = groupsData.map(group => `
+      <button class="group-list-card" type="button" onclick="openChat(${JSON.stringify(group.name)}, ${JSON.stringify(group.img)}, true, groupsData.find(g => g.id === ${Number(group.id)}))">
+        <img class="group-list-avatar" src="${group.img}" alt="">
+        <span class="group-list-meta"><span class="group-list-name">${group.name}</span><span class="group-list-count">${Array.isArray(group.members) ? group.members.length : 0} أعضاء</span></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-left"/></svg>
+      </button>`).join('');
+  }
+
   // --- CHAT & GAMES ---
       function openChat(name, img, isGroup, groupObj = null) {
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -1120,7 +1145,10 @@ center.contentWindow.postMessage({
       advancedChat.contentWindow.postMessage({
         type: 'MONOLITH_CHAT_CONTEXT',
         name: name,
-        img: img
+        img: img,
+        isGroup: Boolean(isGroup),
+        groupId: isGroup && currentGroup ? currentGroup.id : null,
+        memberCount: isGroup && currentGroup && Array.isArray(currentGroup.members) ? currentGroup.members.length : 0
       }, window.location.origin);
     };
 
@@ -1135,6 +1163,9 @@ center.contentWindow.postMessage({
     currentGroup = isGroup
       ? (groupObj || groupsData.find(group => group.name === name) || null)
       : null;
+    if (isGroup && !currentGroup) {
+      console.error('MONOLITH: group chat opened without a matching group record.', name);
+    }
   }
 
   function closeChat() {
@@ -1144,7 +1175,7 @@ center.contentWindow.postMessage({
     document.getElementById('activeChatView').classList.remove('active');
     document.getElementById('mainBottomNav').classList.remove('hidden');
 
-    switchTab('chats', document.querySelectorAll('.nav-item')[3]);
+    switchTab('chats', document.querySelector('#mainBottomNav .nav-item[onclick*=\"chats\"]'));
   }
 
   function openActiveChatProfile() {
@@ -1308,10 +1339,17 @@ center.contentWindow.postMessage({
   function openCreateGroup() { selectedFriends = []; document.getElementById('friendSelectionGrid').innerHTML = mockFriends.map(f => `<div class="friend-opt" onclick="toggleFriend(${f.id}, this)"><img src="${f.img}"><div class="check"><svg viewBox="0 0 24 24" style="width:12px;height:12px;stroke:#000;"><use href="#i-check"/></svg></div><span>${f.name}</span></div>`).join(''); document.getElementById('createGroupModal').classList.add('active'); }
   function closeCreateGroup(e) { if (e.target.id === 'createGroupModal') document.getElementById('createGroupModal').classList.remove('active'); }
   function toggleFriend(id, el) { if (selectedFriends.includes(id)) { selectedFriends = selectedFriends.filter(f => f !== id); el.classList.remove('selected'); } else { selectedFriends.push(id); el.classList.add('selected'); } }
-  function createGroup() { const name = document.getElementById('groupNameInput').value || 'مجموعة جديدة'; const newGroup = { id: Date.now(), name: name, img: 'https://picsum.photos/id/1011/100/100', isGroup: true, members: [{ name: 'أنت', role: 'admin', img: 'https://picsum.photos/id/64/100/100', nickname: '' }, ...selectedFriends.map(id => ({ name: mockFriends.find(f=>f.id===id).name, role: 'member', img: mockFriends.find(f=>f.id===id).img, nickname: '' }))] }; groupsData.push(newGroup); closeCreateGroup({target: {id: 'createGroupModal'}}); document.getElementById('groupNameInput').value = ''; openChat(newGroup.name, newGroup.img, true, newGroup); }
+  function createGroup() { const name = document.getElementById('groupNameInput').value.trim() || 'مجموعة جديدة'; const newGroup = { id: Date.now(), name: name, img: 'https://picsum.photos/id/1011/100/100', isGroup: true, members: [{ name: 'أنت', role: 'admin', img: 'https://picsum.photos/id/64/100/100', nickname: '' }, ...selectedFriends.map(id => ({ name: mockFriends.find(f=>f.id===id).name, role: 'member', img: mockFriends.find(f=>f.id===id).img, nickname: '' }))] }; groupsData.push(newGroup); renderGroupsList(); closeCreateGroup({target: {id: 'createGroupModal'}}); document.getElementById('groupNameInput').value = ''; openChat(newGroup.name, newGroup.img, true, newGroup); }
 
   // --- GROUP INFO & NICKNAMES ---
-  function openGroupInfo() { document.getElementById('fbGroupTitle').textContent = currentGroup.name; document.getElementById('groupInfoModal').classList.add('active'); }
+  function openGroupInfo() {
+    if (!currentGroup || !currentGroup.isGroup) return;
+    document.getElementById('fbGroupTitle').textContent = currentGroup.name;
+    const avatars = document.querySelectorAll('#groupInfoModal .fb-avatar-overlap img');
+    if (avatars[0]) avatars[0].src = currentGroup.img;
+    if (avatars[1]) avatars[1].src = currentGroup.members.find(member => member.name !== 'أنت')?.img || currentGroup.img;
+    document.getElementById('groupInfoModal').classList.add('active');
+  }
   function closeGroupInfo(e) { if(e.target.id === 'groupInfoModal') document.getElementById('groupInfoModal').classList.remove('active'); }
   function openMembersList() { document.getElementById('groupInfoModal').classList.remove('active'); document.getElementById('membersList').innerHTML = currentGroup.members.map((m, i) => `<div class="member-item"><img src="${m.img}"><div class="info"><div class="name">${m.name}</div><div class="role">${m.role === 'admin' ? 'مسؤول' : 'عضو'}</div></div>${m.role !== 'admin' ? `<div class="action" onclick="makeAdmin(${i})">ترقية</div>` : ''}</div>`).join(''); document.getElementById('membersModal').classList.add('active'); }
   function closeMembersList(e) { if(e.target.id === 'membersModal') document.getElementById('membersModal').classList.remove('active'); }
@@ -1495,6 +1533,12 @@ center.contentWindow.postMessage({
     event.target.value = '';
   });
 
+  window.addEventListener('message', event => {
+    if (event.origin !== window.location.origin || !event.data) return;
+    if (event.data.type === 'MONOLITH_OPEN_GROUP_INFO' && currentGroup && currentGroup.isGroup) openGroupInfo();
+  });
+
   loadSavedProfileMedia();
   renderSentRequests();
+  renderGroupsList();
 </script>
