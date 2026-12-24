@@ -1815,9 +1815,6 @@
         let isVerified = false;
         let selectedGender = 'male';
         let authMode = 'password';
-        // بيانات دخول تجريبية محلية فقط؛ ليست حسابًا حقيقيًا.
-        const DEMO_LOGIN_ID = '06666678';
-        const DEMO_LOGIN_PASSWORD = '123';
         let currentLang = 'ar';
 
         const screens = ['screen-login', 'screen-1', 'screen-2', 'screen-3', 'screen-4'];
@@ -3244,13 +3241,6 @@
                 return;
             }
 
-            if (user !== DEMO_LOGIN_ID || pass !== DEMO_LOGIN_PASSWORD) {
-                errEl.textContent = t('demoCredentialsInvalid');
-                shakeInput('userInput');
-                shakeInput('passInput');
-                return;
-            }
-
             btn.disabled = true;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>' + t('verifying') + '</span>';
 
@@ -3258,10 +3248,17 @@
                 btn.disabled = false;
                 btn.innerHTML = '<span id="labelLoginBtn">' + t('loginTitle') + '</span>';
 
-                if (window.MonolithAndroid && typeof window.MonolithAndroid.completeDemoLogin === 'function') {
-                    errEl.style.color = 'var(--success)';
-                    errEl.textContent = t('loginSuccess');
-                    window.MonolithAndroid.completeDemoLogin();
+                if (window.MonolithAndroid && typeof window.MonolithAndroid.authenticateDemoLogin === 'function') {
+                    const authenticated = window.MonolithAndroid.authenticateDemoLogin(user, pass);
+                    if (authenticated) {
+                        errEl.style.color = 'var(--success)';
+                        errEl.textContent = t('loginSuccess');
+                    } else {
+                        errEl.style.color = 'var(--danger)';
+                        errEl.textContent = t('demoCredentialsInvalid');
+                        shakeInput('userInput');
+                        shakeInput('passInput');
+                    }
                 } else {
                     errEl.style.color = 'var(--danger)';
                     errEl.textContent = t('demoAppOnly');
