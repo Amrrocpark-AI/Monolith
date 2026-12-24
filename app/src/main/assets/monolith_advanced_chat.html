@@ -2609,6 +2609,9 @@
           <div class="chat-header-name" id="chatHeaderName">أحمد عبد الله</div>
           <div class="chat-header-status" id="chatHeaderStatus">متصل الآن</div>
         </div>
+        <button class="icon-btn" id="groupInfoBtn" type="button" onclick="requestGroupInfo()" title="معلومات المجموعة" aria-label="معلومات المجموعة" style="display:none;">
+          <svg viewBox="0 0 24 24"><use href="#i-users" /></svg>
+        </button>
         <button class="icon-btn" onclick="openGames()" title="قائمة الألعاب" aria-label="قائمة الألعاب">
           <svg viewBox="0 0 24 24"><use href="#i-gamepad" /></svg>
         </button>
@@ -7115,7 +7118,14 @@
       `;
     }
 
-        /* =========================================================================
+        function requestGroupInfo() {
+      if (document.getElementById('activeChatView')?.dataset.chatType !== 'group') return;
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'MONOLITH_OPEN_GROUP_INFO' }, window.location.origin);
+      }
+    }
+
+    /* =========================================================================
        MONOLITH PARENT BRIDGE + INITIALIZATION
        ========================================================================= */
 
@@ -7135,6 +7145,18 @@
 
       if (avatarElement && typeof data.img === 'string') {
         avatarElement.src = data.img;
+      }
+
+      const activeChat = document.getElementById('activeChatView');
+      const groupInfoButton = document.getElementById('groupInfoBtn');
+      const statusElement = document.getElementById('chatHeaderStatus');
+      const isGroupChat = data.isGroup === true;
+      if (activeChat) activeChat.dataset.chatType = isGroupChat ? 'group' : 'person';
+      if (groupInfoButton) groupInfoButton.style.display = isGroupChat ? 'flex' : 'none';
+      if (statusElement) {
+        statusElement.textContent = isGroupChat
+          ? `مجموعة • ${Number.isFinite(data.memberCount) ? data.memberCount : 0} أعضاء`
+          : 'متصل الآن';
       }
     });
 
