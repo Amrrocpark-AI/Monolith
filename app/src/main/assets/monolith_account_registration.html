@@ -1656,8 +1656,8 @@
             <div class="screen" id="screen-3">
                 <div class="screen-inner">
                     <div class="screen-title stagger">
-                        <h2>التحقق الأمني</h2>
-                        <p>أثبت أنك إنسان حقيقي وليس روبوتاً.</p>
+                        <h2>خطوة التحقق التجريبية</h2>
+                        <p>محاكاة للواجهة فقط؛ لا تتحقق من الوجه أو الهوية.</p>
                     </div>
 
                     <div class="face-verify-box stagger">
@@ -1672,8 +1672,8 @@
                         <div class="bot-left">
                             <div class="bot-check"><i class="fa-solid fa-check"></i></div>
                             <div class="bot-text">
-                                <h4>أنا لست روبوتاً</h4>
-                                <span>التحقق من الوجه + بصمة الجهاز</span>
+                                <h4>متابعة تجريبية</h4>
+                                <span>محاكاة واجهة فقط — دون تحقق فعلي</span>
                             </div>
                         </div>
                         <i class="fa-solid fa-shield-halved" style="color:var(--gold);"></i>
@@ -3172,7 +3172,7 @@
             face.classList.remove('verified', 'scanning');
             document.getElementById('botCard').classList.remove('verified');
             const status = document.getElementById('verifyStatus');
-            status.textContent = 'اضغط على البطاقة أدناه للتحقق';
+            status.textContent = 'اضغط على البطاقة لعرض المحاكاة التجريبية';
             status.style.color = 'var(--text-muted)';
             finishBtn.disabled = true;
         }
@@ -3184,14 +3184,14 @@
             const card = document.getElementById('botCard');
 
             face.classList.add('scanning');
-            status.textContent = 'جاري مسح الوجه والتحقق من الحيوية...';
+            status.textContent = 'جارٍ تشغيل محاكاة واجهة التحقق...';
             status.style.color = 'var(--text-muted)';
 
             setTimeout(() => {
                 face.classList.remove('scanning');
                 face.classList.add('verified');
                 card.classList.add('verified');
-                status.textContent = 'تم التحقق بنجاح! أنت إنسان حقيقي ✓';
+                status.textContent = 'اكتملت المحاكاة التجريبية ✓';
                 status.style.color = 'var(--success)';
                 isVerified = true;
                 finishBtn.disabled = false;
