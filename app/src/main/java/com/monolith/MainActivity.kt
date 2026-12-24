@@ -48,12 +48,38 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
+        val demoSession = getSharedPreferences(
+            "monolith_demo_session",
+            MODE_PRIVATE
+        )
+        val hasDemoSession = demoSession.getBoolean("demo_authenticated", false)
+
         controlCenter.loadUrl(
-            "file:///android_asset/monolith_control_center.html"
+            if (hasDemoSession) {
+                "file:///android_asset/monolith_control_center.html"
+            } else {
+                "file:///android_asset/monolith_account_registration.html"
+            }
         )
     }
 
     private inner class ControlCenterBridge {
+
+        @JavascriptInterface
+        fun completeDemoLogin() {
+            runOnUiThread {
+                getSharedPreferences(
+                    "monolith_demo_session",
+                    MODE_PRIVATE
+                ).edit()
+                    .putBoolean("demo_authenticated", true)
+                    .apply()
+
+                controlCenter.loadUrl(
+                    "file:///android_asset/monolith_control_center.html"
+                )
+            }
+        }
 
         @JavascriptInterface
         fun openSocial() {
