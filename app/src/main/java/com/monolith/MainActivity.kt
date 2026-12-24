@@ -247,6 +247,12 @@ class MainActivity : AppCompatActivity() {
             val prefs = accountPreferences()
             val wasActive = prefs.getString("active_account_id", null) == id
             val editor = prefs.edit().putString("local_accounts_json", remaining.toString())
+            if (prefs.getString("registered_user_id", null) == id) {
+                editor.remove("registered_user_id")
+                    .remove("registered_password_sha256")
+                    .remove("registered_first_name")
+                    .remove("registered_last_name")
+            }
             if (wasActive) {
                 editor.putString("active_account_id", remaining.getJSONObject(0).optString("id"))
                     .putBoolean("demo_authenticated", true)
