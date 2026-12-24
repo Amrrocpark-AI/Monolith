@@ -186,9 +186,8 @@ class MainActivity : AppCompatActivity() {
                 .put("styleId", (accounts.length() % 3) + 1)
                 .put("passwordSha256", hashDemoPassword(password))
             accounts.put(next)
-            if (!saveLocalAccounts(accounts)) return false
-
             return accountPreferences().edit()
+                .putString("local_accounts_json", accounts.toString())
                 .putString("pending_account_id", cleanUser)
                 .commit()
         }
