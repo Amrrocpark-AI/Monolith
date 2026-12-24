@@ -1141,14 +1141,20 @@ center.contentWindow.postMessage({
     legacyChat.style.display = 'none';
     advancedChat.style.display = 'block';
 
+    const selectedGroup = isGroup
+      ? (groupObj || groupsData.find(group => group.name === name) || null)
+      : null;
+    currentChatName = name;
+    currentGroup = selectedGroup;
+
     const sendChatContext = () => {
       advancedChat.contentWindow.postMessage({
         type: 'MONOLITH_CHAT_CONTEXT',
         name: name,
         img: img,
-        isGroup: Boolean(isGroup),
-        groupId: isGroup && currentGroup ? currentGroup.id : null,
-        memberCount: isGroup && currentGroup && Array.isArray(currentGroup.members) ? currentGroup.members.length : 0
+        isGroup: Boolean(isGroup && selectedGroup),
+        groupId: selectedGroup ? selectedGroup.id : null,
+        memberCount: selectedGroup && Array.isArray(selectedGroup.members) ? selectedGroup.members.length : 0
       }, window.location.origin);
     };
 
@@ -1159,10 +1165,6 @@ center.contentWindow.postMessage({
       advancedChat.addEventListener('load', sendChatContext, { once: true });
     }
 
-    currentChatName = name;
-    currentGroup = isGroup
-      ? (groupObj || groupsData.find(group => group.name === name) || null)
-      : null;
     if (isGroup && !currentGroup) {
       console.error('MONOLITH: group chat opened without a matching group record.', name);
     }
