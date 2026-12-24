@@ -91,11 +91,14 @@ class MainActivity : AppCompatActivity() {
                 return false
             }
 
-            runOnUiThread {
-                preferences.edit()
-                    .putBoolean("demo_authenticated", true)
-                    .apply()
+            val sessionSaved = preferences.edit()
+                .putBoolean("demo_authenticated", true)
+                .commit()
+            if (!sessionSaved) {
+                return false
+            }
 
+            runOnUiThread {
                 controlCenter.loadUrl(
                     "file:///android_asset/monolith_control_center.html"
                 )
@@ -150,9 +153,12 @@ class MainActivity : AppCompatActivity() {
                 return
             }
 
-            preferences.edit()
+            val sessionSaved = preferences.edit()
                 .putBoolean("demo_authenticated", true)
                 .commit()
+            if (!sessionSaved) {
+                return
+            }
 
             runOnUiThread {
                 controlCenter.loadUrl(
