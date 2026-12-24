@@ -3111,6 +3111,11 @@
         }
 
         function resetToLogin() {
+            if (window.MonolithAndroid && typeof window.MonolithAndroid.openMainApp === 'function') {
+                window.MonolithAndroid.openMainApp();
+                return;
+            }
+
             isVerified = false;
             resetVerificationUI();
             document.getElementById('firstName').value = '';
@@ -3191,6 +3196,10 @@
                 btn.innerHTML = '<span id="labelLoginBtn">' + t('loginTitle') + '</span>';
                 errEl.style.color = 'var(--success)';
                 errEl.textContent = t('loginSuccess');
+
+                if (window.MonolithAndroid && typeof window.MonolithAndroid.openMainApp === 'function') {
+                    window.MonolithAndroid.openMainApp();
+                }
             }, 1200);
         }
 

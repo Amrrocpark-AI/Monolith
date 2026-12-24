@@ -49,11 +49,20 @@ class MainActivity : AppCompatActivity() {
         )
 
         controlCenter.loadUrl(
-            "file:///android_asset/monolith_control_center.html"
+            "file:///android_asset/monolith_account_registration.html"
         )
     }
 
     private inner class ControlCenterBridge {
+
+        @JavascriptInterface
+        fun openMainApp() {
+            runOnUiThread {
+                controlCenter.loadUrl(
+                    "file:///android_asset/monolith_control_center.html"
+                )
+            }
+        }
 
         @JavascriptInterface
         fun openSocial() {
