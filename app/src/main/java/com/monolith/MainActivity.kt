@@ -128,6 +128,10 @@ class MainActivity : AppCompatActivity() {
 
     private inner class ControlCenterBridge {
         @JavascriptInterface
+        fun getActiveAccountId(): String =
+            accountPreferences().getString("active_account_id", "06666678") ?: "06666678"
+
+        @JavascriptInterface
         fun getLocalAccountsJson(): String {
             val accounts = readLocalAccounts()
             val activeId = accountPreferences().getString("active_account_id", "06666678")
