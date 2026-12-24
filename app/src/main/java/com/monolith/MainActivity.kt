@@ -66,7 +66,11 @@ class MainActivity : AppCompatActivity() {
     private inner class ControlCenterBridge {
 
         @JavascriptInterface
-        fun completeDemoLogin() {
+        fun authenticateDemoLogin(user: String, password: String): Boolean {
+            if (user != "06666678" || password != "123") {
+                return false
+            }
+
             runOnUiThread {
                 getSharedPreferences(
                     "monolith_demo_session",
@@ -79,6 +83,7 @@ class MainActivity : AppCompatActivity() {
                     "file:///android_asset/monolith_control_center.html"
                 )
             }
+            return true
         }
 
         @JavascriptInterface
