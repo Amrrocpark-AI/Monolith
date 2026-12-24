@@ -1100,7 +1100,7 @@ center.contentWindow.postMessage({
   function updateInterestsSummary() { document.getElementById('val-interestsSummary').textContent = tempInterests.map(id => allInterests.find(i => i.id === id)?.name).join(' • ') || 'اختر اهتماماتك...'; }
 
   // --- CHAT & GAMES ---
-      function openChat(name, img, isGroup) {
+      function openChat(name, img, isGroup, groupObj = null) {
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
 
     const chatView = document.getElementById('activeChatView');
@@ -1131,7 +1131,10 @@ center.contentWindow.postMessage({
       advancedChat.addEventListener('load', sendChatContext, { once: true });
     }
 
-    currentGroup = isGroup ? groupsData[0] : null;
+    currentChatName = name;
+    currentGroup = isGroup
+      ? (groupObj || groupsData.find(group => group.name === name) || null)
+      : null;
   }
 
   function closeChat() {
