@@ -649,28 +649,37 @@ function notify() {}
       });
     }
 
-    // بيانات الحسابات المحفوظة
-    let accounts = [
-      { id: 1, name: 'الحساب الرئيسي', color: '#1877F2', styleId: 1 },
-      { id: 2, name: 'حساب العمل', color: '#0f9d8a', styleId: 2 }
-    ];
-    let activeAccountId = 1;
+    // الحسابات الحقيقية المحفوظة محلياً عبر طبقة Android
+    let accounts = [];
+    let activeAccountId = null;
     let editingAccountId = null;
     let selectedColor = '#1877F2';
     let pendingDeleteId = null;
 
-    // توليد صورة حساب وهمية نظيفة بملامح بورتريه بسيطة
+    function refreshAccounts() {
+      if (!window.MonolithAndroid || typeof MonolithAndroid.getLocalAccountsJson !== 'function') {
+        accounts = [];
+        return;
+      }
+      try {
+        accounts = JSON.parse(MonolithAndroid.getLocalAccountsJson() || '[]');
+        const active = accounts.find(account => account.active);
+        activeAccountId = active ? active.id : (accounts[0] ? accounts[0].id : null);
+      } catch (error) {
+        accounts = [];
+        activeAccountId = null;
+      }
+    }
+
     function buildDummyAvatar(color, styleId = 1) {
       const variant = ((Number(styleId) || 1) % 3) + 1;
       const hair = variant === 1 ? '#111827' : variant === 2 ? '#1e293b' : '#0f172a';
       const shirt = color || '#1877F2';
-      const extra =
-        variant === 2
-          ? '<path d="M9 12.2h5.2M17.8 12.2H23M14.2 12.2h3.6" stroke="#000000" stroke-width="1.5" fill="none"/>'
-          : variant === 3
-          ? '<path d="M10.5 7.5c1.5-2.6 8.5-2.6 10.5 1" stroke="#000000" stroke-width="1.8" fill="none" stroke-linecap="round"/>'
-          : '';
-
+      const extra = variant === 2
+        ? '<path d="M9 12.2h5.2M17.8 12.2H23M14.2 12.2h3.6" stroke="#000000" stroke-width="1.5" fill="none"/>'
+        : variant === 3
+        ? '<path d="M10.5 7.5c1.5-2.6 8.5-2.6 10.5 1" stroke="#000000" stroke-width="1.8" fill="none" stroke-linecap="round"/>'
+        : '';
       return `
         <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <rect width="32" height="32" fill="#e8f4f2"/>
@@ -681,76 +690,71 @@ function notify() {}
           <circle cx="18.2" cy="12.8" r="1" fill="#000000"/>
           <path d="M14 15.8c1.2 1 2.8 1 4 0" stroke="#000000" stroke-width="1.4" fill="none" stroke-linecap="round"/>
           ${extra}
-        </svg>
-      `;
+        </svg>`;
     }
 
     function renderAccounts() {
-      try {
-        const current = accounts.find(a => a.id === activeAccountId) || accounts[0];
-        if (!current) return;
-        activeAccountId = current.id;
-
-        document.getElementById('fbActiveName').textContent = current.name;
-        const activeAvatar = document.getElementById('fbActiveAvatar');
-        activeAvatar.innerHTML = buildDummyAvatar(current.color, current.styleId);
-
-        const listEl = document.getElementById('fbAccountsList');
+      refreshAccounts();
+      const current = accounts.find(account => account.id === activeAccountId) || accounts[0];
+      const nameEl = document.getElementById('fbActiveName');
+      const avatarEl = document.getElementById('fbActiveAvatar');
+      const listEl = document.getElementById('fbAccountsList');
+      if (!current) {
+        nameEl.textContent = 'لا توجد حسابات محفوظة';
+        avatarEl.innerHTML = '';
         listEl.innerHTML = '';
-
-        accounts.forEach(acc => {
-          const row = document.createElement('div');
-          row.className = 'fb-account-row' + (acc.id === activeAccountId ? ' active' : '');
-          row.onclick = () => selectAccount(acc.id);
-
-          const main = document.createElement('div');
-          main.className = 'fb-row-main';
-
-          const av = document.createElement('div');
-          av.className = 'fb-row-avatar';
-          av.innerHTML = buildDummyAvatar(acc.color, acc.styleId);
-
-          const titleSpan = document.createElement('span');
-          titleSpan.className = 'fb-row-title';
-          titleSpan.textContent = acc.name;
-
-          main.appendChild(av);
-          main.appendChild(titleSpan);
-
-          if (acc.id === activeAccountId) {
-            const mark = document.createElement('span');
-            mark.className = 'fb-active-mark';
-            mark.textContent = 'نشط';
-            main.appendChild(mark);
-          }
-
-          const actions = document.createElement('div');
-          actions.className = 'fb-row-actions';
-          actions.onclick = e => e.stopPropagation();
-
-          const editBtn = document.createElement('button');
-          editBtn.type = 'button';
-          editBtn.className = 'fb-tiny-action';
-          editBtn.textContent = 'تخصيص';
-          editBtn.onclick = () => startEditAccount(acc.id);
-          actions.appendChild(editBtn);
-
-          if (accounts.length > 1) {
-            const delBtn = document.createElement('button');
-            delBtn.type = 'button';
-            delBtn.className = 'fb-tiny-action remove';
-            delBtn.textContent = pendingDeleteId === acc.id ? 'تأكيد؟' : 'إزالة';
-            delBtn.onclick = () => handleRemoveAccount(acc.id);
-            actions.appendChild(delBtn);
-          }
-
-          row.appendChild(main);
-          row.appendChild(actions);
-          listEl.appendChild(row);
-        });
-      } catch (e) {
-        notify('تعذر عرض الحسابات');
+        return;
       }
+      activeAccountId = current.id;
+      nameEl.textContent = current.name;
+      avatarEl.innerHTML = buildDummyAvatar(current.color, current.styleId);
+      listEl.innerHTML = '';
+
+      accounts.forEach(acc => {
+        const row = document.createElement('div');
+        row.className = 'fb-account-row' + (acc.id === activeAccountId ? ' active' : '');
+        row.onclick = () => selectAccount(acc.id);
+
+        const main = document.createElement('div');
+        main.className = 'fb-row-main';
+        const av = document.createElement('div');
+        av.className = 'fb-row-avatar';
+        av.innerHTML = buildDummyAvatar(acc.color, acc.styleId);
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'fb-row-title';
+        titleSpan.textContent = acc.name;
+        main.appendChild(av);
+        main.appendChild(titleSpan);
+
+        if (acc.id === activeAccountId) {
+          const mark = document.createElement('span');
+          mark.className = 'fb-active-mark';
+          mark.textContent = 'نشط';
+          main.appendChild(mark);
+        }
+
+        const actions = document.createElement('div');
+        actions.className = 'fb-row-actions';
+        actions.onclick = event => event.stopPropagation();
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'fb-tiny-action';
+        editBtn.textContent = 'تخصيص';
+        editBtn.onclick = () => startEditAccount(acc.id);
+        actions.appendChild(editBtn);
+
+        if (accounts.length > 1) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'fb-tiny-action remove';
+          delBtn.textContent = pendingDeleteId === acc.id ? 'تأكيد؟' : 'إزالة';
+          delBtn.onclick = () => handleRemoveAccount(acc.id);
+          actions.appendChild(delBtn);
+        }
+        row.appendChild(main);
+        row.appendChild(actions);
+        listEl.appendChild(row);
+      });
     }
 
     function toggleSwitcher() {
@@ -766,12 +770,10 @@ function notify() {}
     }
 
     function selectAccount(id) {
-      activeAccountId = id;
-      pendingDeleteId = null;
-      renderAccounts();
-      triggerBigIcon();
-      const chosen = accounts.find(a => a.id === id);
-      if (chosen) notify(`تم التبديل إلى ${chosen.name}`);
+      if (String(id) === String(activeAccountId)) return;
+      if (!window.MonolithAndroid || !MonolithAndroid.switchLocalAccount(String(id))) {
+        notify('تعذر التبديل إلى هذا الحساب');
+      }
     }
 
     function setColor(color) {
@@ -786,21 +788,17 @@ function notify() {}
     });
 
     function startAddAccount() {
-      editingAccountId = null;
-      pendingDeleteId = null;
-      const box = document.getElementById('fbEditorBox');
-      const input = document.getElementById('fbNameInput');
-      box.classList.add('open');
-      input.value = '';
-      setColor('#0f9d8a');
-      input.focus();
-      renderAccounts();
+      if (window.MonolithAndroid && typeof MonolithAndroid.beginAddLocalAccount === 'function') {
+        MonolithAndroid.beginAddLocalAccount();
+      } else {
+        notify('إضافة الحساب تتطلب تطبيق MONOLITH');
+      }
     }
 
     function startEditAccount(id) {
-      const acc = accounts.find(a => a.id === id);
+      const acc = accounts.find(account => String(account.id) === String(id));
       if (!acc) return;
-      editingAccountId = id;
+      editingAccountId = acc.id;
       pendingDeleteId = null;
       const box = document.getElementById('fbEditorBox');
       const input = document.getElementById('fbNameInput');
@@ -808,7 +806,6 @@ function notify() {}
       input.value = acc.name;
       setColor(acc.color);
       input.focus();
-      renderAccounts();
     }
 
     function closeEditor() {
@@ -820,61 +817,47 @@ function notify() {}
     function saveAccount() {
       const input = document.getElementById('fbNameInput');
       const name = input.value.trim();
-      if (!name) {
+      if (!name || editingAccountId === null) {
         input.focus();
-        notify('اكتب اسم الحساب أولاً');
+        notify('اختر حساباً واكتب اسمه أولاً');
         return;
       }
-
-      if (editingAccountId !== null) {
-        const target = accounts.find(a => a.id === editingAccountId);
-        if (target) {
-          target.name = name;
-          target.color = selectedColor;
-        }
-        notify('تم تحديث الحساب');
-      } else {
-        const newId = Date.now();
-        accounts.push({ id: newId, name, color: selectedColor, styleId: accounts.length + 1 });
-        activeAccountId = newId;
-        notify('تمت إضافة الحساب');
-        triggerBigIcon();
+      const saved = window.MonolithAndroid &&
+        MonolithAndroid.updateLocalAccount(String(editingAccountId), name, selectedColor);
+      if (!saved) {
+        notify('تعذر حفظ تخصيص الحساب');
+        return;
       }
-
       closeEditor();
       renderAccounts();
+      notify('تم حفظ تخصيص الحساب على الجهاز');
     }
 
-    // التبديل إلى حساب آخر أو إشعار عند محاولة الخروج من آخر حساب متبقي
     function exitCurrentAccount() {
-      if (accounts.length > 1) {
-        const nextAcc = accounts.find(a => a.id !== activeAccountId);
-        if (nextAcc) {
-          activeAccountId = nextAcc.id;
-          pendingDeleteId = null;
-          renderAccounts();
-          triggerBigIcon();
-          notify(`تم الخروج والتبديل إلى ${nextAcc.name}`);
-          return;
-        }
+      if (window.MonolithAndroid && typeof MonolithAndroid.logoutCurrentAccount === 'function') {
+        MonolithAndroid.logoutCurrentAccount();
       }
-      notify('هذا هو الحساب الوحيد النشط');
     }
 
     function handleRemoveAccount(id) {
       if (accounts.length <= 1) return;
-      if (pendingDeleteId !== id) {
+      if (String(pendingDeleteId) !== String(id)) {
         pendingDeleteId = id;
         renderAccounts();
         return;
       }
-      accounts = accounts.filter(a => a.id !== id);
-      if (activeAccountId === id) {
-        activeAccountId = accounts[0].id;
+      const removed = window.MonolithAndroid &&
+        MonolithAndroid.removeLocalAccount(String(id));
+      if (!removed) {
+        pendingDeleteId = null;
+        notify('تعذرت إزالة الحساب');
+        renderAccounts();
+        return;
       }
       pendingDeleteId = null;
+      closeEditor();
       renderAccounts();
-      notify('تمت إزالة الحساب');
+      notify('تمت إزالة الحساب من هذا الجهاز');
     }
 
     renderAccounts();
