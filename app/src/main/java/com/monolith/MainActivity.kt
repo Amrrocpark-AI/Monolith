@@ -63,19 +63,36 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    private fun hashDemoPassword(password: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(password.toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { byte ->
+            "%02x".format(byte.toInt() and 0xff)
+        }
+    }
+
     private inner class ControlCenterBridge {
 
         @JavascriptInterface
         fun authenticateDemoLogin(user: String, password: String): Boolean {
-            if (user != "06666678" || password != "123") {
+            val preferences = getSharedPreferences(
+                "monolith_demo_session",
+                MODE_PRIVATE
+            )
+            val isPresetDemoAccount = user == "06666678" && password == "123"
+            val storedUser = preferences.getString("registered_user_id", null)
+            val storedPasswordHash = preferences.getString("registered_password_sha256", null)
+            val isRegisteredLocalAccount =
+                user == storedUser &&
+                storedPasswordHash != null &&
+                hashDemoPassword(password) == storedPasswordHash
+
+            if (!isPresetDemoAccount && !isRegisteredLocalAccount) {
                 return false
             }
 
             runOnUiThread {
-                getSharedPreferences(
-                    "monolith_demo_session",
-                    MODE_PRIVATE
-                ).edit()
+                preferences.edit()
                     .putBoolean("demo_authenticated", true)
                     .apply()
 
@@ -84,6 +101,64 @@ class MainActivity : AppCompatActivity() {
                 )
             }
             return true
+        }
+
+        @JavascriptInterface
+        fun createLocalDemoAccount(
+            user: String,
+            password: String,
+            firstName: String,
+            lastName: String
+        ): Boolean {
+            val cleanUser = user.trim()
+            if (
+                cleanUser.isBlank() ||
+                cleanUser == "06666678" ||
+                password.length < 6 ||
+                firstName.isBlank() ||
+                lastName.isBlank()
+            ) {
+                return false
+            }
+
+            val preferences = getSharedPreferences(
+                "monolith_demo_session",
+                MODE_PRIVATE
+            )
+            if (preferences.contains("registered_user_id")) {
+                return false
+            }
+
+            return preferences.edit()
+                .putString("registered_user_id", cleanUser)
+                .putString("registered_password_sha256", hashDemoPassword(password))
+                .putString("registered_first_name", firstName.trim())
+                .putString("registered_last_name", lastName.trim())
+                .commit()
+        }
+
+        @JavascriptInterface
+        fun completeLocalRegistration() {
+            val preferences = getSharedPreferences(
+                "monolith_demo_session",
+                MODE_PRIVATE
+            )
+            if (
+                !preferences.contains("registered_user_id") ||
+                !preferences.contains("registered_password_sha256")
+            ) {
+                return
+            }
+
+            preferences.edit()
+                .putBoolean("demo_authenticated", true)
+                .commit()
+
+            runOnUiThread {
+                controlCenter.loadUrl(
+                    "file:///android_asset/monolith_control_center.html"
+                )
+            }
         }
 
         @JavascriptInterface
