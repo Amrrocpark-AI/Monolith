@@ -1531,6 +1531,18 @@
                         <i class="fa-solid fa-users field-icon"></i>
                     </div>
 
+                    <div class="input-box stagger">
+                        <input type="text" id="registerUserInput" placeholder="معرّف الدخول (هاتف أو بريد)" aria-label="معرّف الدخول" autocomplete="username">
+                        <i class="fa-solid fa-at field-icon"></i>
+                    </div>
+
+                    <div class="input-box stagger">
+                        <input type="password" id="registerPassInput" placeholder="كلمة مرور جديدة (6 أحرف على الأقل)" aria-label="كلمة مرور جديدة" autocomplete="new-password">
+                        <i class="fa-solid fa-lock field-icon"></i>
+                    </div>
+
+                    <div class="error-msg" id="registrationError" role="alert"></div>
+
                     <button class="login-btn stagger" onclick="validateNameAndNext()">
                         <span>التالي</span>
                     </button>
@@ -1682,10 +1694,10 @@
                         </div>
                         <h2 style="font-size:1.5rem; font-weight:800;">تم إنشاء حسابك!</h2>
                         <p style="font-size:0.9rem; color:var(--text-muted);">
-                            مرحباً <strong id="welcomeName" style="color:var(--text-dark);">بك</strong>، تم التحقق من هويتك بنجاح.
+                            مرحباً <strong id="welcomeName" style="color:var(--text-dark);">بك</strong>، تم إنشاء حساب تجريبي محلي على هذا الجهاز فقط.
                         </p>
-                        <button class="login-btn" onclick="resetToLogin()">
-                            <span>الدخول إلى الحساب</span>
+                        <button class="login-btn" onclick="completeRegistrationAndEnter()">
+                            <span>الدخول إلى MONOLITH</span>
                         </button>
                     </div>
                 </div>
@@ -3101,11 +3113,27 @@
         function validateNameAndNext() {
             const fn = document.getElementById('firstName').value.trim();
             const ln = document.getElementById('lastName').value.trim();
+            const user = document.getElementById('registerUserInput').value.trim();
+            const pass = document.getElementById('registerPassInput').value;
+            const error = document.getElementById('registrationError');
+
+            error.textContent = '';
             if (!fn || !ln) {
                 if (!fn) shakeInput('firstName');
                 if (!ln) shakeInput('lastName');
                 return;
             }
+            if (!user) {
+                error.textContent = t('registerUserRequired');
+                shakeInput('registerUserInput');
+                return;
+            }
+            if (pass.length < 6) {
+                error.textContent = t('registerPasswordShort');
+                shakeInput('registerPassInput');
+                return;
+            }
+
             document.getElementById('welcomeName').textContent = fn + ' ' + ln;
             goToScreen(2);
         }
@@ -3181,7 +3209,45 @@
                 ], { duration: 300 });
                 return;
             }
+
+            const user = document.getElementById('registerUserInput').value.trim();
+            const pass = document.getElementById('registerPassInput').value;
+            const firstName = document.getElementById('firstName').value.trim();
+            const lastName = document.getElementById('lastName').value.trim();
+            const status = document.getElementById('verifyStatus');
+
+            if (!user || pass.length < 6 || !firstName || !lastName) {
+                status.textContent = t('registerDetailsInvalid');
+                status.style.color = 'var(--danger)';
+                return;
+            }
+
+            if (!window.MonolithAndroid || typeof window.MonolithAndroid.createLocalDemoAccount !== 'function') {
+                status.textContent = t('demoAppOnly');
+                status.style.color = 'var(--danger)';
+                return;
+            }
+
+            const created = window.MonolithAndroid.createLocalDemoAccount(
+                user, pass, firstName, lastName
+            );
+            if (!created) {
+                status.textContent = t('registerAlreadyExists');
+                status.style.color = 'var(--danger)';
+                return;
+            }
+
+            document.getElementById('welcomeName').textContent = firstName + ' ' + lastName;
             goToScreen(4);
+        }
+
+        function completeRegistrationAndEnter() {
+            if (window.MonolithAndroid && typeof window.MonolithAndroid.completeLocalRegistration === 'function') {
+                window.MonolithAndroid.completeLocalRegistration();
+                return;
+            }
+            const name = document.getElementById('welcomeName');
+            name.textContent = t('demoAppOnly');
         }
 
         function resetToLogin() {
@@ -3189,6 +3255,9 @@
             resetVerificationUI();
             document.getElementById('firstName').value = '';
             document.getElementById('lastName').value = '';
+            document.getElementById('registerUserInput').value = '';
+            document.getElementById('registerPassInput').value = '';
+            document.getElementById('registrationError').textContent = '';
             document.getElementById('userInput').value = '';
             document.getElementById('passInput').value = '';
             document.getElementById('loginError').textContent = '';
@@ -3348,6 +3417,10 @@
                 bioMaxReached: 'وصلت للحد الأقصى (10 بصمات)',
                 bioDone: 'حفظ وإغلاق',
                 errUser: 'يرجى إدخال البريد/الهاتف أولاً',
+                registerUserRequired: 'أدخل معرّفًا محليًا للدخول',
+                registerPasswordShort: 'كلمة المرور الجديدة يجب ألا تقل عن 6 أحرف',
+                registerDetailsInvalid: 'بيانات إنشاء الحساب غير مكتملة',
+                registerAlreadyExists: 'تعذر إنشاء الحساب؛ يوجد حساب محلي مسجل مسبقًا أو تعذر الحفظ',
                 errPass: 'يرجى إدخال كلمة السر',
                 errPassShort: 'كلمة السر يجب أن تكون 6 أحرف على الأقل',
                 demoCredentialsInvalid: 'بيانات الدخول التجريبية غير صحيحة',
@@ -3420,6 +3493,10 @@
                 bioMaxReached: 'Max reached (10 fingerprints)',
                 bioDone: 'Save & Close',
                 errUser: 'Please enter phone/email first',
+                registerUserRequired: 'Enter a local sign-in ID',
+                registerPasswordShort: 'The new password must contain at least 6 characters',
+                registerDetailsInvalid: 'Registration details are incomplete',
+                registerAlreadyExists: 'Could not create the account; a local account may already exist or saving failed',
                 errPass: 'Please enter password',
                 errPassShort: 'Password must be at least 6 characters',
                 demoCredentialsInvalid: 'Demo sign-in details are incorrect',
@@ -3492,6 +3569,10 @@
                 bioMaxReached: 'Max atteint (10 empreintes)',
                 bioDone: 'Enregistrer et fermer',
                 errUser: 'Veuillez entrer téléphone/e-mail',
+                registerUserRequired: 'Saisissez un identifiant local',
+                registerPasswordShort: 'Le nouveau mot de passe doit contenir au moins 6 caractères',
+                registerDetailsInvalid: 'Les informations du compte sont incomplètes',
+                registerAlreadyExists: 'Création impossible : un compte local existe déjà ou l’enregistrement a échoué',
                 errPass: 'Veuillez entrer le mot de passe',
                 errPassShort: 'Le mot de passe doit contenir au moins 6 caractères',
                 demoCredentialsInvalid: 'Les identifiants de démonstration sont incorrects',
