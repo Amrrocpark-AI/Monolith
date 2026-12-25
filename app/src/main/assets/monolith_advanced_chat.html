@@ -2604,9 +2604,14 @@
           id="chatHeaderAvatar"
           class="item-avatar"
           alt="أحمد عبد الله"
+          role="button"
+          tabindex="0"
+          onclick="requestGroupInfo()"
+          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();requestGroupInfo();}"
+          title="معلومات المجموعة"
         />
         <div class="chat-header-info">
-          <div class="chat-header-name" id="chatHeaderName">أحمد عبد الله</div>
+          <div class="chat-header-name" id="chatHeaderName" role="button" tabindex="0" onclick="requestGroupInfo()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();requestGroupInfo();}">أحمد عبد الله</div>
           <div class="chat-header-status" id="chatHeaderStatus">متصل الآن</div>
         </div>
         <button class="icon-btn" id="groupInfoBtn" type="button" onclick="requestGroupInfo()" title="معلومات المجموعة" aria-label="معلومات المجموعة" style="display:none;">
